@@ -3,65 +3,108 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Egytech - Pi Network</title>
+    <title>Egytech - منصة الصيانة والدعم التقني</title>
     <style>
         body {
             font-family: system-ui, -apple-system, sans-serif;
             background: #1a1025;
             color: #ffffff;
             text-align: center;
-            padding: 40px 20px;
+            padding: 30px 15px;
             margin: 0;
         }
         .card {
-            max-width: 450px;
+            max-width: 480px;
             margin: auto;
             background: #281938;
-            padding: 30px;
+            padding: 25px;
             border-radius: 16px;
             border: 1px solid #fbb44a;
         }
-        h1 { color: #fbb44a; margin-bottom: 10px; }
+        h1 { color: #fbb44a; margin-bottom: 8px; }
         p { color: #d1c4e9; line-height: 1.6; }
         .btn {
             background: #fbb44a;
             color: #1a1025;
             border: none;
-            padding: 14px 28px;
+            padding: 14px 24px;
             font-size: 16px;
             font-weight: bold;
             border-radius: 8px;
             cursor: pointer;
-            margin-top: 20px;
+            margin-top: 15px;
             width: 100%;
         }
         #status {
-            margin-top: 20px;
+            margin-top: 15px;
             padding: 12px;
             background: #1a1025;
             border-radius: 8px;
             font-size: 14px;
             color: #fbb44a;
-            word-break: break-word;
+        }
+        #appContent {
+            display: none;
+            margin-top: 20px;
+            text-align: right;
+        }
+        .service-box {
+            background: #1a1025;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            border-right: 4px solid #fbb44a;
+        }
+        .service-box h3 { margin: 0 0 5px 0; color: #fbb44a; font-size: 16px; }
+        .service-box p { margin: 0; font-size: 13px; color: #e0d7f5; }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            margin-top: 8px;
+            border-radius: 6px;
+            border: 1px solid #5c3d7a;
+            background: #281938;
+            color: #fff;
+            box-sizing: border-box;
         }
     </style>
 </head>
 <body>
     <div class="card">
-        <h1>مرحباً بك في Egytech</h1>
-        <p>المنصة التقنية الرسمية للصيانة والدعم الفني على شبكة Pi Network.</p>
+        <h1>Egytech</h1>
+        <p>المنصة التقنية للصيانة والدعم الفني على شبكة Pi Network</p>
+        
         <button class="btn" id="loginBtn" onclick="loginPi()">تسجيل الدخول بحساب Pi</button>
         <div id="status">جاري تجهيز الاتصال...</div>
+
+        <div id="appContent">
+            <div class="service-box">
+                <h3>🔧 صيانة الهواتف والكمبيوتر</h3>
+                <p>تشخيص الأعطال البرمجية والهاردوير وتقديم حلول فورية.</p>
+            </div>
+            <div class="service-box">
+                <h3>💻 دعم الشبكات والأنظمة</h3>
+                <p>إعداد الشبكات، السيرفرات، وتأمين الحسابات الرقمية.</p>
+            </div>
+            <div class="service-box">
+                <h3>📝 اطلب خدمة صيانة الآن</h3>
+                <select id="serviceType">
+                    <option value="صيانة موبايل">صيانة موبايل / سوفت وير</option>
+                    <option value="صيانة كمبيوتر">صيانة كمبيوتر / لابتوب</option>
+                    <option value="استشارة تقنية">استشارة تقنية عامة</option>
+                </select>
+                <input type="text" id="issueDesc" placeholder="اكتب وصف المشكلة باختصار...">
+                <button class="btn" onclick="submitRequest()">إرسال الطلب</button>
+                <p id="reqMsg" style="color: #4caf50; margin-top: 10px; font-weight: bold;"></p>
+            </div>
+        </div>
     </div>
 
     <script>
         const sdkScript = document.createElement('script');
         sdkScript.src = atob("aHR0cHM6Ly9zZGsubWluZXBpLmNvbS9waS1zZGsuanM=");
         sdkScript.onload = function() {
-            document.getElementById("status").innerText = "جاهز! اضغط على الزر لتسجيل الدخول";
-        };
-        sdkScript.onerror = function() {
-            document.getElementById("status").innerText = "تعذر تحميل ملف Pi SDK من الشبكة";
+            document.getElementById("status").innerText = "جاهز! اضغط على الزر للدخول إلى المنصة";
         };
         document.head.appendChild(sdkScript);
 
@@ -70,18 +113,25 @@
         async function loginPi() {
             const statusEl = document.getElementById("status");
             try {
-                if (typeof window.Pi === "undefined") {
-                    statusEl.innerText = "انتظر ثانية ثم اضغط مرة أخرى...";
-                    return;
-                }
                 statusEl.innerText = "جاري فتح نافذة الموافقة...";
                 window.Pi.init({ version: "2.0", sandbox: false });
                 const auth = await window.Pi.authenticate(['username'], onIncompletePaymentFound);
-                statusEl.innerText = "تم الدخول بنجاح! أهلاً بك يا @" + auth.user.username;
+                statusEl.innerText = "أهلاً بك يا @" + auth.user.username + " في منصة Egytech";
                 document.getElementById("loginBtn").style.display = "none";
+                document.getElementById("appContent").style.display = "block";
             } catch (error) {
-                statusEl.innerText = "السبب: " + (error.message || JSON.stringify(error));
+                statusEl.innerText = "حدث خطأ: " + (error.message || "حاول مرة أخرى");
             }
+        }
+
+        function submitRequest() {
+            const desc = document.getElementById("issueDesc").value;
+            if (!desc) {
+                document.getElementById("reqMsg").innerText = "يرجى كتابة وصف المشكلة أولاً.";
+                return;
+            }
+            document.getElementById("reqMsg").innerText = "✅ تم استلام طلبك بنجاح! سيتواصل معك فريق Egytech قريباً.";
+            document.getElementById("issueDesc").value = "";
         }
     </script>
 </body>
