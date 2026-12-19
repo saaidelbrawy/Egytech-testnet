@@ -43,6 +43,7 @@
             border-radius: 8px;
             font-size: 14px;
             color: #fbb44a;
+            word-break: break-word;
         }
     </style>
 </head>
@@ -55,23 +56,23 @@
     </div>
 
     <script>
-        const Pi = window.Pi;
-        Pi.init({ version: "2.0" });
-
         function onIncompletePaymentFound(payment) {}
 
-        function loginPi() {
+        async function loginPi() {
             const statusEl = document.getElementById("status");
-            statusEl.innerText = "جاري فتح نافذة الموافقة...";
-            
-            Pi.authenticate(['username', 'payments'], onIncompletePaymentFound)
-              .then(function(auth) {
-                  statusEl.innerText = "تم الدخول بنجاح! أهلاً بك يا @" + auth.user.username;
-                  document.getElementById("loginBtn").style.display = "none";
-              })
-              .catch(function(error) {
-                  statusEl.innerText = "حدث خطأ: " + error.message;
-              });
+            try {
+                if (typeof window.Pi === "undefined") {
+                    statusEl.innerText = "ملف Pi SDK لم يتم تحميله، أعد تحديث الصفحة.";
+                    return;
+                }
+                statusEl.innerText = "جاري الاتصال بحسابك...";
+                window.Pi.init({ version: "2.0", sandbox: false });
+                const auth = await window.Pi.authenticate(['username'], onIncompletePaymentFound);
+                statusEl.innerText = "تم الدخول بنجاح! أهلاً بك يا @" + auth.user.username;
+                document.getElementById("loginBtn").style.display = "none";
+            } catch (error) {
+                statusEl.innerText = "السبب: " + (error.message || JSON.stringify(error));
+            }
         }
     </script>
 </body>
