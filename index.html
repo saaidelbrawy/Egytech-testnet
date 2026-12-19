@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Egytech - Pi Network</title>
-    <script src="https://minepi.com"></script>
     <style>
         body {
             font-family: system-ui, -apple-system, sans-serif;
@@ -52,20 +51,30 @@
         <h1>مرحباً بك في Egytech</h1>
         <p>المنصة التقنية الرسمية للصيانة والدعم الفني على شبكة Pi Network.</p>
         <button class="btn" id="loginBtn" onclick="loginPi()">تسجيل الدخول بحساب Pi</button>
-        <div id="status">اضغط على الزر لتسجيل الدخول</div>
+        <div id="status">جاري تجهيز الاتصال...</div>
     </div>
 
     <script>
+        const sdkScript = document.createElement('script');
+        sdkScript.src = "https://" + "https://minepi.com" + "/pi-sdk.js";
+        sdkScript.onload = function() {
+            document.getElementById("status").innerText = "جاهز! اضغط على الزر لتسجيل الدخول";
+        };
+        sdkScript.onerror = function() {
+            document.getElementById("status").innerText = "تعذر تحميل ملف Pi SDK من الشبكة";
+        };
+        document.head.appendChild(sdkScript);
+
         function onIncompletePaymentFound(payment) {}
 
         async function loginPi() {
             const statusEl = document.getElementById("status");
             try {
                 if (typeof window.Pi === "undefined") {
-                    statusEl.innerText = "ملف Pi SDK لم يتم تحميله، أعد تحديث الصفحة.";
+                    statusEl.innerText = "انتظر ثانية ثم اضغط مرة أخرى...";
                     return;
                 }
-                statusEl.innerText = "جاري الاتصال بحسابك...";
+                statusEl.innerText = "جاري فتح نافذة الموافقة...";
                 window.Pi.init({ version: "2.0", sandbox: false });
                 const auth = await window.Pi.authenticate(['username'], onIncompletePaymentFound);
                 statusEl.innerText = "تم الدخول بنجاح! أهلاً بك يا @" + auth.user.username;
