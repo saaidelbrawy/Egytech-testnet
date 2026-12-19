@@ -11,7 +11,7 @@
             background: #1a1025;
             color: #ffffff;
             text-align: center;
-            padding: 50px 20px;
+            padding: 40px 20px;
             margin: 0;
         }
         .card {
@@ -28,36 +28,58 @@
             background: #fbb44a;
             color: #1a1025;
             border: none;
-            padding: 12px 24px;
+            padding: 14px 28px;
             font-size: 16px;
             font-weight: bold;
             border-radius: 8px;
             cursor: pointer;
             margin-top: 20px;
+            width: 100%;
+        }
+        .box {
+            margin-top: 20px;
+            padding: 12px;
+            background: #1a1025;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #fbb44a;
         }
     </style>
 </head>
 <body>
     <div class="card">
         <h1>مرحباً بك في Egytech</h1>
-        <p>المنصة التقنية الرسمية المرتبطة بشبكة Pi Network.</p>
-        <button class="btn" onclick="loginPi()">تسجيل الدخول بحساب Pi</button>
-        <p id="status" style="margin-top: 15px; font-size: 14px;"></p>
+        <p>المنصة التقنية الرسمية للصيانة والدعم الفني على شبكة Pi Network.</p>
+        <button class="btn" id="loginBtn" onclick="loginPi()">تسجيل الدخول بحساب Pi</button>
+        <div class="box" id="status">اضغط على الزر لتأكيد دخولك عبر شبكة Pi</div>
     </div>
 
     <script>
-        const Pi = window.Pi;
-        Pi.init({ version: "2.0" });
+        function onIncompletePaymentFound(payment) {
+            console.log("Incomplete payment:", payment);
+        }
 
-        function loginPi() {
-            document.getElementById("status").innerText = "جاري الاتصال بـ Pi Browser...";
-            Pi.authenticate(['username'], function(payment) {})
-              .then(function(auth) {
-                  document.getElementById("status").innerText = "أهلاً بك يا " + auth.user.username;
-              })
-              .catch(function(error) {
-                  document.getElementById("status").innerText = "يرجى فتح الموقع من داخل تطبيق Pi Browser";
-              });
+        window.onload = function() {
+            if (window.Pi) {
+                window.Pi.init({ version: "2.0" });
+            }
+        };
+
+        async function loginPi() {
+            const statusEl = document.getElementById("status");
+            if (!window.Pi) {
+                statusEl.innerText = "يرجى فتح الرابط من داخل تطبيق Pi Browser";
+                return;
+            }
+            statusEl.innerText = "جاري طلب إذن الدخول من Pi...";
+            try {
+                const scopes = ['username', 'payments'];
+                const auth = await window.Pi.authenticate(scopes, onIncompletePaymentFound);
+                statusEl.innerText = "تم تسجيل الدخول بنجاح! أهلاً بك يا @" + auth.user.username;
+                document.getElementById("loginBtn").style.display = "none";
+            } catch (err) {
+                statusEl.innerText = "تأكد من فتح الرابط الرسمي: https://pinet.com داخل Pi Browser";
+            }
         }
     </script>
 </body>
