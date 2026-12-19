@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Egytech - Pi Network App</title>
+    <script src="https://minepi.com"></script>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: #1a1025;
+            color: #ffffff;
+            text-align: center;
+            padding: 50px 20px;
+            margin: 0;
+        }
+        .card {
+            max-width: 450px;
+            margin: auto;
+            background: #281938;
+            padding: 30px;
+            border-radius: 16px;
+            border: 1px solid #fbb44a;
+        }
+        h1 { color: #fbb44a; margin-bottom: 10px; }
+        p { color: #d1c4e9; line-height: 1.6; }
+        .btn {
+            background: #fbb44a;
+            color: #1a1025;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>مرحباً بك في Egytech</h1>
+        <p>المنصة التقنية الرسمية المرتبطة بشبكة Pi Network.</p>
+        <button class="btn" onclick="loginPi()">تسجيل الدخول بحساب Pi</button>
+        <p id="status" style="margin-top: 15px; font-size: 14px;"></p>
+    </div>
+
+    <script>
+        const Pi = window.Pi;
+        Pi.init({ version: "2.0" });
+
+        function loginPi() {
+            document.getElementById("status").innerText = "جاري الاتصال بـ Pi Browser...";
+            Pi.authenticate(['username'], function(payment) {})
+              .then(function(auth) {
+                  document.getElementById("status").innerText = "أهلاً بك يا " + auth.user.username;
+              })
+              .catch(function(error) {
+                  document.getElementById("status").innerText = "يرجى فتح الموقع من داخل تطبيق Pi Browser";
+              });
+        }
+    </script>
+</body>
+</html>
