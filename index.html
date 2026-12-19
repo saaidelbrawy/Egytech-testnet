@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Egytech - Pi Network App</title>
+    <title>Egytech - Pi Network</title>
     <script src="https://minepi.com"></script>
     <style>
         body {
@@ -36,7 +36,7 @@
             margin-top: 20px;
             width: 100%;
         }
-        .box {
+        #status {
             margin-top: 20px;
             padding: 12px;
             background: #1a1025;
@@ -51,35 +51,27 @@
         <h1>مرحباً بك في Egytech</h1>
         <p>المنصة التقنية الرسمية للصيانة والدعم الفني على شبكة Pi Network.</p>
         <button class="btn" id="loginBtn" onclick="loginPi()">تسجيل الدخول بحساب Pi</button>
-        <div class="box" id="status">اضغط على الزر لتأكيد دخولك عبر شبكة Pi</div>
+        <div id="status">اضغط على الزر لتسجيل الدخول</div>
     </div>
 
     <script>
-        function onIncompletePaymentFound(payment) {
-            console.log("Incomplete payment:", payment);
-        }
+        const Pi = window.Pi;
+        Pi.init({ version: "2.0" });
 
-        window.onload = function() {
-            if (window.Pi) {
-                window.Pi.init({ version: "2.0" });
-            }
-        };
+        function onIncompletePaymentFound(payment) {}
 
-        async function loginPi() {
+        function loginPi() {
             const statusEl = document.getElementById("status");
-            if (!window.Pi) {
-                statusEl.innerText = "يرجى فتح الرابط من داخل تطبيق Pi Browser";
-                return;
-            }
-            statusEl.innerText = "جاري طلب إذن الدخول من Pi...";
-            try {
-                const scopes = ['username', 'payments'];
-                const auth = await window.Pi.authenticate(scopes, onIncompletePaymentFound);
-                statusEl.innerText = "تم تسجيل الدخول بنجاح! أهلاً بك يا @" + auth.user.username;
-                document.getElementById("loginBtn").style.display = "none";
-            } catch (err) {
-                statusEl.innerText = "تأكد من فتح الرابط الرسمي: https://pinet.com داخل Pi Browser";
-            }
+            statusEl.innerText = "جاري فتح نافذة الموافقة...";
+            
+            Pi.authenticate(['username', 'payments'], onIncompletePaymentFound)
+              .then(function(auth) {
+                  statusEl.innerText = "تم الدخول بنجاح! أهلاً بك يا @" + auth.user.username;
+                  document.getElementById("loginBtn").style.display = "none";
+              })
+              .catch(function(error) {
+                  statusEl.innerText = "حدث خطأ: " + error.message;
+              });
         }
     </script>
 </body>
