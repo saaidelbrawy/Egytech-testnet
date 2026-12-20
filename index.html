@@ -7,7 +7,7 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:sans-serif;background:#120b1a;color:#fff;min-height:100vh;padding-bottom:75px}
-.top{background:#231533;padding:15px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #fbb44a}
+.top{background:#231533;padding:15px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #fbb44a;position:sticky;top:0;z-index:99}
 .logo{font-size:22px;font-weight:bold;color:#fbb44a}
 .badge{background:#120b1a;color:#fbb44a;padding:5px 12px;border-radius:15px;font-size:13px;border:1px solid #5c3d7a}
 #loginBox{padding:50px 20px;text-align:center;max-width:480px;margin:auto}
@@ -15,14 +15,14 @@ body{font-family:sans-serif;background:#120b1a;color:#fff;min-height:100vh;paddi
 .sec{display:none}.sec.active{display:block}
 .title{color:#fbb44a;font-size:19px;margin-bottom:14px;border-right:4px solid #fbb44a;padding-right:10px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
-.card{background:#231533;padding:16px;border-radius:12px;margin-bottom:12px;border:1px solid #3d2657;cursor:pointer}
+.card{background:#231533;padding:15px;border-radius:12px;margin-bottom:12px;border:1px solid #3d2657;cursor:pointer}
 .card h3{color:#fbb44a;font-size:16px;margin-bottom:5px}
 .card p{color:#e0d7f5;font-size:13px;line-height:1.5}
 .btn{background:#fbb44a;color:#120b1a;border:none;padding:14px;font-size:16px;font-weight:bold;border-radius:10px;cursor:pointer;width:100%;margin-top:12px}
 .tg{background:#24A1DE;color:#fff}
 .pi{background:#3d2657;color:#fbb44a;border:1px solid #fbb44a}
 select,textarea{width:100%;padding:12px;margin-top:8px;border-radius:8px;border:1px solid #5c3d7a;background:#231533;color:#fff;font-size:15px}
-.nav{position:fixed;bottom:0;left:0;right:0;background:#231533;display:flex;border-top:1px solid #5c3d7a}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#231533;display:flex;border-top:1px solid #5c3d7a;z-index:99}
 .nav button{flex:1;padding:10px 2px;color:#b39ddb;font-size:12px;border:none;background:none;cursor:pointer}
 .nav button.active{color:#fbb44a;font-weight:bold;background:#1a0f26}
 </style>
@@ -33,7 +33,7 @@ select,textarea{width:100%;padding:12px;margin-top:8px;border-radius:8px;border:
 <div id="loginBox">
 <div style="font-size:55px;margin-bottom:12px">🛠️</div>
 <h1 style="color:#fbb44a;margin-bottom:10px">منصة Egytech التقنية</h1>
-<p style="color:#d1c4e9;margin-bottom:25px;line-height:1.6">مركزك المتكامل لصيانة الهواتف والكمبيوتر وحلول الشبكات لرواد Pi Network.</p>
+<p style="color:#d1c4e9;margin-bottom:25px;line-height:1.6">مركزك المتكامل لصيانة، بيع، شراء، واستبدال الهواتف والكمبيوتر لرواد شبكة Pi Network.</p>
 <button class="btn" onclick="doLogin()">تسجيل الدخول بحساب Pi</button>
 <p id="st" style="margin-top:15px;color:#fbb44a;font-size:14px">اضغط للدخول واستعراض الخدمات</p>
 </div>
@@ -43,17 +43,20 @@ select,textarea{width:100%;padding:12px;margin-top:8px;border-radius:8px;border:
 <h2 class="title">لوحة التحكم الرئيسية</h2>
 <div class="grid">
 <div class="card" style="text-align:center"><h3 style="font-size:22px">24/7</h3><p>دعم فني متواصل</p></div>
-<div class="card" style="text-align:center"><h3 style="font-size:22px">+15</h3><p>خدمة صيانة وبرمجة</p></div>
+<div class="card" style="text-align:center"><h3 style="font-size:22px">6 أقسام</h3><p>صيانة وبيع واستبدال</p></div>
 </div>
-<div class="card" onclick="tab(3)"><h3>⚡ اطلب صيانة أو استشارة فورية</h3><p>أرسل تفاصيل مشكلتك الآن وسيتواصل معك مهندس مختص عبر تليجرام ←</p></div>
-<div class="card" onclick="tab(2)"><h3>🧰 تصفح جميع خدمات Egytech</h3><p>تعرف على باقات السوفت وير، صيانة الهاردوير، وتأمين الحسابات ←</p></div>
+<div class="card" onclick="tab(3)"><h3>⚡ أرسل طلبك الآن (صيانة / بيع / استبدال)</h3><p>اختر الخدمة واكتب نوع جهازك وسيتواصل معك فريق Egytech عبر تليجرام ←</p></div>
+<div class="card" onclick="tab(2)"><h3>🧰 تصفح كافة خدمات وأقسام المنصة</h3><p>صيانة سوفت وهاردوير، بيع وشراء المستعمل، استبدال الأجهزة، وفحص ما قبل الشراء ←</p></div>
 </div>
 
 <div id="s2" class="sec">
-<h2 class="title">خدمات الصيانة والدعم</h2>
-<div class="card" onclick="pick(0)"><h3>📱 صيانة الهواتف والسوفت وير</h3><p>إصلاح أعطال النظام، استعادة البيانات، وتحسين الأداء. (اضغط للطلب)</p></div>
-<div class="card" onclick="pick(1)"><h3>💻 صيانة الكمبيوتر واللابتوب</h3><p>تثبيت الأنظمة، إزالة الفيروسات، وتسرع الأجهزة عن بُعد. (اضغط للطلب)</p></div>
-<div class="card" onclick="pick(2)"><h3>🌐 دعم الشبكات وتأمين الحسابات</h3><p>ضبط الراوتر وتأمين المحافظ والحسابات الرقمية. (اضغط للطلب)</p></div>
+<h2 class="title">خدمات وأقسام Egytech</h2>
+<div class="card" onclick="pick(0)"><h3>📱 صيانة الهواتف والسوفت وير</h3><p>إصلاح أعطال النظام، استعادة البيانات، وحل مشاكل الشحن والشبكة. (اضغط للطلب)</p></div>
+<div class="card" onclick="pick(1)"><h3>💻 صيانة الكمبيوتر واللابتوب</h3><p>تثبيت الأنظمة، إزالة الفيروسات، وتحديث القطع وتسريع الأداء. (اضغط للطلب)</p></div>
+<div class="card" onclick="pick(2)"><h3>🛒 بيع وشراء الأجهزة المستعملة</h3><p>اعرض موبايلك أو اللابتوب للبيع بأفضل تقييم، أو اطلب شراء جهاز مضمون. (اضغط للطلب)</p></div>
+<div class="card" onclick="pick(3)"><h3>🔄 استبدال وتحديث الأجهزة</h3><p>استبدل جهازك القديم بموديل أحدث مع تقييم عادل وفوري لحالة جهازك. (اضغط للطلب)</p></div>
+<div class="card" onclick="pick(4)"><h3>🔍 فحص الأجهزة قبل الشراء</h3><p>فحص فني شامل للهواتف واللابتوب المستعمل لضمان خلوها من عيوب البوردة. (اضغط للطلب)</p></div>
+<div class="card" onclick="pick(5)"><h3>🌐 دعم الشبكات وتأمين الحسابات</h3><p>ضبط الراوتر وتأمين المحافظ الرقمية وحسابات السوشيال ميديا. (اضغط للطلب)</p></div>
 </div>
 
 <div id="s3" class="sec">
@@ -61,30 +64,32 @@ select,textarea{width:100%;padding:12px;margin-top:8px;border-radius:8px;border:
 <select id="srv">
 <option value="صيانة موبايل / سوفت وير">📱 صيانة موبايل / سوفت وير</option>
 <option value="صيانة كمبيوتر / لابتوب">💻 صيانة كمبيوتر / لابتوب</option>
+<option value="بيع أو شراء جهاز مستعمل">🛒 بيع أو شراء جهاز مستعمل</option>
+<option value="استبدال وتحديث جهاز">🔄 استبدال وتحديث جهاز</option>
+<option value="فحص جهاز قبل الشراء">🔍 فحص جهاز قبل الشراء</option>
 <option value="دعم شبكات وتأمين حسابات">🌐 دعم شبكات وتأمين حسابات</option>
-<option value="استشارة تقنية عامة">💡 استشارة تقنية عامة</option>
 </select>
 <select id="urg">
 <option value="عادي">الأولوية: عادي</option>
 <option value="عاجل">الأولوية: عاجل</option>
 </select>
-<textarea id="dsc" rows="3" placeholder="اكتب تفاصيل المشكلة أو الاستفسار..."></textarea>
+<textarea id="dsc" rows="3" placeholder="اكتب نوع الجهاز وحالته أو تفاصيل المشكلة..."></textarea>
 <button class="btn tg" onclick="sendTg()">✈️ إرسال الطلب على تليجرام</button>
-<button class="btn pi" onclick="payMsg()">π الدفع بعملة Pi (قريباً)</button>
+<button class="btn pi" onclick="payMsg()">π الدفع أو التقييم بـ Pi (قريباً)</button>
 <p id="msg" style="color:#fbb44a;margin-top:12px;text-align:center;font-size:14px"></p>
 </div>
 
 <div id="s4" class="sec">
 <h2 class="title">الأسئلة الشائعة والتواصل</h2>
-<div class="card"><h3>كيف يتم الرد على الطلب؟</h3><p>بمجرد الإرسال تفتح محادثة تليجرام مباشرة مع الدعم الفني (01227129829).</p></div>
-<div class="card"><h3>هل تتوفر صيانة أونلاين؟</h3><p>نعم، نقدم دعماً فنياً مباشراً لحل مشاكل السوفت وير والأنظمة أونلاين.</p></div>
-<div class="card"><h3>متى يتوفر الدفع بـ Pi؟</h3><p>جاري ربط محفظة التطبيق لتفعيل الدفع المباشر بالعملة قريباً.</p></div>
+<div class="card"><h3>كيف يتم تقييم الأجهزة المستعملة للاستبدال أو البيع؟</h3><p>أرسل نوع الجهاز وحالته عبر قسم الطلبات، وسيتواصل معك المختص لتحديد السعر المناسب فوراً.</p></div>
+<div class="card"><h3>هل تتوفر صيانة واستشارات أونلاين؟</h3><p>نعم، نقدم دعماً فنياً مباشراً لحل مشاكل السوفت وير والأنظمة وفحص الأجهزة.</p></div>
+<div class="card"><h3>متى يتوفر الدفع المباشر بعملة Pi؟</h3><p>جاري ربط محفظة التطبيق لتفعيل الدفع وشراء الأجهزة بعملة Pi قريباً.</p></div>
 </div>
 
 <div class="nav">
 <button id="b1" class="active" onclick="tab(1)">🏠<br>الرئيسية</button>
 <button id="b2" onclick="tab(2)">🛠️<br>خدماتنا</button>
-<button id="b3" onclick="tab(3)">📝<br>اطلب صيانة</button>
+<button id="b3" onclick="tab(3)">📝<br>اطلب الآن</button>
 <button id="b4" onclick="tab(4)">❓<br>المساعدة</button>
 </div>
 </div>
@@ -113,6 +118,7 @@ for(var i=1;i<=4;i++){
 document.getElementById("s"+i).className=(i===n)?"sec active":"sec";
 document.getElementById("b"+i).className=(i===n)?"active":"";
 }
+window.scrollTo(0,0);
 }
 
 function pick(idx){document.getElementById("srv").selectedIndex=idx;tab(3);}
@@ -121,9 +127,9 @@ function sendTg(){
 var srv=document.getElementById("srv").value;
 var urg=document.getElementById("urg").value;
 var dsc=document.getElementById("dsc").value;
-if(!dsc){document.getElementById("msg").innerText="يرجى كتابة المشكلة أولاً";return;}
-var t="طلب Egytech - الحساب: "+uPi+" - الخدمة: "+srv+" - الأولوية: "+urg+" - التفاصيل: "+dsc;
-document.getElementById("msg").innerText="جاري فتح تليجرام... رقم الدعم: 01227129829";
+if(!dsc){document.getElementById("msg").innerText="يرجى كتابة التفاصيل أولاً";return;}
+var t="طلب Egytech - الحساب: "+uPi+" - القسم: "+srv+" - الأولوية: "+urg+" - التفاصيل: "+dsc;
+document.getElementById("msg").innerText="جاري تحويلك إلى الدعم الفني على تليجرام...";
 window.location.href=atob("dGc6Ly9yZXNvbHZlP3Bob25lPTIwMTIyNzEyOTgyOSZ0ZXh0PQ==")+encodeURIComponent(t);
 }
 
