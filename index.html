@@ -481,7 +481,7 @@ body.gate-open{overflow:hidden}
       </div>
       <div class="ticket-foot">
         <div class="eta">الوقت المتوقع: <b>خلال 24 ساعة</b></div>
-        <button class="link-btn" type="button">تتبّع الطلب
+        <button class="link-btn" type="button" id="trackOrder">تتبّع الطلب
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
         </button>
       </div>
@@ -923,7 +923,21 @@ body.gate-open{overflow:hidden}
       });
     });
   });
-  document.querySelectorAll('.seg').forEach(function(group){
+  // "تتبّع الطلب" — opens Telegram with a ready message
+  var trackBtn = document.getElementById('trackOrder');
+  if(trackBtn){
+    trackBtn.addEventListener('click', function(){
+      var u = String(window.EGYTECH_TELEGRAM_USER || '').replace(/^@+/, '').trim();
+      if(!u) return;
+      var t = encodeURIComponent('أريد تتبّع حالة طلبي في Egytech');
+      var url = 'tg://resolve?domain=' + u + '&text=' + t;
+      try { var w = window.open(url, '_blank'); if(w) return; } catch(e){}
+      try { window.top.location.href = url; return; } catch(e){}
+      try { window.location.href = url; } catch(e){}
+    });
+  }
+
+  document.querySelectorAll('.seg, .pick').forEach(function(group){
     group.querySelectorAll('button').forEach(function(btn){
       btn.addEventListener('click', function(){
         group.querySelectorAll('button').forEach(function(b){ b.classList.remove('on'); });
