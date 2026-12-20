@@ -10,44 +10,43 @@
             background: #1a1025;
             color: #ffffff;
             text-align: center;
-            padding: 25px 15px;
+            padding: 30px 15px;
             margin: 0;
         }
         .card {
-            max-width: 500px;
+            max-width: 480px;
             margin: auto;
             background: #281938;
-            padding: 22px;
+            padding: 25px;
             border-radius: 16px;
             border: 1px solid #fbb44a;
-            box-shadow: 0 8px 24px rgba(0,0,0,0.4);
         }
-        h1 { color: #fbb44a; margin: 0 0 6px 0; font-size: 28px; }
-        .subtitle { color: #d1c4e9; font-size: 14px; margin-bottom: 18px; }
+        h1 { color: #fbb44a; margin-bottom: 8px; }
+        p { color: #d1c4e9; line-height: 1.6; }
         .btn {
             background: #fbb44a;
             color: #1a1025;
             border: none;
-            padding: 13px 20px;
+            padding: 14px 24px;
             font-size: 16px;
             font-weight: bold;
-            border-radius: 10px;
+            border-radius: 8px;
             cursor: pointer;
-            margin-top: 12px;
+            margin-top: 15px;
             width: 100%;
         }
-        .btn-whatsapp {
+        .btn-wa {
             background: #25D366;
             color: #ffffff;
         }
-        .btn-pi-pay {
-            background: #673ab7;
-            color: #ffffff;
+        .btn-pi {
+            background: #5c3d7a;
+            color: #fbb44a;
             border: 1px solid #fbb44a;
         }
         #status {
-            margin-top: 14px;
-            padding: 10px;
+            margin-top: 15px;
+            padding: 12px;
             background: #1a1025;
             border-radius: 8px;
             font-size: 14px;
@@ -55,20 +54,20 @@
         }
         #appContent {
             display: none;
-            margin-top: 18px;
+            margin-top: 20px;
             text-align: right;
         }
         .tabs {
             display: flex;
             gap: 6px;
-            margin-bottom: 16px;
+            margin-bottom: 15px;
         }
         .tab-btn {
             flex: 1;
             background: #1a1025;
             color: #d1c4e9;
             border: 1px solid #5c3d7a;
-            padding: 10px 6px;
+            padding: 10px 5px;
             border-radius: 8px;
             font-size: 13px;
             font-weight: bold;
@@ -77,62 +76,63 @@
         .tab-btn.active {
             background: #fbb44a;
             color: #1a1025;
-            border-color: #fbb44a;
         }
-        .tab-panel { display: none; }
-        .tab-panel.active { display: block; }
+        .panel { display: none; }
+        .panel.active { display: block; }
         .service-box {
             background: #1a1025;
-            padding: 14px;
+            padding: 15px;
             border-radius: 10px;
-            margin-bottom: 10px;
+            margin-bottom: 12px;
             border-right: 4px solid #fbb44a;
             cursor: pointer;
         }
-        .service-box h3 { margin: 0 0 4px 0; color: #fbb44a; font-size: 15px; }
+        .service-box h3 { margin: 0 0 5px 0; color: #fbb44a; font-size: 16px; }
         .service-box p { margin: 0; font-size: 13px; color: #e0d7f5; }
-        label { display: block; margin-top: 10px; font-size: 13px; color: #fbb44a; font-weight: bold; }
-        select, textarea {
+        input, select {
             width: 100%;
             padding: 11px;
-            margin-top: 6px;
-            border-radius: 8px;
+            margin-top: 8px;
+            border-radius: 6px;
             border: 1px solid #5c3d7a;
             background: #1a1025;
             color: #fff;
-            font-family: inherit;
             box-sizing: border-box;
         }
-        .faq-item {
+        .faq-box {
             background: #1a1025;
             padding: 12px;
             border-radius: 8px;
-            margin-bottom: 8px;
+            margin-bottom: 10px;
             cursor: pointer;
         }
         .faq-q { color: #fbb44a; font-weight: bold; font-size: 14px; }
-        .faq-a { display: none; color: #e0d7f5; font-size: 13px; margin-top: 8px; line-height: 1.5; }
-        .pay-card {
-            background: #1a1025;
-            padding: 14px;
-            border-radius: 10px;
-            margin-top: 14px;
-            border: 1px dashed #fbb44a;
-            text-align: center;
-        }
-        .pay-card p { margin: 0 0 8px 0; font-size: 13px; color: #e0d7f5; }
+        .faq-a { display: none; color: #e0d7f5; font-size: 13px; margin-top: 6px; }
     </style>
 </head>
 <body>
     <div class="card">
         <h1>Egytech</h1>
-        <div class="subtitle">المنصة التقنية للصيانة والدعم الفني على شبكة Pi Network</div>
+        <p>المنصة التقنية للصيانة والدعم الفني على شبكة Pi Network</p>
         
         <button class="btn" id="loginBtn" onclick="loginPi()">تسجيل الدخول بحساب Pi</button>
-        <div id="status">جاري تجهيز الاتصال...</div>
+        <div id="status">اضغط على الزر للدخول إلى المنصة</div>
         <div id="appContent">
             <div class="tabs">
-                <button class="tab-btn active" onclick="switchTab('request', this)">📝 طلب صيانة</button>
-                <button class="tab-btn" onclick="switchTab('services', this)">🛠️ خدماتنا</button>
-                <button class="tab-btn" onclick="switchTab('faq', this)">❓ أسئلة شائعة</button>
+                <button class="tab-btn active" id="t1" onclick="openTab(1)">📝 طلب صيانة</button>
+                <button class="tab-btn" id="t2" onclick="openTab(2)">🛠️ خدماتنا</button>
+                <button class="tab-btn" id="t3" onclick="openTab(3)">❓ أسئلة شائعة</button>
             </div>
+            <div id="p1" class="panel active">
+                <select id="serviceType">
+                    <option value="صيانة موبايل / سوفت وير">📱 صيانة موبايل / سوفت وير</option>
+                    <option value="صيانة كمبيوتر / لابتوب">💻 صيانة كمبيوتر / لابتوب</option>
+                    <option value="دعم شبكات وإعداد أنظمة">🌐 دعم شبكات وإعداد أنظمة</option>
+                    <option value="استشارة تقنية عامة">💡 استشارة تقنية عامة</option>
+                </select>
+                <select id="urgency">
+                    <option value="عادي">درجة الاستعجال: عادي</option>
+                    <option value="عاجل">درجة الاستعجال: عاجل</option>
+                </select>
+                <input type="text" id="issueDesc" placeholder="اكتب وصف المشكلة باختصار...">
+                <button class="btn btn-wa" onclick="sendWhatsApp()">📲 إرسال الطلب على واتساب</button>
