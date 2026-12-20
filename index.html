@@ -5,107 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Egytech - منصة الصيانة والدعم التقني</title>
     <style>
-        body {
-            font-family: system-ui, -apple-system, sans-serif;
-            background: #1a1025;
-            color: #ffffff;
-            text-align: center;
-            padding: 30px 15px;
-            margin: 0;
-        }
-        .card {
-            max-width: 480px;
-            margin: auto;
-            background: #281938;
-            padding: 25px;
-            border-radius: 16px;
-            border: 1px solid #fbb44a;
-        }
-        h1 { color: #fbb44a; margin-bottom: 8px; }
-        p { color: #d1c4e9; line-height: 1.6; }
-        .btn {
-            background: #fbb44a;
-            color: #1a1025;
-            border: none;
-            padding: 14px 24px;
-            font-size: 16px;
-            font-weight: bold;
-            border-radius: 8px;
-            cursor: pointer;
-            margin-top: 15px;
-            width: 100%;
-        }
-        .btn-wa {
-            background: #25D366;
-            color: #ffffff;
-        }
-        .btn-pi {
-            background: #5c3d7a;
-            color: #fbb44a;
-            border: 1px solid #fbb44a;
-        }
-        #status {
-            margin-top: 15px;
-            padding: 12px;
-            background: #1a1025;
-            border-radius: 8px;
-            font-size: 14px;
-            color: #fbb44a;
-        }
-        #appContent {
-            display: none;
-            margin-top: 20px;
-            text-align: right;
-        }
-        .tabs {
-            display: flex;
-            gap: 6px;
-            margin-bottom: 15px;
-        }
-        .tab-btn {
-            flex: 1;
-            background: #1a1025;
-            color: #d1c4e9;
-            border: 1px solid #5c3d7a;
-            padding: 10px 5px;
-            border-radius: 8px;
-            font-size: 13px;
-            font-weight: bold;
-            cursor: pointer;
-        }
-        .tab-btn.active {
-            background: #fbb44a;
-            color: #1a1025;
-        }
+        body { font-family: sans-serif; background: #1a1025; color: #fff; text-align: center; padding: 25px 15px; margin: 0; }
+        .card { max-width: 480px; margin: auto; background: #281938; padding: 22px; border-radius: 16px; border: 1px solid #fbb44a; }
+        h1 { color: #fbb44a; margin: 0 0 8px 0; }
+        p { color: #d1c4e9; line-height: 1.5; }
+        .btn { background: #fbb44a; color: #1a1025; border: none; padding: 14px; font-size: 16px; font-weight: bold; border-radius: 8px; cursor: pointer; margin-top: 12px; width: 100%; }
+        .btn-wa { background: #25D366; color: #fff; }
+        .btn-pi { background: #5c3d7a; color: #fbb44a; border: 1px solid #fbb44a; }
+        #status { margin-top: 14px; padding: 12px; background: #1a1025; border-radius: 8px; font-size: 14px; color: #fbb44a; }
+        #appContent { display: none; margin-top: 18px; text-align: right; }
+        .tabs { display: flex; gap: 5px; margin-bottom: 15px; }
+        .tab-btn { flex: 1; background: #1a1025; color: #d1c4e9; border: 1px solid #5c3d7a; padding: 10px 4px; border-radius: 8px; font-size: 13px; font-weight: bold; cursor: pointer; }
+        .tab-btn.active { background: #fbb44a; color: #1a1025; }
         .panel { display: none; }
         .panel.active { display: block; }
-        .service-box {
-            background: #1a1025;
-            padding: 15px;
-            border-radius: 10px;
-            margin-bottom: 12px;
-            border-right: 4px solid #fbb44a;
-            cursor: pointer;
-        }
-        .service-box h3 { margin: 0 0 5px 0; color: #fbb44a; font-size: 16px; }
+        .service-box { background: #1a1025; padding: 14px; border-radius: 10px; margin-bottom: 10px; border-right: 4px solid #fbb44a; cursor: pointer; }
+        .service-box h3 { margin: 0 0 4px 0; color: #fbb44a; font-size: 15px; }
         .service-box p { margin: 0; font-size: 13px; color: #e0d7f5; }
-        input, select {
-            width: 100%;
-            padding: 11px;
-            margin-top: 8px;
-            border-radius: 6px;
-            border: 1px solid #5c3d7a;
-            background: #1a1025;
-            color: #fff;
-            box-sizing: border-box;
-        }
-        .faq-box {
-            background: #1a1025;
-            padding: 12px;
-            border-radius: 8px;
-            margin-bottom: 10px;
-            cursor: pointer;
-        }
+        input, select { width: 100%; padding: 11px; margin-top: 8px; border-radius: 6px; border: 1px solid #5c3d7a; background: #1a1025; color: #fff; box-sizing: border-box; }
+        .faq-box { background: #1a1025; padding: 12px; border-radius: 8px; margin-bottom: 10px; cursor: pointer; }
         .faq-q { color: #fbb44a; font-weight: bold; font-size: 14px; }
         .faq-a { display: none; color: #e0d7f5; font-size: 13px; margin-top: 6px; }
     </style>
@@ -114,15 +32,16 @@
     <div class="card">
         <h1>Egytech</h1>
         <p>المنصة التقنية للصيانة والدعم الفني على شبكة Pi Network</p>
-        
-        <button class="btn" id="loginBtn" onclick="loginPi()">تسجيل الدخول بحساب Pi</button>
+        <button class="btn" id="loginBtn" onclick="startLogin()">تسجيل الدخول بحساب Pi</button>
         <div id="status">اضغط على الزر للدخول إلى المنصة</div>
+
         <div id="appContent">
             <div class="tabs">
-                <button class="tab-btn active" id="t1" onclick="openTab(1)">📝 طلب صيانة</button>
-                <button class="tab-btn" id="t2" onclick="openTab(2)">🛠️ خدماتنا</button>
-                <button class="tab-btn" id="t3" onclick="openTab(3)">❓ أسئلة شائعة</button>
+                <button class="tab-btn active" id="t1" onclick="showTab(1)">📝 طلب صيانة</button>
+                <button class="tab-btn" id="t2" onclick="showTab(2)">🛠️ خدماتنا</button>
+                <button class="tab-btn" id="t3" onclick="showTab(3)">❓ أسئلة شائعة</button>
             </div>
+
             <div id="p1" class="panel active">
                 <select id="serviceType">
                     <option value="صيانة موبايل / سوفت وير">📱 صيانة موبايل / سوفت وير</option>
@@ -135,4 +54,96 @@
                     <option value="عاجل">درجة الاستعجال: عاجل</option>
                 </select>
                 <input type="text" id="issueDesc" placeholder="اكتب وصف المشكلة باختصار...">
-                <button class="btn btn-wa" onclick="sendWhatsApp()">📲 إرسال الطلب على واتساب</button>
+                <button class="btn btn-wa" onclick="goWhatsApp()">📲 إرسال الطلب على واتساب</button>
+                <button class="btn btn-pi" onclick="showPayMsg()">π الدفع بعملة Pi (قريباً)</button>
+                <p id="reqMsg" style="color: #fbb44a; margin-top: 10px; font-size: 13px;"></p>
+            </div>
+
+            <div id="p2" class="panel">
+                <div class="service-box" onclick="chooseService(0)">
+                    <h3>🔧 صيانة الهواتف والكمبيوتر</h3>
+                    <p>تشخيص الأعطال البرمجية والهاردوير وتقديم حلول فورية. (اضغط لطلب الخدمة)</p>
+                </div>
+                <div class="service-box" onclick="chooseService(2)">
+                    <h3>💻 دعم الشبكات والأنظمة</h3>
+                    <p>إعداد الشبكات، السيرفرات، وتأمين الحسابات الرقمية. (اضغط لطلب الخدمة)</p>
+                </div>
+            </div>
+
+            <div id="p3" class="panel">
+                <div class="faq-box" onclick="toggleFaq('a1')">
+                    <div class="faq-q">▸ كيف يتم الرد على الطلب؟</div>
+                    <div class="faq-a" id="a1">بمجرد إرسال الطلب عبر واتساب، يتواصل معك مهندس الدعم الفني المختص فوراً.</div>
+                </div>
+                <div class="faq-box" onclick="toggleFaq('a2')">
+                    <div class="faq-q">▸ هل الدفع بعملة Pi متاح؟</div>
+                    <div class="faq-a" id="a2">جاري ربط بوابة Pi Wallet لتفعيل الدفع المباشر بالعملة قريباً.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        var userPi = "زائر";
+        var s = document.createElement('script');
+        s.src = atob("aHR0cHM6Ly9zZGsubWluZXBpLmNvbS9waS1zZGsuanM=");
+        document.head.appendChild(s);
+
+        function onIncompletePayment(payment) {}
+
+        function startLogin() {
+            var st = document.getElementById("status");
+            st.innerText = "جاري الاتصال بحساب Pi...";
+            if (!window.Pi) {
+                st.innerText = "أعد تحميل الصفحة (Refresh) واضغط مرة أخرى";
+                return;
+            }
+            window.Pi.init({ version: "2.0", sandbox: false });
+            window.Pi.authenticate(['username'], onIncompletePayment).then(function(auth) {
+                userPi = "@" + auth.user.username;
+                st.innerText = "أهلاً بك يا " + userPi + " في منصة Egytech";
+                document.getElementById("loginBtn").style.display = "none";
+                document.getElementById("appContent").style.display = "block";
+            }).catch(function(err) {
+                st.innerText = "حدث خطأ: " + err.message;
+            });
+        }
+
+        function showTab(n) {
+            document.getElementById("p1").className = (n === 1) ? "panel active" : "panel";
+            document.getElementById("p2").className = (n === 2) ? "panel active" : "panel";
+            document.getElementById("p3").className = (n === 3) ? "panel active" : "panel";
+            document.getElementById("t1").className = (n === 1) ? "tab-btn active" : "tab-btn";
+            document.getElementById("t2").className = (n === 2) ? "tab-btn active" : "tab-btn";
+            document.getElementById("t3").className = (n === 3) ? "tab-btn active" : "tab-btn";
+        }
+
+        function chooseService(idx) {
+            document.getElementById("serviceType").selectedIndex = idx;
+            showTab(1);
+        }
+
+        function toggleFaq(id) {
+            var el = document.getElementById(id);
+            el.style.display = (el.style.display === "block") ? "none" : "block";
+        }
+
+        function goWhatsApp() {
+            var srv = document.getElementById("serviceType").value;
+            var urg = document.getElementById("urgency").value;
+            var dsc = document.getElementById("issueDesc").value;
+            if (!dsc) {
+                document.getElementById("reqMsg").innerText = "يرجى كتابة وصف المشكلة أولاً.";
+                return;
+            }
+            var link = atob("aHR0cHM6Ly93YS5tZS8yMDEyMjcxMjk4Mjk/dGV4dD0=");
+            var msg = "طلب صيانة Egytech - الحساب: " + userPi + " - الخدمة: " + srv + " - الاستعجال: " + urg + " - المشكلة: " + dsc;
+            window.location.href = link + encodeURIComponent(msg);
+        }
+
+        function showPayMsg() {
+            document.getElementById("reqMsg").innerText = "بوابة الدفع بعملة Pi قيد التفعيل النهائي وستكون متاحة قريباً.";
+        }
+    </script>
+</body>
+</html>
