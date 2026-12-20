@@ -10,34 +10,45 @@
             background: #1a1025;
             color: #ffffff;
             text-align: center;
-            padding: 30px 15px;
+            padding: 25px 15px;
             margin: 0;
         }
         .card {
-            max-width: 480px;
+            max-width: 500px;
             margin: auto;
             background: #281938;
-            padding: 25px;
+            padding: 22px;
             border-radius: 16px;
             border: 1px solid #fbb44a;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.4);
         }
-        h1 { color: #fbb44a; margin-bottom: 8px; }
-        p { color: #d1c4e9; line-height: 1.6; }
+        h1 { color: #fbb44a; margin: 0 0 6px 0; font-size: 28px; }
+        .subtitle { color: #d1c4e9; font-size: 14px; margin-bottom: 18px; }
         .btn {
             background: #fbb44a;
             color: #1a1025;
             border: none;
-            padding: 14px 24px;
+            padding: 13px 20px;
             font-size: 16px;
             font-weight: bold;
-            border-radius: 8px;
+            border-radius: 10px;
             cursor: pointer;
-            margin-top: 15px;
+            margin-top: 12px;
             width: 100%;
+            transition: 0.2s;
+        }
+        .btn-whatsapp {
+            background: #25D366;
+            color: #ffffff;
+        }
+        .btn-pi-pay {
+            background: #673ab7;
+            color: #ffffff;
+            border: 1px solid #fbb44a;
         }
         #status {
-            margin-top: 15px;
-            padding: 12px;
+            margin-top: 14px;
+            padding: 10px;
             background: #1a1025;
             border-radius: 8px;
             font-size: 14px;
@@ -45,94 +56,84 @@
         }
         #appContent {
             display: none;
-            margin-top: 20px;
+            margin-top: 18px;
             text-align: right;
         }
+        .tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 16px;
+        }
+        .tab-btn {
+            flex: 1;
+            background: #1a1025;
+            color: #d1c4e9;
+            border: 1px solid #5c3d7a;
+            padding: 10px 6px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .tab-btn.active {
+            background: #fbb44a;
+            color: #1a1025;
+            border-color: #fbb44a;
+        }
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
         .service-box {
             background: #1a1025;
-            padding: 15px;
+            padding: 14px;
             border-radius: 10px;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
             border-right: 4px solid #fbb44a;
+            cursor: pointer;
+            transition: 0.2s;
         }
-        .service-box h3 { margin: 0 0 5px 0; color: #fbb44a; font-size: 16px; }
+        .service-box:hover { background: #211430; }
+        .service-box h3 { margin: 0 0 4px 0; color: #fbb44a; font-size: 15px; }
         .service-box p { margin: 0; font-size: 13px; color: #e0d7f5; }
-        input, select {
+        label { display: block; margin-top: 10px; font-size: 13px; color: #fbb44a; font-weight: bold; }
+        input, select, textarea {
             width: 100%;
-            padding: 10px;
-            margin-top: 8px;
-            border-radius: 6px;
+            padding: 11px;
+            margin-top: 6px;
+            border-radius: 8px;
             border: 1px solid #5c3d7a;
-            background: #281938;
+            background: #1a1025;
             color: #fff;
+            font-family: inherit;
             box-sizing: border-box;
         }
+        .faq-item {
+            background: #1a1025;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            cursor: pointer;
+        }
+        .faq-q { color: #fbb44a; font-weight: bold; font-size: 14px; }
+        .faq-a { display: none; color: #e0d7f5; font-size: 13px; margin-top: 8px; line-height: 1.5; }
+        .pay-card {
+            background: #1a1025;
+            padding: 14px;
+            border-radius: 10px;
+            margin-top: 14px;
+            border: 1px dashed #fbb44a;
+            text-align: center;
+        }
+        .pay-card p { margin: 0 0 8px 0; font-size: 13px; color: #e0d7f5; }
     </style>
 </head>
 <body>
     <div class="card">
         <h1>Egytech</h1>
-        <p>المنصة التقنية للصيانة والدعم الفني على شبكة Pi Network</p>
+        <div class="subtitle">المنصة التقنية للصيانة والدعم الفني على شبكة Pi Network</div>
         
         <button class="btn" id="loginBtn" onclick="loginPi()">تسجيل الدخول بحساب Pi</button>
         <div id="status">جاري تجهيز الاتصال...</div>
-
         <div id="appContent">
-            <div class="service-box">
-                <h3>🔧 صيانة الهواتف والكمبيوتر</h3>
-                <p>تشخيص الأعطال البرمجية والهاردوير وتقديم حلول فورية.</p>
-            </div>
-            <div class="service-box">
-                <h3>💻 دعم الشبكات والأنظمة</h3>
-                <p>إعداد الشبكات، السيرفرات، وتأمين الحسابات الرقمية.</p>
-            </div>
-            <div class="service-box">
-                <h3>📝 اطلب خدمة صيانة الآن</h3>
-                <select id="serviceType">
-                    <option value="صيانة موبايل">صيانة موبايل / سوفت وير</option>
-                    <option value="صيانة كمبيوتر">صيانة كمبيوتر / لابتوب</option>
-                    <option value="استشارة تقنية">استشارة تقنية عامة</option>
-                </select>
-                <input type="text" id="issueDesc" placeholder="اكتب وصف المشكلة باختصار...">
-                <button class="btn" onclick="submitRequest()">إرسال الطلب</button>
-                <p id="reqMsg" style="color: #4caf50; margin-top: 10px; font-weight: bold;"></p>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        const sdkScript = document.createElement('script');
-        sdkScript.src = atob("aHR0cHM6Ly9zZGsubWluZXBpLmNvbS9waS1zZGsuanM=");
-        sdkScript.onload = function() {
-            document.getElementById("status").innerText = "جاهز! اضغط على الزر للدخول إلى المنصة";
-        };
-        document.head.appendChild(sdkScript);
-
-        function onIncompletePaymentFound(payment) {}
-
-        async function loginPi() {
-            const statusEl = document.getElementById("status");
-            try {
-                statusEl.innerText = "جاري فتح نافذة الموافقة...";
-                window.Pi.init({ version: "2.0", sandbox: false });
-                const auth = await window.Pi.authenticate(['username'], onIncompletePaymentFound);
-                statusEl.innerText = "أهلاً بك يا @" + auth.user.username + " في منصة Egytech";
-                document.getElementById("loginBtn").style.display = "none";
-                document.getElementById("appContent").style.display = "block";
-            } catch (error) {
-                statusEl.innerText = "حدث خطأ: " + (error.message || "حاول مرة أخرى");
-            }
-        }
-
-        function submitRequest() {
-            const desc = document.getElementById("issueDesc").value;
-            if (!desc) {
-                document.getElementById("reqMsg").innerText = "يرجى كتابة وصف المشكلة أولاً.";
-                return;
-            }
-            document.getElementById("reqMsg").innerText = "✅ تم استلام طلبك بنجاح! سيتواصل معك فريق Egytech قريباً.";
-            document.getElementById("issueDesc").value = "";
-        }
-    </script>
-</body>
-</html>
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('request', this)">📝 طلب صيانة</button>
+                <button class="tab-btn" onclick="switchTab('services', this)">🛠️ خدماتنا</button>
