@@ -1,242 +1,133 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Egytech - منصة الصيانة والدعم التقني</title>
-    <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body {
-            font-family: system-ui, -apple-system, sans-serif;
-            background: #120b1a;
-            color: #ffffff;
-            min-height: 100vh;
-            padding-bottom: 80px;
-        }
-        /* الشريط العلوي */
-        .topbar {
-            background: #231533;
-            padding: 16px 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 2px solid #fbb44a;
-            position: sticky;
-            top: 0;
-            z-index: 100;
-        }
-        .logo { font-size: 24px; font-weight: bold; color: #fbb44a; letter-spacing: 1px; }
-        .user-badge {
-            background: #120b1a;
-            color: #fbb44a;
-            padding: 6px 12px;
-            border-radius: 20px;
-            font-size: 13px;
-            border: 1px solid #5c3d7a;
-        }
-        /* شاشة تسجيل الدخول الكاملة */
-        #loginScreen {
-            padding: 50px 20px;
-            text-align: center;
-            max-width: 500px;
-            margin: auto;
-        }
-        .hero-icon { font-size: 60px; margin-bottom: 15px; }
-        .hero-title { font-size: 28px; color: #fbb44a; margin-bottom: 10px; }
-        .hero-desc { color: #d1c4e9; font-size: 15px; line-height: 1.6; margin-bottom: 25px; }
-        /* الحاوية الرئيسية بعد الدخول */
-        #mainApp { display: none; padding: 18px; max-width: 650px; margin: auto; }
-        .section { display: none; }
-        .section.active { display: block; }
-        .sec-title { color: #fbb44a; font-size: 20px; margin-bottom: 14px; border-right: 4px solid #fbb44a; padding-right: 10px; }
-        /* البطاقات والإحصائيات */
-        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
-        .stat-card {
-            background: #231533;
-            padding: 18px;
-            border-radius: 14px;
-            text-align: center;
-            border: 1px solid #3d2657;
-        }
-        .stat-num { font-size: 24px; font-weight: bold; color: #fbb44a; }
-        .stat-label { font-size: 13px; color: #d1c4e9; margin-top: 4px; }
-        .big-card {
-            background: #231533;
-            padding: 18px;
-            border-radius: 14px;
-            margin-bottom: 14px;
-            border: 1px solid #3d2657;
-            cursor: pointer;
-        }
-        .big-card h3 { color: #fbb44a; font-size: 17px; margin-bottom: 6px; }
-        .big-card p { color: #e0d7f5; font-size: 14px; line-height: 1.5; }
-        .tag {
-            display: inline-block;
-            background: #fbb44a;
-            color: #120b1a;
-            font-size: 12px;
-            font-weight: bold;
-            padding: 4px 10px;
-            border-radius: 6px;
-            margin-top: 10px;
-        }
-        /* الأزرار والمدخلات */
-        .btn {
-            background: #fbb44a;
-            color: #120b1a;
-            border: none;
-            padding: 15px;
-            font-size: 16px;
-            font-weight: bold;
-            border-radius: 12px;
-            cursor: pointer;
-            width: 100%;
-            margin-top: 12px;
-        }
-        .btn-tg { background: #24A1DE; color: #ffffff; }
-        .btn-pi { background: #3d2657; color: #fbb44a; border: 1px solid #fbb44a; }
-        label { display: block; margin-top: 14px; margin-bottom: 6px; color: #fbb44a; font-size: 14px; font-weight: bold; }
-        select, textarea {
-            width: 100%;
-            padding: 13px;
-            border-radius: 10px;
-            border: 1px solid #5c3d7a;
-            background: #231533;
-            color: #ffffff;
-            font-size: 15px;
-            font-family: inherit;
-        }
-        #status { margin-top: 15px; color: #fbb44a; font-size: 14px; }
-        /* شريط التنقل السفلي الثابت */
-        .bottom-nav {
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            background: #231533;
-            display: flex;
-            border-top: 1px solid #5c3d7a;
-            z-index: 100;
-        }
-        .nav-item {
-            flex: 1;
-            padding: 10px 4px;
-            text-align: center;
-            color: #b39ddb;
-            font-size: 12px;
-            cursor: pointer;
-            border: none;
-            background: none;
-        }
-        .nav-item.active { color: #fbb44a; font-weight: bold; background: #1a0f26; }
-        .nav-icon { font-size: 20px; display: block; margin-bottom: 3px; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Egytech</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:sans-serif;background:#120b1a;color:#fff;min-height:100vh;padding-bottom:75px}
+.top{background:#231533;padding:15px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #fbb44a}
+.logo{font-size:22px;font-weight:bold;color:#fbb44a}
+.badge{background:#120b1a;color:#fbb44a;padding:5px 12px;border-radius:15px;font-size:13px;border:1px solid #5c3d7a}
+#loginBox{padding:50px 20px;text-align:center;max-width:480px;margin:auto}
+#appBox{display:none;padding:18px;max-width:600px;margin:auto}
+.sec{display:none}.sec.active{display:block}
+.title{color:#fbb44a;font-size:19px;margin-bottom:14px;border-right:4px solid #fbb44a;padding-right:10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.card{background:#231533;padding:16px;border-radius:12px;margin-bottom:12px;border:1px solid #3d2657;cursor:pointer}
+.card h3{color:#fbb44a;font-size:16px;margin-bottom:5px}
+.card p{color:#e0d7f5;font-size:13px;line-height:1.5}
+.btn{background:#fbb44a;color:#120b1a;border:none;padding:14px;font-size:16px;font-weight:bold;border-radius:10px;cursor:pointer;width:100%;margin-top:12px}
+.tg{background:#24A1DE;color:#fff}
+.pi{background:#3d2657;color:#fbb44a;border:1px solid #fbb44a}
+select,textarea{width:100%;padding:12px;margin-top:8px;border-radius:8px;border:1px solid #5c3d7a;background:#231533;color:#fff;font-size:15px}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#231533;display:flex;border-top:1px solid #5c3d7a}
+.nav button{flex:1;padding:10px 2px;color:#b39ddb;font-size:12px;border:none;background:none;cursor:pointer}
+.nav button.active{color:#fbb44a;font-weight:bold;background:#1a0f26}
+</style>
 </head>
 <body>
+<div class="top"><div class="logo">Egytech</div><div class="badge" id="uBadge">شبكة Pi</div></div>
 
-    <div class="topbar">
-        <div class="logo">Egytech</div>
-        <div class="user-badge" id="userBadge">شبكة Pi</div>
-    </div>
+<div id="loginBox">
+<div style="font-size:55px;margin-bottom:12px">🛠️</div>
+<h1 style="color:#fbb44a;margin-bottom:10px">منصة Egytech التقنية</h1>
+<p style="color:#d1c4e9;margin-bottom:25px;line-height:1.6">مركزك المتكامل لصيانة الهواتف والكمبيوتر وحلول الشبكات لرواد Pi Network.</p>
+<button class="btn" onclick="doLogin()">تسجيل الدخول بحساب Pi</button>
+<p id="st" style="margin-top:15px;color:#fbb44a;font-size:14px">اضغط للدخول واستعراض الخدمات</p>
+</div>
 
-    <!-- شاشة الدخول -->
-    <div id="loginScreen">
-        <div class="hero-icon">🛠️</div>
-        <h1 class="hero-title">منصة Egytech التقنية</h1>
-        <p class="hero-desc">مركزك المتكامل لصيانة الهواتف والكمبيوتر، حلول الشبكات، والدعم الفني المباشر لرواد شبكة Pi Network.</p>
-        <button class="btn" onclick="startLogin()">تسجيل الدخول بحساب Pi</button>
-        <div id="status">اضغط للدخول واستعراض الخدمات</div>
-    </div>
+<div id="appBox">
+<div id="s1" class="sec active">
+<h2 class="title">لوحة التحكم الرئيسية</h2>
+<div class="grid">
+<div class="card" style="text-align:center"><h3 style="font-size:22px">24/7</h3><p>دعم فني متواصل</p></div>
+<div class="card" style="text-align:center"><h3 style="font-size:22px">+15</h3><p>خدمة صيانة وبرمجة</p></div>
+</div>
+<div class="card" onclick="tab(3)"><h3>⚡ اطلب صيانة أو استشارة فورية</h3><p>أرسل تفاصيل مشكلتك الآن وسيتواصل معك مهندس مختص عبر تليجرام ←</p></div>
+<div class="card" onclick="tab(2)"><h3>🧰 تصفح جميع خدمات Egytech</h3><p>تعرف على باقات السوفت وير، صيانة الهاردوير، وتأمين الحسابات ←</p></div>
+</div>
 
-    <!-- التطبيق الكامل بعد الدخول -->
-    <div id="mainApp">
+<div id="s2" class="sec">
+<h2 class="title">خدمات الصيانة والدعم</h2>
+<div class="card" onclick="pick(0)"><h3>📱 صيانة الهواتف والسوفت وير</h3><p>إصلاح أعطال النظام، استعادة البيانات، وتحسين الأداء. (اضغط للطلب)</p></div>
+<div class="card" onclick="pick(1)"><h3>💻 صيانة الكمبيوتر واللابتوب</h3><p>تثبيت الأنظمة، إزالة الفيروسات، وتسرع الأجهزة عن بُعد. (اضغط للطلب)</p></div>
+<div class="card" onclick="pick(2)"><h3>🌐 دعم الشبكات وتأمين الحسابات</h3><p>ضبط الراوتر وتأمين المحافظ والحسابات الرقمية. (اضغط للطلب)</p></div>
+</div>
 
-        <!-- 1. الرئيسية -->
-        <div id="sec1" class="section active">
-            <h2 class="sec-title">لوحة التحكم الرئيسية</h2>
-            <div class="stats-grid">
-                <div class="stat-card">
-                    <div class="stat-num">24/7</div>
-                    <div class="stat-label">دعم فني متواصل</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-num">+15</div>
-                    <div class="stat-label">خدمة صيانة وبرمجة</div>
-                </div>
-            </div>
+<div id="s3" class="sec">
+<h2 class="title">إرسال طلب عبر تليجرام</h2>
+<select id="srv">
+<option value="صيانة موبايل / سوفت وير">📱 صيانة موبايل / سوفت وير</option>
+<option value="صيانة كمبيوتر / لابتوب">💻 صيانة كمبيوتر / لابتوب</option>
+<option value="دعم شبكات وتأمين حسابات">🌐 دعم شبكات وتأمين حسابات</option>
+<option value="استشارة تقنية عامة">💡 استشارة تقنية عامة</option>
+</select>
+<select id="urg">
+<option value="عادي">الأولوية: عادي</option>
+<option value="عاجل">الأولوية: عاجل</option>
+</select>
+<textarea id="dsc" rows="3" placeholder="اكتب تفاصيل المشكلة أو الاستفسار..."></textarea>
+<button class="btn tg" onclick="sendTg()">✈️ إرسال الطلب على تليجرام</button>
+<button class="btn pi" onclick="payMsg()">π الدفع بعملة Pi (قريباً)</button>
+<p id="msg" style="color:#fbb44a;margin-top:12px;text-align:center;font-size:14px"></p>
+</div>
 
-            <div class="big-card" onclick="goSection(3)">
-                <h3>⚡ اطلب صيانة أو استشارة فورية</h3>
-                <p>هل تواجه مشكلة في هاتفك أو جهاز الكمبيوتر؟ أرسل تفاصيل العطل الآن وسيتواصل معك مهندس مختص عبر تليجرام.</p>
-                <span class="tag">ابدأ الطلب الآن ←</span>
-            </div>
+<div id="s4" class="sec">
+<h2 class="title">الأسئلة الشائعة والتواصل</h2>
+<div class="card"><h3>كيف يتم الرد على الطلب؟</h3><p>بمجرد الإرسال تفتح محادثة تليجرام مباشرة مع الدعم الفني (01227129829).</p></div>
+<div class="card"><h3>هل تتوفر صيانة أونلاين؟</h3><p>نعم، نقدم دعماً فنياً مباشراً لحل مشاكل السوفت وير والأنظمة أونلاين.</p></div>
+<div class="card"><h3>متى يتوفر الدفع بـ Pi؟</h3><p>جاري ربط محفظة التطبيق لتفعيل الدفع المباشر بالعملة قريباً.</p></div>
+</div>
 
-            <div class="big-card" onclick="goSection(2)">
-                <h3>🧰 تصفح جميع خدمات Egytech</h3>
-                <p>تعرف على باقات السوفت وير، صيانة الهاردوير، وتأمين الحسابات والشبكات.</p>
-                <span class="tag">عرض الخدمات ←</span>
-            </div>
-        </div>
+<div class="nav">
+<button id="b1" class="active" onclick="tab(1)">🏠<br>الرئيسية</button>
+<button id="b2" onclick="tab(2)">🛠️<br>خدماتنا</button>
+<button id="b3" onclick="tab(3)">📝<br>اطلب صيانة</button>
+<button id="b4" onclick="tab(4)">❓<br>المساعدة</button>
+</div>
+</div>
 
-        <!-- 2. الخدمات -->
-        <div id="sec2" class="section">
-            <h2 class="sec-title">خدمات الصيانة والدعم</h2>
-            <div class="big-card" onclick="selectAndOrder(0)">
-                <h3>📱 صيانة الهواتف والسوفت وير</h3>
-                <p>إصلاح أعطال النظام، تخطي المشاكل البرمجية، استعادة البيانات المفقودة، وتحسين أداء البطارية والنظام.</p>
-                <span class="tag">اطلب هذه الخدمة</span>
-            </div>
-            <div class="big-card" onclick="selectAndOrder(1)">
-                <h3>💻 صيانة الكمبيوتر واللابتوب</h3>
-                <p>تثبيت أنظمة التشغيل، إزالة الفيروسات، تسريع الأجهزة البطيئة، وتشخيص الأعطال عن بُعد.</p>
-                <span class="tag">اطلب هذه الخدمة</span>
-            </div>
-            <div class="big-card" onclick="selectAndOrder(2)">
-                <h3>🌐 دعم الشبكات وتأمين الحسابات</h3>
-                <p>ضبط إعدادات الراوتر، حل مشاكل ضعف الإنترنت، وتأمين المحافظ والحسابات الرقمية.</p>
-                <span class="tag">اطلب هذه الخدمة</span>
-            </div>
-            <div class="big-card" onclick="selectAndOrder(3)">
-                <h3>💡 استشارات تقنية وتطوير</h3>
-                <p>استشارات شراء الأجهزة، بناء المواقع، وحلول تقنية مخصصة للأفراد والشركات.</p>
-                <span class="tag">اطلب هذه الخدمة</span>
-            </div>
-        </div>
+<script>
+var uPi="زائر";
+var s=document.createElement('script');
+s.src=atob("aHR0cHM6Ly9zZGsubWluZXBpLmNvbS9waS1zZGsuanM=");
+document.head.appendChild(s);
 
-        <!-- 3. اطلب خدمة (تليجرام) -->
-        <div id="sec3" class="section">
-            <h2 class="sec-title">إرسال طلب صيانة أو استفسار</h2>
-            <label>اختر القسم المطلوب:</label>
-            <select id="serviceType">
-                <option value="صيانة موبايل / سوفت وير">📱 صيانة موبايل / سوفت وير</option>
-                <option value="صيانة كمبيوتر / لابتوب">💻 صيانة كمبيوتر / لابتوب</option>
-                <option value="دعم شبكات وتأمين حسابات">🌐 دعم شبكات وتأمين حسابات</option>
-                <option value="استشارة تقنية عامة">💡 استشارة تقنية عامة</option>
-            </select>
+function doLogin(){
+var st=document.getElementById("st");
+st.innerText="جاري الاتصال بحساب Pi...";
+if(!window.Pi){st.innerText="أعد تحميل الصفحة واضغط مرة أخرى";return;}
+window.Pi.init({version:"2.0",sandbox:false});
+window.Pi.authenticate(['username'],function(){}).then(function(a){
+uPi="@"+a.user.username;
+document.getElementById("uBadge").innerText=uPi;
+document.getElementById("loginBox").style.display="none";
+document.getElementById("appBox").style.display="block";
+}).catch(function(e){st.innerText="خطأ: "+e.message;});
+}
 
-            <label>مستوى الأولوية:</label>
-            <select id="urgency">
-                <option value="عادي">عادي (خلال 24 ساعة)</option>
-                <option value="عاجل">عاجل (تواصل فوري)</option>
-            </select>
+function tab(n){
+for(var i=1;i<=4;i++){
+document.getElementById("s"+i).className=(i===n)?"sec active":"sec";
+document.getElementById("b"+i).className=(i===n)?"active":"";
+}
+}
 
-            <label>اشرح المشكلة أو الاستفسار بالتفصيل:</label>
-            <textarea id="issueDesc" rows="4" placeholder="اكتب نوع الجهاز والمشكلة التي تواجهك..."></textarea>
+function pick(idx){document.getElementById("srv").selectedIndex=idx;tab(3);}
 
-            <button class="btn btn-tg" onclick="goTelegram()">✈️ إرسال الطلب عبر تليجرام</button>
-            <button class="btn btn-pi" onclick="showPayMsg()">π الدفع مقابل الخدمة بـ Pi (قريباً)</button>
-            <p id="reqMsg" style="color: #fbb44a; margin-top: 12px; font-size: 14px; text-align: center;"></p>
-        </div>
+function sendTg(){
+var srv=document.getElementById("srv").value;
+var urg=document.getElementById("urg").value;
+var dsc=document.getElementById("dsc").value;
+if(!dsc){document.getElementById("msg").innerText="يرجى كتابة المشكلة أولاً";return;}
+var t="طلب Egytech - الحساب: "+uPi+" - الخدمة: "+srv+" - الأولوية: "+urg+" - التفاصيل: "+dsc;
+document.getElementById("msg").innerText="جاري فتح تليجرام... رقم الدعم: 01227129829";
+window.location.href=atob("dGc6Ly9yZXNvbHZlP3Bob25lPTIwMTIyNzEyOTgyOSZ0ZXh0PQ==")+encodeURIComponent(t);
+}
 
-        <!-- 4. الأسئلة الشائعة -->
-        <div id="sec4" class="section">
-            <h2 class="sec-title">الأسئلة الشائعة والتواصل</h2>
-            <div class="big-card">
-                <h3>كيف يتم التواصل بعد إرسال الطلب؟</h3>
-                <p>بمجرد الضغط على زر تليجرام، تفتح لك محادثة مباشرة مع فريق الدعم الفني برقم 01227129829 لمتابعة طلبك فوراً.</p>
-            </div>
-            <div class="big-card">
-                <h3>هل تتوفر صيانة أونلاين عن بُعد؟</h3>
-                <p>نعم، معظم مشاكل السوفت وير والويندوز والشبكات يتم حلها أونلاين بسرعة وأمان تام.</p>
-            </div>
-            <div class="big-card">
+function payMsg(){document.getElementById("msg").innerText="بوابة الدفع بعملة Pi قيد التفعيل النهائي وستكون متاحة قريباً.";}
+</script>
+</body>
+</html>
