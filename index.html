@@ -35,7 +35,6 @@
             cursor: pointer;
             margin-top: 12px;
             width: 100%;
-            transition: 0.2s;
         }
         .btn-whatsapp {
             background: #25D366;
@@ -89,13 +88,11 @@
             margin-bottom: 10px;
             border-right: 4px solid #fbb44a;
             cursor: pointer;
-            transition: 0.2s;
         }
-        .service-box:hover { background: #211430; }
         .service-box h3 { margin: 0 0 4px 0; color: #fbb44a; font-size: 15px; }
         .service-box p { margin: 0; font-size: 13px; color: #e0d7f5; }
         label { display: block; margin-top: 10px; font-size: 13px; color: #fbb44a; font-weight: bold; }
-        input, select, textarea {
+        select, textarea {
             width: 100%;
             padding: 11px;
             margin-top: 6px;
@@ -132,8 +129,10 @@
         <div class="subtitle">المنصة التقنية للصيانة والدعم الفني على شبكة Pi Network</div>
         
         <button class="btn" id="loginBtn" onclick="loginPi()">تسجيل الدخول بحساب Pi</button>
-        <div id="status">اضغط على الزر أعلاه للدخول إلى المنصة</div>
+        <div id="status">جاري تجهيز الاتصال...</div>
         <div id="appContent">
             <div class="tabs">
                 <button class="tab-btn active" onclick="switchTab('request', this)">📝 طلب صيانة</button>
                 <button class="tab-btn" onclick="switchTab('services', this)">🛠️ خدماتنا</button>
+                <button class="tab-btn" onclick="switchTab('faq', this)">❓ أسئلة شائعة</button>
+            </div>
