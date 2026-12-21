@@ -472,6 +472,10 @@ a{color:inherit;text-decoration:none}
 .input::placeholder,.area::placeholder{color:#6F7C99}
 .input:focus,.area:focus,.select:focus{border-color:var(--gold-line);box-shadow:0 0 0 3px rgba(245,181,68,.1)}
 .area{resize:none;min-height:80px;line-height:1.6}
+.price-wrap{display:flex;align-items:center;gap:8px}
+.price-wrap .input{flex:1;min-width:0}
+.price-cur{flex:0 0 auto;padding:10px 12px;border-radius:var(--r-md);border:1px solid var(--line2);
+  background:rgba(255,255,255,.05);font-size:12px;font-weight:700;color:#B6C2DA;white-space:nowrap}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .seg button{display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 8px;border-radius:var(--r-md);font-size:12.5px;font-weight:700;
@@ -819,23 +823,20 @@ html[lang="ar"] .legal[data-lang="en"], html[lang="en"] .legal[data-lang="ar"]{d
         <h1 id="heroTitle" data-i18n-html="heroTitle">صيانة واضحة، <em>من غير مفاجآت</em></h1>
         <p data-i18n="heroSub">بنفحص الجهاز الأول، نقولك السعر والمدة، وبعد موافقتك نبدأ.</p>
         <div class="hero-cta">
-          <button class="btn-primary" type="button" data-go="order">
+          <button class="btn-primary wide" type="button" data-go="order">
             <svg class="ic"><use href="#i-plus"/></svg><span data-i18n="ctaStart">ابدأ إصلاح</span>
-          </button>
-          <button class="btn-ghost" type="button" data-go="compare">
-            <svg class="ic"><use href="#i-scale"/></svg><span data-i18n="ctaCompare">قارن جهاز</span>
           </button>
         </div>
       </div>
     </section>
 
     <div class="quick">
-      <button class="q" type="button" data-go="services">
+      <button class="q" type="button" data-job="check">
         <span class="qi tint-gold"><svg class="ic"><use href="#i-search"/></svg></span>
         <span class="qt" data-i18n="qCheck">فحص قبل الشراء</span>
         <span class="qs" data-i18n="qCheckS">٣٠ دقيقة</span>
       </button>
-      <button class="q" type="button" data-go="services">
+      <button class="q" type="button" data-job="trade">
         <span class="qi tint-teal"><svg class="ic"><use href="#i-tag"/></svg></span>
         <span class="qt" data-i18n="qSell">بيع أو استبدال</span>
         <span class="qs" data-i18n="qSellS">تقييم في نفس اليوم</span>
@@ -987,7 +988,7 @@ html[lang="ar"] .legal[data-lang="en"], html[lang="en"] .legal[data-lang="ar"]{d
         </div>
       </div>
 
-      <div class="field">
+      <div class="field" id="faultBlock">
         <label class="flabel"><svg class="ic"><use href="#i-alert"/></svg><span data-i18n="fFault">العطل</span></label>
         <div class="pick" id="pick-fault">
           <button class="on" type="button" data-v="screen"><svg class="ic"><use href="#i-screen"/></svg><span data-i18n="faultScreen">شاشة</span></button>
@@ -996,6 +997,20 @@ html[lang="ar"] .legal[data-lang="en"], html[lang="en"] .legal[data-lang="ar"]{d
           <button type="button" data-v="software"><svg class="ic"><use href="#i-chip"/></svg><span data-i18n="faultSoftware">سوفت وير</span></button>
           <button type="button" data-v="data"><svg class="ic"><use href="#i-db"/></svg><span data-i18n="faultData">بيانات</span></button>
           <button type="button" data-v="other"><svg class="ic"><use href="#i-help"/></svg><span data-i18n="faultOther">حاجة تانية</span></button>
+        </div>
+      </div>
+
+      <div id="sellBlock" hidden>
+        <div class="field">
+          <label class="flabel"><svg class="ic"><use href="#i-tag"/></svg><span data-i18n="fSellDevice">نوع الجهاز وحالته</span></label>
+          <textarea class="area" id="orderSell" placeholder="مثال: iPhone 13، 128 جيجا، البطارية 88%، فيه خدش بسيط في الظهر" data-i18n-ph="sellPh"></textarea>
+        </div>
+        <div class="field">
+          <label class="flabel"><svg class="ic"><use href="#i-wallet"/></svg><span data-i18n="fSellPrice">السعر المطلوب (جنيه مصري)</span></label>
+          <div class="price-wrap">
+            <input class="input latin" type="text" id="orderPrice" inputmode="numeric" autocomplete="off" placeholder="مثال: 12000" data-i18n-ph="sellPricePh">
+            <span class="price-cur" data-i18n="egp">ج.م</span>
+          </div>
         </div>
       </div>
 
@@ -1037,7 +1052,8 @@ html[lang="ar"] .legal[data-lang="en"], html[lang="en"] .legal[data-lang="ar"]{d
       <div class="summary">
         <div class="summary-row"><span class="sk"><svg class="ic"><use href="#i-wrench"/></svg><span data-i18n="sumService">الخدمة</span></span><b id="sumService">—</b></div>
         <div class="summary-row"><span class="sk"><svg class="ic"><use href="#i-screen"/></svg><span data-i18n="sumDevice">الجهاز</span></span><b id="sumDevice">—</b></div>
-        <div class="summary-row"><span class="sk"><svg class="ic"><use href="#i-alert"/></svg><span data-i18n="sumFault">العطل</span></span><b id="sumFault">—</b></div>
+        <div class="summary-row"><span class="sk"><svg class="ic"><use href="#i-alert"/></svg><span data-i18n="sumFault" id="sumFaultLbl">العطل</span></span><b id="sumFault">—</b></div>
+        <div class="summary-row" id="sumAskRow" hidden><span class="sk"><svg class="ic"><use href="#i-wallet"/></svg><span data-i18n="fSellPrice">السعر المطلوب (جنيه مصري)</span></span><b id="sumAsk">—</b></div>
         <div class="summary-row"><span class="sk"><svg class="ic"><use href="#i-clock"/></svg><span data-i18n="sumEta">مدة التنفيذ</span></span><b id="sumEta">—</b></div>
         <div class="summary-row"><span class="sk"><svg class="ic"><use href="#i-wallet"/></svg><span data-i18n="sumPrice">السعر</span></span><b id="sumPrice" data-i18n="afterCheck">بعد الفحص</b></div>
       </div>
@@ -1446,7 +1462,7 @@ ar:{
   heroBadge:"تشخيص مجاني قبل أي شغل",
   heroTitle:"صيانة واضحة، <em>من غير مفاجآت</em>",
   heroSub:"بنفحص الجهاز الأول، نقولك السعر والمدة، وبعد موافقتك نبدأ.",
-  ctaStart:"ابدأ إصلاح", ctaCompare:"قارن جهاز",
+  ctaStart:"ابدأ إصلاح",
   qCheck:"فحص جهاز", qCheckS:"٣٠ دقيقة",
   qSell:"بيع أو استبدال", qSellS:"تقييم في نفس اليوم",
   qCompare:"مقارنة أجهزة", qCompareS:"بالمواصفات",
@@ -1497,26 +1513,27 @@ ar:{
   manNamePh:"مثال: Galaxy A55",
   /* order */
   orderSub:"طلب جديد", orderTitle:"اطلب صيانة في دقيقة",
+  orderTitleCheck:"اطلب فحص قبل الشراء", orderTitleTrade:"بيع أو استبدال جهازك",
   fService:"الخدمة المطلوبة", svcPhone:"صيانة هاتف", svcLaptop:"صيانة لابتوب", svcCheck:"فحص قبل الشراء",
   svcTrade:"بيع أو استبدال",
   fDevice:"الجهاز", typePhone:"هاتف", typeLaptop:"لابتوب",
   fBrand:"الماركة", fModel:"الموديل",
   selectBrand:"اختار الماركة", selectModel:"اختار الموديل", otherBrand:"ماركة تانية", otherModel:"موديل تاني",
-  fFault:"العطل", faultScreen:"شاشة", faultBattery:"بطارية", faultCharge:"شحن", faultSoftware:"سوفت وير",
+  fFault:"العطل", fSellDevice:"نوع الجهاز وحالته", fSellPrice:"السعر المطلوب (جنيه مصري)", egp:"ج.م", faultScreen:"شاشة", faultBattery:"بطارية", faultCharge:"شحن", faultSoftware:"سوفت وير",
   faultData:"بيانات", faultOther:"حاجة تانية",
-  fDetails:"تفاصيل إضافية (اختياري)", detailsPh:"مثال: الشاشة مكسورة بعد سقوط الجهاز، واللمس شغال",
+  fDetails:"تفاصيل إضافية (اختياري)", detailsPh:"مثال: الشاشة مكسورة بعد سقوط الجهاز، واللمس شغال", sellPh:"مثال: iPhone 13، 128 جيجا، البطارية 88%، فيه خدش بسيط في الظهر", sellPricePh:"مثال: 12000",
   nextDelivery:"التالي: التسليم", fDelivery:"طريقة التسليم",
   delPickup:"استلام من العنوان", delBranch:"تسليم في المركز",
   fAddress:"المنطقة أو العنوان", addressPh:"الإسكندرية، شارع …",
   fName:"الاسم", namePh:"اسمك", fPhone:"رقم الموبايل",
-  sumService:"الخدمة", sumDevice:"الجهاز", sumFault:"العطل", sumEta:"مدة التنفيذ", sumPrice:"السعر",
+  sumService:"الخدمة", sumDevice:"الجهاز", sumFault:"العطل", sumSell:"نوع الجهاز وحالته", sumEta:"مدة التنفيذ", sumPrice:"السعر",
   afterCheck:"بعد الفحص",
   payTitle:"الدفع بالـ Pi", payBtn:"ادفع بالـ Pi",
   payOff:"الدفع بالـ Pi لسه مش مفعّل. الطلب بيتبعت على تيليجرام والسعر بيتحدد بعد الفحص.",
   payOn:"السعر النهائي بيتحدد بعد الفحص، والدفع هيتفتح على المبلغ اللي توافق عليه.",
   submitOrder:"أرسل الطلب على تيليجرام", back:"رجوع",
   orderNote:"سيفتح تيليجرام برسالة جاهزة فيها تفاصيل الطلب — ابعت الرسالة وهنراجعها ونرد عليك بالسعر.",
-  step1:"الخطوة 1 من 2: الجهاز والعطل", step2:"الخطوة 2 من 2: التسليم والتأكيد",
+  step1:"الخطوة 1 من 2: الجهاز والعطل", step1Sell:"الخطوة 1 من 2: الجهاز وحالته", step2:"الخطوة 2 من 2: التسليم والتأكيد",
   etaFast:"1-2 ساعة", etaLaptop:"24-48 ساعة", etaCheck:"30 دقيقة", etaTrade:"نفس اليوم",
   needName:"اكتب الاسم ورقم الموبايل عشان نقدر نوصلك.",
   needModel:"اختار الموديل الأول.",
@@ -1584,7 +1601,7 @@ en:{
   heroBadge:"Free diagnosis before any work",
   heroTitle:"Clear repairs, <em>no surprises</em>",
   heroSub:"We check the device first, tell you the price and the time, and start once you approve.",
-  ctaStart:"Start repair", ctaCompare:"Compare",
+  ctaStart:"Start repair",
   qCheck:"Device check", qCheckS:"30 minutes",
   qSell:"Sell or trade", qSellS:"Same-day valuation",
   qCompare:"Compare", qCompareS:"By specs",
@@ -1632,26 +1649,27 @@ en:{
   manChip:"Chipset", manWeight:"Weight (kg)", manVram:"Card memory (GB)", manTdp:"Power draw (W)",
   manNamePh:"e.g. Galaxy A55",
   orderSub:"New order", orderTitle:"Book a repair in a minute",
+  orderTitleCheck:"Request a pre-purchase check", orderTitleTrade:"Sell or trade in a device",
   fService:"Service", svcPhone:"Phone repair", svcLaptop:"Laptop repair", svcCheck:"Pre-purchase check",
   svcTrade:"Sell or trade in",
   fDevice:"Device", typePhone:"Phone", typeLaptop:"Laptop",
   fBrand:"Brand", fModel:"Model",
   selectBrand:"Choose a brand", selectModel:"Choose a model", otherBrand:"Other brand", otherModel:"Other model",
-  fFault:"Fault", faultScreen:"Screen", faultBattery:"Battery", faultCharge:"Charging", faultSoftware:"Software",
+  fFault:"Fault", fSellDevice:"Device type and condition", fSellPrice:"Asking price (EGP)", egp:"EGP", faultScreen:"Screen", faultBattery:"Battery", faultCharge:"Charging", faultSoftware:"Software",
   faultData:"Data", faultOther:"Something else",
-  fDetails:"Extra details (optional)", detailsPh:"e.g. screen cracked after a drop, touch still works",
+  fDetails:"Extra details (optional)", detailsPh:"e.g. screen cracked after a drop, touch still works", sellPh:"e.g. iPhone 13, 128 GB, 88% battery, a small scratch on the back", sellPricePh:"e.g. 12000",
   nextDelivery:"Next: handover", fDelivery:"Handover",
   delPickup:"Pickup from my address", delBranch:"Drop off at the shop",
   fAddress:"Area or address", addressPh:"Alexandria, street…",
   fName:"Name", namePh:"Your name", fPhone:"Mobile number",
-  sumService:"Service", sumDevice:"Device", sumFault:"Fault", sumEta:"Turnaround", sumPrice:"Price",
+  sumService:"Service", sumDevice:"Device", sumFault:"Fault", sumSell:"Device and condition", sumEta:"Turnaround", sumPrice:"Price",
   afterCheck:"After inspection",
   payTitle:"Pay with Pi", payBtn:"Pay with Pi",
   payOff:"Pi payments aren't live yet. The order goes to Telegram and the price is set after inspection.",
   payOn:"The final price is set after inspection, and payment opens for the amount you approve.",
   submitOrder:"Send the order on Telegram", back:"Back",
   orderNote:"Telegram opens with the order details ready — send it and we'll reply with the price.",
-  step1:"Step 1 of 2: device and fault", step2:"Step 2 of 2: handover and confirm",
+  step1:"Step 1 of 2: device and fault", step1Sell:"Step 1 of 2: the device and its condition", step2:"Step 2 of 2: handover and confirm",
   etaFast:"1-2 hours", etaLaptop:"24-48 hours", etaCheck:"30 minutes", etaTrade:"Same day",
   needName:"Add your name and mobile number so we can reach you.",
   needModel:"Choose the model first.",
@@ -2243,6 +2261,8 @@ function applyLang(){
   if(el("ordBtn")) el("ordBtn").setAttribute("aria-label", t("ordersOpen"));
   fillSelects();
   renderAll();
+  if(typeof updateOrderTitle === "function") updateOrderTitle();
+  if(typeof updateOrderForm === "function") updateOrderForm();
 }
 function syncLangSheet(){
   Array.prototype.forEach.call(document.querySelectorAll(".lang-opt"), function(b){
@@ -2274,8 +2294,22 @@ function toggleLang(){
 
 /* ---------- التنقل ---------- */
 var SCREENS = ["home","services","compare","order","help","orders","privacy","terms"];
-function go(name){
+/* الرجوع: بنحط خطوة واحدة في تاريخ المتصفح أول ما تخرج من الرئيسية،
+   فأول رجوع من أي شاشة داخلية بيرجّع للرئيسية، والرجوع من الرئيسية بس هو اللي بيخرج. */
+var NAVARMED = false;
+var SHEETS = ["manSheet","stepSheet","specSheet","appSheet","addrSheet","acctSheet","langSheet"];
+function armHistory(){
+  if(NAVARMED) return;
+  try{ history.pushState({egytech:"app"}, ""); NAVARMED = true; }catch(e){}
+}
+function disarmHistory(){
+  if(!NAVARMED) return;
+  NAVARMED = false;
+  try{ history.back(); }catch(e){}
+}
+function go(name, opts){
   if(SCREENS.indexOf(name)<0) return;
+  opts = opts || {};
   S.screen = name;
   SCREENS.forEach(function(k){ var s = el("screen-"+k); if(s) s.classList.toggle("is-active", k===name); });
   Array.prototype.forEach.call(document.querySelectorAll(".nav-btn"), function(b){
@@ -2284,7 +2318,28 @@ function go(name){
     b.setAttribute("aria-selected", on ? "true":"false");
   });
   window.scrollTo({top:0});
+  if(!opts.fromPop){
+    if(name === "home") disarmHistory(); else armHistory();
+  }
 }
+window.addEventListener("popstate", function(){
+  /* شيت مفتوح؟ اقفله الأول وما تغيّرش الشاشة */
+  var openSheet = null;
+  SHEETS.forEach(function(k){ var n = el(k); if(n && !n.hidden && !openSheet) openSheet = k; });
+  if(openSheet){
+    closeOverlays();
+    armHistory();
+    return;
+  }
+  NAVARMED = false;
+  if(S.screen !== "home"){
+    go("home", {fromPop:true});
+    if(LEGAL.fromGate){
+      LEGAL.fromGate = false;
+      if(el("gate")){ el("gate").hidden = false; document.body.classList.add("gate-open"); }
+    }
+  }
+});
 
 /* ---------- الصفحات القانونية ---------- */
 /* بتتفتح من غير تسجيل دخول، عشان أي حد يقدر يقراها. */
@@ -2976,7 +3031,18 @@ function updateSummary(){
   var etaMap = {phone:"etaFast", laptop:"etaLaptop", check:"etaCheck", trade:"etaTrade", account:"etaFast"};
   el("sumService").textContent = textOf("pick-service") || "—";
   el("sumDevice").textContent = dev || "—";
-  el("sumFault").textContent = textOf("pick-fault") || "—";
+  var isSell = (svc === "trade");
+  if(el("sumFaultLbl")) el("sumFaultLbl").textContent = t(isSell ? "sumSell" : "sumFault");
+  el("sumFault").textContent = isSell
+    ? ((el("orderSell") ? el("orderSell").value.trim() : "") || "—")
+    : (textOf("pick-fault") || "—");
+  if(el("sumAskRow")){
+    el("sumAskRow").hidden = !isSell;
+    if(isSell && el("sumAsk")){
+      var pr = el("orderPrice") ? el("orderPrice").value.trim() : "";
+      el("sumAsk").textContent = pr ? (pr + " " + t("egp")) : "—";
+    }
+  }
   el("sumEta").textContent = t(etaMap[svc]||"etaFast");
 }
 function setStep(n){
@@ -3044,7 +3110,10 @@ function submitOrder(){
   var service = textOf("pick-service") || "—";
   var type = textOf("segType") || "—";
   var devName = deviceName(el("orderBrand").value, el("orderModel").value);
-  var fault = textOf("pick-fault");
+  var isSell = (typeOf("pick-service") === "trade");
+  var sell = isSell && el("orderSell") ? el("orderSell").value.trim() : "";
+  var ask = isSell && el("orderPrice") ? el("orderPrice").value.trim() : "";
+  var fault = isSell ? sell : textOf("pick-fault");
   var extra = el("orderIssue").value.trim();
   var delivery = textOf("segDelivery");
   var addr = el("orderAddress").value.trim();
@@ -3055,11 +3124,12 @@ function submitOrder(){
     "رقم الطلب: " + id,
     "الخدمة: " + service,
     "الجهاز: " + (type + " " + devName).trim(),
-    "العطل: " + fault + (extra ? " - " + extra : ""),
+    t(isSell ? "fSellDevice" : "fFault") + ": " + (fault || "—") + (extra ? " - " + extra : ""),
     "التسليم: " + delivery + (addr ? " - " + addr : ""),
     "الاسم: " + name,
     "الموبايل: " + phone
   ];
+  if(ask) lines.push(t("fSellPrice") + ": " + ask + " " + t("egp"));
   if(who && who!=="…") lines.push("حساب Pi: " + who);
   var text = encodeURIComponent(lines.join("\n"));
   var user = telegramUser(), ph = telegramPhone();
@@ -3067,7 +3137,7 @@ function submitOrder(){
   if(user){ appUrl = "tg://resolve?domain="+user+"&text="+text; webUrl = "https://t.me/"+user+"?text="+text; }
   else if(ph){ var digits = ph.replace(/^\+/,""); appUrl = "tg://resolve?phone="+digits+"&text="+text; webUrl = "https://t.me/+"+digits+"?text="+text; }
   else { note.textContent = t("tgNotSet"); note.style.color="var(--warn)"; return; }
-  var rec = {id:id, device:(type+" "+devName).trim(), fault:fault+(extra?" - "+extra:""), stage:0,
+  var rec = {id:id, device:(type+" "+devName).trim(), fault:fault+(extra?" - "+extra:""), ask:ask, stage:0,
     eta:el("sumEta").textContent, at:Date.now()};
   S.order = rec;
   S.orders = [rec].concat((S.orders||[]).filter(function(o){ return o && o.id!==id; }));
@@ -3197,7 +3267,22 @@ function setService(id){
     laptophw:"other", check:"other", trade:"other", swap:"other"};
   var f = el("pick-fault").querySelector('[data-v="'+(FAULT[id]||"other")+'"]');
   if(f) activate(el("pick-fault"), f);
-  fillSelects(); updateSummary();
+  fillSelects(); updateSummary(); updateOrderTitle(); updateOrderForm();
+}
+/* بيع أو استبدال: مفيش عطل، فيه خانة يكتب فيها نوع الجهاز وحالته */
+function updateOrderForm(){
+  var isSell = (typeOf("pick-service") === "trade");
+  if(el("faultBlock")) el("faultBlock").hidden = isSell;
+  if(el("sellBlock")) el("sellBlock").hidden = !isSell;
+  if(el("orderStepLabel") && ORDER.step===1) el("orderStepLabel").textContent = t(isSell ? "step1Sell" : "step1");
+  updateSummary();
+}
+/* عنوان شاشة الطلب بيتغيّر حسب الخدمة المختارة، عشان كل كارت يفتح اللي مكتوب عليه */
+function updateOrderTitle(){
+  var n = el("orderTitle"); if(!n) return;
+  var on = document.querySelector('#pick-service .on');
+  var v = on ? on.getAttribute("data-v") : "phone";
+  n.textContent = t(v==="check" ? "orderTitleCheck" : (v==="trade" ? "orderTitleTrade" : "orderTitle"));
 }
 function bindAll(){
   el("langBtn").addEventListener("click", openLang);
@@ -3280,10 +3365,17 @@ function bindAll(){
       var b = e.target.closest("button"); if(!b) return;
       activate(group, b);
       if(group.id==="segType") fillSelects();
+      if(group.id==="pick-service"){ updateOrderTitle(); updateOrderForm(); }
       updateSummary();
     });
   });
   el("orderBrand").addEventListener("change", function(){ fillModels(); updateSummary(); });
+  if(el("orderSell")) el("orderSell").addEventListener("input", updateSummary);
+  if(el("orderPrice")) el("orderPrice").addEventListener("input", function(){
+    var v = String(el("orderPrice").value||"").replace(/[^0-9.]/g, "");
+    if(v !== el("orderPrice").value) el("orderPrice").value = v;
+    updateSummary();
+  });
   el("orderModel").addEventListener("change", updateSummary);
   el("toStep2").addEventListener("click", function(){
     if(!el("orderModel").value){ el("orderModel").focus(); return; }
