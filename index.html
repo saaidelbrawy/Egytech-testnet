@@ -679,6 +679,26 @@ body.gate-open{overflow:hidden}
 .sugg-head{padding:8px 12px;font-size:10.5px;color:var(--muted);border-bottom:1px solid var(--line);
   display:flex;justify-content:space-between;gap:10px;background:rgba(255,255,255,.02)}
 .sugg-head b{color:#C9BDFF;font-weight:700}
+/* ---------- الصفحات القانونية ---------- */
+.legal-head{display:flex;align-items:center;gap:10px;margin:0 0 6px;flex-wrap:wrap}
+.legal-head .page-title{font-size:19px}
+.legal-back{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--muted);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:999px;padding:5px 11px}
+.legal-back .ic{transform:rotate(180deg)}
+html[dir="ltr"] .legal-back .ic{transform:none}
+.legal{font-size:13.5px;line-height:1.95}
+.legal-lead{color:#C9D4E8;margin:0 0 4px}
+.legal h3{font-size:14px;margin:18px 0 5px;color:var(--teal)}
+.legal p{margin:0 0 8px;color:#C9D4E8}
+.legal ul{margin:0 0 10px;padding-inline-start:18px;color:#C9D4E8}
+.legal li{margin:0 0 5px}
+.legal .latin{white-space:nowrap}
+.legal .meta{font-size:11.5px;color:var(--muted);margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
+html[lang="ar"] .legal[data-lang="en"], html[lang="en"] .legal[data-lang="ar"]{display:none}
+.legal-foot{display:flex;align-items:center;justify-content:center;gap:6px;margin:24px 0 4px;flex-wrap:wrap}
+.legal-link{font-size:12.5px;font-weight:700;color:var(--muted);text-decoration:underline;text-underline-offset:3px;padding:2px 4px}
+.legal-dot{color:var(--muted);opacity:.55}
+.gate-legal{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:14px;flex-wrap:wrap}
+.gate-legal button{font-size:11.5px;font-weight:700;color:var(--muted);text-decoration:underline;text-underline-offset:3px;padding:2px 4px}
 </style>
 </head>
 <body>
@@ -743,6 +763,11 @@ body.gate-open{overflow:hidden}
     <button class="gate-btn" type="button" id="gateBtn" hidden></button>
     <p class="gate-note" id="gateNote" hidden></p>
     <p class="gate-detail" id="gateDetail" dir="auto" hidden></p>
+    <div class="gate-legal" id="gateLegal" hidden>
+      <button type="button" data-legal="privacy" data-i18n="legalPrivacy">سياسة الخصوصية</button>
+      <span class="legal-dot">·</span>
+      <button type="button" data-legal="terms" data-i18n="legalTerms">الشروط والأحكام</button>
+    </div>
   </div>
 </div>
 
@@ -866,7 +891,6 @@ body.gate-open{overflow:hidden}
       <button class="chip" type="button" data-filter="repair"><svg class="ic"><use href="#i-wrench"/></svg><span data-i18n="fRepair">صيانة</span></button>
       <button class="chip" type="button" data-filter="trade"><svg class="ic"><use href="#i-tag"/></svg><span data-i18n="fTrade">بيع وشراء</span></button>
       <button class="chip" type="button" data-filter="check"><svg class="ic"><use href="#i-search"/></svg><span data-i18n="fCheck">فحص</span></button>
-      <button class="chip" type="button" data-filter="security"><svg class="ic"><use href="#i-shield"/></svg><span data-i18n="fSecurity">أمان</span></button>
     </div>
 
     <div class="list" id="svcList"></div>
@@ -941,7 +965,6 @@ body.gate-open{overflow:hidden}
           <button type="button" data-v="laptop"><svg class="ic"><use href="#i-laptop"/></svg><span data-i18n="svcLaptop">صيانة لابتوب</span></button>
           <button type="button" data-v="check"><svg class="ic"><use href="#i-search"/></svg><span data-i18n="svcCheck">فحص قبل الشراء</span></button>
           <button type="button" data-v="trade"><svg class="ic"><use href="#i-tag"/></svg><span data-i18n="svcTrade">بيع أو استبدال</span></button>
-          <button type="button" data-v="account"><svg class="ic"><use href="#i-shield"/></svg><span data-i18n="svcAccount">دعم شبكة وحساب</span></button>
         </div>
       </div>
 
@@ -1079,6 +1102,11 @@ body.gate-open{overflow:hidden}
       <p class="copy-nm"><span class="copy-name">saaid elbrawy</span></p>
       <p class="copy-pi" dir="ltr"><span data-i18n="copyPi">Pi</span>: <span class="copy-user">saaid1984</span></p>
     </div>
+    <div class="legal-foot">
+      <button type="button" class="legal-link" data-legal="privacy" data-i18n="legalPrivacy">سياسة الخصوصية</button>
+      <span class="legal-dot">·</span>
+      <button type="button" class="legal-link" data-legal="terms" data-i18n="legalTerms">الشروط والأحكام</button>
+    </div>
   </main>
 
   <!-- ============ YOUR ORDERS ============ -->
@@ -1090,7 +1118,191 @@ body.gate-open{overflow:hidden}
       </div>
     </div>
     <div id="ordersList"></div>
-    <p class="fine"><svg class="ic"><use href="#i-info"/></svg><span data-i18n="ordersFine">الطلبات بتتسجل على الجهاز ده بس، ومفيش حاجة بتتبعت للسيرفر من غير ما تبعت الرسالة بنفسك.</span></p>
+    <p class="fine"><svg class="ic"><use href="#i-info"/></svg><span data-i18n="ordersFine">الطلبات بتتسجل على الجهاز ده بس، ومفيش حاجة بتتبعت للسيرفر من غير ما تبعت الرسالة بنفسك. وحالة الطلب بتتأكد مع الفريق على واتساب.</span></p>
+  </main>
+
+  <!-- ============ PRIVACY ============ -->
+  <main class="screen" id="screen-privacy">
+    <div class="legal-head">
+      <button class="legal-back" type="button" data-legal-back><svg class="ic ic-sm"><use href="#i-chev"/></svg><span data-i18n="legalBack">رجوع</span></button>
+    </div>
+    <h2 class="page-title" data-i18n="privacyTitle">سياسة الخصوصية</h2>
+    <section class="legal" data-lang="ar" dir="rtl">
+      <p class="legal-lead">التطبيق بيجمع أقل قدر من البيانات اللي محتاجه عشان يوصلك الجهاز بعد الصيانة أو الشراء. الصفحة دي بتقولك بالظبط إيه اللي بيتم جمعه، وفين بيروح، وإزاي تمسحه.</p>
+
+      <h3>مين بيشغّل التطبيق</h3>
+      <p>Egytech — تطبيق صيانة وبيع أجهزة إلكترونية. المسؤول عن التطبيق وصاحب البيانات: سعيد باشا، الإسكندرية، مصر.</p>
+      <p>التواصل: واتساب أو تليفون <span class="latin">+201227129829</span>، وتيليجرام <span class="latin">@Sa3eeeed</span>.</p>
+
+      <h3>البيانات اللي بنجمعها</h3>
+      <ul>
+        <li>اسم مستخدم Pi بتاعك، من صلاحية الاسم بس، وقت تسجيل الدخول.</li>
+        <li>الاسم ورقم التليفون والعنوان اللي بتكتبهم في الطلب.</li>
+        <li>تفاصيل الطلب: الجهاز، العطل، الخدمة المطلوبة، طريقة الاستلام، والوقت المتوقع.</li>
+        <li>سجل الطلبات المحفوظ على جهازك، عشان تشوفه في «طلباتك».</li>
+      </ul>
+
+      <h3>اللي مش بنجمعه</h3>
+      <p>مفيش بريد إلكتروني، مفيش بيانات كارت أو دفع، ومفيش كلمة مرور ولا أي كلمات سرية — إحنا مش بنطلبها ولا بنخزّنها. ومفيش تتبّع ولا إعلانات ولا أدوات تحليل.</p>
+
+      <h3>فين بياناتك بتتخزن</h3>
+      <p>الطلبات بتتخزن في التخزين المحلي للمتصفح على جهازك. إحنا مش بنشغّل سيرفر بيخزّن طلباتك.</p>
+
+      <h3>مين بيشوف بياناتك</h3>
+      <p>لما تبعت الطلب، الرسالة بتروح للورشة على تيليجرام أو واتساب. يعني اسمك ورقم تليفونك وعنوانك وتفاصيل الطلب بيتبعتوا لتيليجرام أو واتساب عشان يقدروا ينفذوا الطلب ويتواصلوا معاك.</p>
+      <p>مفيش طرف تالت تاني بياخد بياناتك. مبنبيعش بياناتك ولا بنشاركها مع أي حد لأي غرض تسويقي.</p>
+
+      <h3>مدة الاحتفاظ</h3>
+      <p>رسالة الطلب بتفضل عند الورشة لحد ما يتم تسليم الجهاز وتنتهي مدة الضمان، وبحد أقصى ١٢ شهر من آخر تواصل معاك، إلا لو طلبت المسح قبل كده. الطلبات اللي على جهازك بتفضل لحد ما تمسحها انت.</p>
+
+      <h3>إزاي تطلب حذف بياناتك</h3>
+      <p>ابعت رسالة واتساب على <span class="latin">+201227129829</span> مكتوب فيها «احذف بياناتي». بنمسح رسالة الطلب والبيانات اللي عندنا في خلال ١٤ يوم، وهنأكدلك لما يتم.</p>
+      <p>ولمسح الطلبات اللي على جهازك: امسح بيانات الموقع من إعدادات المتصفح.</p>
+
+      <h3>حقوقك</h3>
+      <p>في أي وقت تقدر تطلب تشوف البيانات اللي عندنا عنك، أو تصحّحها، أو تمسحها، من نفس الرقم.</p>
+
+      <h3>الأطفال</h3>
+      <p>التطبيق مش موجه لمن هم تحت ١٨ سنة.</p>
+
+      <h3>علاقتنا بـ Pi Network</h3>
+      <p>التطبيق مستقل تماماً. مش تابع لـ <span class="latin">Pi Network</span> ولا لـ <span class="latin">Pi Community Company</span>، ولا معتمد منهم، ولا بيشتغل بالنيابة عنهم. اسم <span class="latin">Pi</span> وعلاماته وشعاراته ملك لأصحابها. إحنا بنستخدم تسجيل الدخول بحساب Pi بس عشان تعرف تدخل باسمك، ومش بنطلب منك كلمة مرور ولا أي كلمات سرية.</p>
+
+      <h3>تغييرات على السياسة</h3>
+      <p>أي تغيير هيظهر في الصفحة دي جوه التطبيق.</p>
+
+      <p class="meta">آخر تحديث: ٢١ ديسمبر ٢٠٢٦</p>
+    </section>
+    <section class="legal" data-lang="en" dir="ltr">
+      <p class="legal-lead">This app collects the least data it needs to get your device back to you after a repair or a purchase. This page says exactly what is collected, where it goes, and how to have it deleted.</p>
+
+      <h3>Who runs the app</h3>
+      <p>Egytech, a phone and electronics repair and sales app. The person responsible for the app and for your data is Saaid Basha, Alexandria, Egypt.</p>
+      <p>Contact: WhatsApp or phone <span class="latin">+201227129829</span>, Telegram <span class="latin">@Sa3eeeed</span>.</p>
+
+      <h3>What we collect</h3>
+      <ul>
+        <li>Your Pi username, from the username scope only, when you sign in.</li>
+        <li>The name, phone number and address you type in the order form.</li>
+        <li>Order details: the device, the fault, the service requested, the delivery method and the expected time.</li>
+        <li>The order history saved on your own device, so you can see it under Your orders.</li>
+      </ul>
+
+      <h3>What we do not collect</h3>
+      <p>No email address, no card or payment data, no password and no secret words — we never ask for those and never store them. No tracking, no advertising and no analytics.</p>
+
+      <h3>Where your data is stored</h3>
+      <p>Orders are stored in your browser's local storage on your own device. We do not run a server that stores your orders.</p>
+
+      <h3>Who sees your data</h3>
+      <p>When you send an order, the message goes to the shop through Telegram or WhatsApp. That means your name, phone number, address and order details are sent to Telegram or WhatsApp so the shop can carry out the order and reply to you.</p>
+      <p>No other third party receives your data. We do not sell it and we do not share it with anyone for marketing.</p>
+
+      <h3>How long we keep it</h3>
+      <p>The order message stays with the shop until the device is handed over and the warranty period ends, and for no more than 12 months from your last contact, unless you ask us to delete it sooner. Orders on your own device stay until you delete them.</p>
+
+      <h3>How to ask for deletion</h3>
+      <p>Send a WhatsApp message to <span class="latin">+201227129829</span> saying "delete my data". We delete the order message and the data we hold within 14 days and confirm it to you.</p>
+      <p>To delete the orders on your own device, clear the site data in your browser settings.</p>
+
+      <h3>Your rights</h3>
+      <p>At any time you can ask to see the data we hold about you, correct it, or delete it, using the same number.</p>
+
+      <h3>Children</h3>
+      <p>The app is not intended for anyone under 18.</p>
+
+      <h3>Our relationship with Pi Network</h3>
+      <p>This app is independent. It is not affiliated with, endorsed by, or acting on behalf of <span class="latin">Pi Network</span> or <span class="latin">Pi Community Company</span>. The Pi name and its marks belong to their owners. We use Pi sign-in only so you can enter with your own username, and we never ask you for a password or any secret words.</p>
+
+      <h3>Changes to this policy</h3>
+      <p>Any change will appear on this page inside the app.</p>
+
+      <p class="meta">Last updated: 21 December 2026</p>
+    </section>
+    <div class="legal-foot">
+      <button type="button" class="legal-link" data-legal="terms" data-i18n="legalTerms">الشروط والأحكام</button>
+    </div>
+  </main>
+
+  <!-- ============ TERMS ============ -->
+  <main class="screen" id="screen-terms">
+    <div class="legal-head">
+      <button class="legal-back" type="button" data-legal-back><svg class="ic ic-sm"><use href="#i-chev"/></svg><span data-i18n="legalBack">رجوع</span></button>
+    </div>
+    <h2 class="page-title" data-i18n="termsTitle">الشروط والأحكام</h2>
+    <section class="legal" data-lang="ar" dir="rtl">
+      <p class="legal-lead">الشروط دي بتنظّم استخدامك لتطبيق Egytech. استخدامك للتطبيق معناه إنك موافق عليها.</p>
+
+      <h3>مين اللي بيقدّم الخدمة</h3>
+      <p>Egytech — صيانة وبيع أجهزة إلكترونية. المسؤول: سعيد باشا، الإسكندرية، مصر. التواصل: واتساب أو تليفون <span class="latin">+201227129829</span>، وتيليجرام <span class="latin">@Sa3eeeed</span>.</p>
+
+      <h3>استخدام التطبيق مجاني</h3>
+      <p>استخدام التطبيق مجاني. مفيش رسوم على استخدام التطبيق ولا على تقديم الطلب.</p>
+
+      <h3>مفيش دفع بالـ Pi</h3>
+      <p>التطبيق مش بياخد أي مبلغ بالـ Pi دلوقتي. الطلب بيتبعت للورشة، والسعر النهائي بيتحدد بعد الفحص، والدفع بيتم مع الورشة نفسها.</p>
+
+      <h3>الأسعار</h3>
+      <p>أي سعر بيظهر في التطبيق تقديري ومش نهائي، وبيتأكد بعد الفحص. مفيش شغل بيبدأ من غير موافقتك.</p>
+
+      <h3>الضمان والاسترجاع</h3>
+      <p>الضمان والاسترجاع بيتعامل معاهم الورشة، حسب الشروط اللي بتتكتب لك ساعة التسليم. التطبيق نفسه مش بيضمن الجهاز ولا بيرجّع فلوس.</p>
+
+      <h3>مسؤوليتك</h3>
+      <p>انت مسؤول عن صحة البيانات اللي بتكتبها (الاسم، التليفون، العنوان)، وعن جهازك. خد نسخة احتياطية من بياناتك قبل أي صيانة أو تسليم.</p>
+
+      <h3>حدود المسؤولية</h3>
+      <p>التطبيق بيتم تقديمه «زي ما هو». إحنا مش مسؤولين عن أي خسارة غير مباشرة أو تبعية، ولا عن أي بيانات بتضيع من جهازك، ولا عن أي تأخير أو تعطّل بسبب خدمات تانية زي تيليجرام أو واتساب أو <span class="latin">Pi Network</span>. مسؤوليتنا الإجمالية في أي حالة مش بتزيد عن قيمة الخدمة اللي دفعتها.</p>
+
+      <h3>الاستخدام المسموح</h3>
+      <p>ممنوع تستخدم التطبيق في أي حاجة مخالفة للقانون، أو تحاول تعطّله أو تعبث بيه.</p>
+
+      <h3>التغييرات</h3>
+      <p>ممكن نحدّث الشروط، والنسخة السارية هي اللي في الصفحة دي.</p>
+
+      <h3>علاقتنا بـ Pi Network</h3>
+      <p>التطبيق مستقل تماماً. مش تابع لـ <span class="latin">Pi Network</span> ولا لـ <span class="latin">Pi Community Company</span>، ولا معتمد منهم، ولا بيشتغل بالنيابة عنهم. اسم <span class="latin">Pi</span> وعلاماته وشعاراته ملك لأصحابها.</p>
+
+      <p class="meta">آخر تحديث: ٢١ ديسمبر ٢٠٢٦</p>
+    </section>
+    <section class="legal" data-lang="en" dir="ltr">
+      <p class="legal-lead">These terms govern your use of the Egytech app. Using the app means you accept them.</p>
+
+      <h3>Who provides the service</h3>
+      <p>Egytech, a phone and electronics repair and sales app. Responsible: Saaid Basha, Alexandria, Egypt. Contact: WhatsApp or phone <span class="latin">+201227129829</span>, Telegram <span class="latin">@Sa3eeeed</span>.</p>
+
+      <h3>The app is free to use</h3>
+      <p>Using the app is free. There is no fee for using the app or for placing an order.</p>
+
+      <h3>No Pi payment today</h3>
+      <p>The app takes no Pi payment at the moment. The order is sent to the shop, the final price is set after inspection, and payment is arranged with the shop itself.</p>
+
+      <h3>Prices</h3>
+      <p>Any price shown in the app is indicative and not final, and is confirmed after inspection. No work starts without your approval.</p>
+
+      <h3>Warranty and returns</h3>
+      <p>Warranty and returns are handled by the shop, under the terms written for you at handover. The app itself does not warrant the device and does not issue refunds.</p>
+
+      <h3>Your responsibility</h3>
+      <p>You are responsible for the accuracy of the details you enter (name, phone, address) and for your own device. Back up your data before any repair or handover.</p>
+
+      <h3>Limitation of liability</h3>
+      <p>The app is provided as is. We are not liable for any indirect or consequential loss, for data lost from your device, or for any delay or failure caused by other services such as Telegram, WhatsApp or <span class="latin">Pi Network</span>. Our total liability in any case does not exceed the value of the service you paid for.</p>
+
+      <h3>Acceptable use</h3>
+      <p>You may not use the app for anything unlawful, or try to disrupt or tamper with it.</p>
+
+      <h3>Changes</h3>
+      <p>We may update these terms, and the version on this page is the one that applies.</p>
+
+      <h3>Our relationship with Pi Network</h3>
+      <p>This app is independent. It is not affiliated with, endorsed by, or acting on behalf of <span class="latin">Pi Network</span> or <span class="latin">Pi Community Company</span>. The Pi name and its marks belong to their owners.</p>
+
+      <p class="meta">Last updated: 21 December 2026</p>
+    </section>
+    <div class="legal-foot">
+      <button type="button" class="legal-link" data-legal="privacy" data-i18n="legalPrivacy">سياسة الخصوصية</button>
+    </div>
   </main>
 
   <nav class="nav" role="tablist">
@@ -1221,10 +1433,10 @@ ar:{
   gateReadyT:"ادخل بحساب Pi", gateReadyS:"نسجّل دخولك بحساب Pi لعرض اسمك وحالة طلباتك داخل التطبيق.",
   gateBtn:"تسجيل الدخول بحساب Pi", gateNote:"لا نطلب كلمة المرور. الموافقة على الدخول تتم داخل متصفح Pi.",
   gateAuthT:"جارٍ تسجيل الدخول…", gateAuthS:"أكمل الموافقة في نافذة Pi إذا ظهرت.", gateAuthBtn:"جارٍ تسجيل الدخول…",
-  gateOutsideT:"افتح التطبيق داخل متصفح Pi",
-  gateOutsideS:"هذا التطبيق يسجّل الدخول بحساب Pi، ويعمل من داخل متصفح Pi فقط. افتح الرابط التالي من متصفح Pi على هاتفك:",
+  gateOutsideT:"افتح التطبيق من داخل متصفح Pi",
+  gateOutsideS:"التطبيق بيسجّل الدخول بحساب Pi، والدخول بحساب Pi بيشتغل من جوه متصفح Pi بس، عشان كده مش بنحاول نسجّل دخول من المتصفح ده. افتح الرابط ده من متصفح Pi على تليفونك:",
   gateOutsideBtn:"تحقّق مرة أخرى",
-  gateOutsideNote:"إذا كنت بالفعل داخل متصفح Pi، تأكد من الاتصال بالإنترنت ثم أعد المحاولة.",
+  gateOutsideNote:"مش مطلوب منك كلمة مرور ولا كود. لو انت فعلاً جوه متصفح Pi، اضغط «تحقّق مرة أخرى». وتقدر تقرا سياسة الخصوصية والشروط تحت.",
   gateErrT:"لم يكتمل تسجيل الدخول", gateErrS:"تعذّر إكمال تسجيل الدخول بحساب Pi.", gateErrBtn:"حاول مرة أخرى",
   gateErrNote:"إذا كنت تفتح التطبيق من خارج متصفح Pi، فافتحه من داخل المتصفح.",
   gateSlow:"لم تظهر نافذة الموافقة؟ أغلق التطبيق وأعد فتحه.",
@@ -1251,7 +1463,7 @@ ar:{
   copyRights:"© 2026 Egytech · كل الحقوق محفوظة", copyPi:"Pi",
   /* services */
   servicesSub:"خدمات وأقسام Egytech", servicesTitle:"كل ما يحتاجه جهازك",
-  fAll:"الكل", fRepair:"صيانة", fTrade:"بيع وشراء", fCheck:"فحص", fSecurity:"أمان",
+  fAll:"الكل", fRepair:"صيانة", fTrade:"بيع وشراء", fCheck:"فحص",
   svcFine:"السعر النهائي بيتحدد بعد الفحص، والتشخيص نفسه مجاني.",
   notFoundT:"محتاج حاجة مش موجودة؟", notFoundS:"اسأل الفريق من تبويب المساعدة.", help:"مساعدة",
   /* compare */
@@ -1286,7 +1498,7 @@ ar:{
   /* order */
   orderSub:"طلب جديد", orderTitle:"اطلب صيانة في دقيقة",
   fService:"الخدمة المطلوبة", svcPhone:"صيانة هاتف", svcLaptop:"صيانة لابتوب", svcCheck:"فحص قبل الشراء",
-  svcTrade:"بيع أو استبدال", svcAccount:"دعم شبكة وحساب",
+  svcTrade:"بيع أو استبدال",
   fDevice:"الجهاز", typePhone:"هاتف", typeLaptop:"لابتوب",
   fBrand:"الماركة", fModel:"الموديل",
   selectBrand:"اختار الماركة", selectModel:"اختار الموديل", otherBrand:"ماركة تانية", otherModel:"موديل تاني",
@@ -1328,13 +1540,13 @@ ar:{
   ticketEta:"الوقت المتوقع:", contactTeam:"تواصل مع الفريق",
   /* orders screen */
   ordersSub:"طلباتك عندنا", ordersTitle:"طلباتك",
-  ordersFine:"الطلبات بتتسجل على الجهاز ده بس، ومفيش حاجة بتتبعت للسيرفر من غير ما تبعت الرسالة بنفسك.",
-  ordersEmptyT:"مفيش طلبات لسه", ordersEmptyS:"أول ما تبعت طلب هيظهر هنا برقمه وحالته، وتقدر تتابعه في أي وقت.",
+  ordersFine:"الطلبات بتتسجل على الجهاز ده بس، ومفيش حاجة بتتبعت للسيرفر من غير ما تبعت الرسالة بنفسك. وحالة الطلب بتتأكد مع الفريق على واتساب.",
+  ordersEmptyT:"مفيش طلبات لسه", ordersEmptyS:"أول ما تبعت طلب هيظهر هنا برقمه وتفاصيله، وتقدر تشاور عليه لما تكلم الفريق.",
   ordersEmptyBtn:"ابدأ طلب جديد", ordersOpen:"طلباتك", ordLbl:"طلباتك",
   orderCount:"{n} طلب",
   /* step cards */
   stepMore:"التفاصيل",
-  step1Title:"الخطوة ١: الاستلام", step1Body:"تختار تستلم من عنوانك في الإسكندرية، أو تسلّم الجهاز بنفسك في المركز. بنسجّل حالة الجهاز معاك ساعة الاستلام، وبنفتح لك طلب برقم تقدر تتابع بيه كل خطوة.",
+  step1Title:"الخطوة ١: الاستلام", step1Body:"تختار تستلم من عنوانك في الإسكندرية، أو تسلّم الجهاز بنفسك في المركز. بنسجّل حالة الجهاز معاك ساعة الاستلام، وبنفتح لك طلب برقم تقدر تشاور عليه في أي وقت.",
   step1Cta:"ابدأ طلب استلام",
   step2Title:"الخطوة ٢: الفحص والسعر", step2Body:"قبل أي شغل بنفحص الجهاز ونقولك العطل والسعر النهائي والمدة المتوقعة. التشخيص مجاني، ومفيش شغل بيبدأ من غير موافقتك.",
   step2Cta:"اطلب فحص",
@@ -1350,6 +1562,9 @@ ar:{
   appNote:"لو التطبيق مش متثبت على الجهاز، الويب بيشتغل عادي بنفس الرسالة.",
   appWa:"واتساب", appTg:"تيليجرام",
   lblDone:"تم", lblProgress:"جاري التنفيذ", lblPending:"مستني",
+  /* legal */
+  legalPrivacy:"سياسة الخصوصية", legalTerms:"الشروط والأحكام", legalBack:"رجوع",
+  privacyTitle:"سياسة الخصوصية", termsTitle:"الشروط والأحكام",
   orderSaved:"الطلب متسجل في «طلباتك». ابعت الرسالة على تيليجرام وهنراجعه ونرد عليك بالسعر."
 },
 en:{
@@ -1358,9 +1573,9 @@ en:{
   gateBtn:"Sign in with Pi", gateNote:"We never ask for your password. Approval happens inside the Pi Browser.",
   gateAuthT:"Signing you in…", gateAuthS:"Approve in the Pi window if it appears.", gateAuthBtn:"Signing in…",
   gateOutsideT:"Open the app inside the Pi Browser",
-  gateOutsideS:"This app signs in with Pi and only runs inside the Pi Browser. Open this link from the Pi Browser on your phone:",
+  gateOutsideS:"This app signs in with your Pi account, and Pi sign-in only works inside the Pi Browser, so we do not start a sign-in from this browser. Open this link from the Pi Browser on your phone:",
   gateOutsideBtn:"Check again",
-  gateOutsideNote:"If you are already in the Pi Browser, check your connection and try again.",
+  gateOutsideNote:"No password and no code is needed. If you are already in the Pi Browser, tap Check again. You can read the privacy policy and terms below.",
   gateErrT:"Sign-in didn't finish", gateErrS:"We couldn't complete the Pi sign-in.", gateErrBtn:"Try again",
   gateErrNote:"If you opened the app outside the Pi Browser, open it from inside the browser.",
   gateSlow:"No approval window? Close the app and open it again.",
@@ -1385,7 +1600,7 @@ en:{
   langTitle:"Language",
   copyRights:"© 2026 Egytech · All rights reserved", copyPi:"Pi",
   servicesSub:"Egytech services", servicesTitle:"Everything your device needs",
-  fAll:"All", fRepair:"Repairs", fTrade:"Buy and sell", fCheck:"Checks", fSecurity:"Security",
+  fAll:"All", fRepair:"Repairs", fTrade:"Buy and sell", fCheck:"Checks",
   svcFine:"The final price is set after inspection, and the diagnosis itself is free.",
   notFoundT:"Need something not listed?", notFoundS:"Ask the team from the Help tab.", help:"Help",
   compareSub:"Compare before you buy", compareTitle:"Type a device name, get its specs",
@@ -1418,7 +1633,7 @@ en:{
   manNamePh:"e.g. Galaxy A55",
   orderSub:"New order", orderTitle:"Book a repair in a minute",
   fService:"Service", svcPhone:"Phone repair", svcLaptop:"Laptop repair", svcCheck:"Pre-purchase check",
-  svcTrade:"Sell or trade in", svcAccount:"Network and account help",
+  svcTrade:"Sell or trade in",
   fDevice:"Device", typePhone:"Phone", typeLaptop:"Laptop",
   fBrand:"Brand", fModel:"Model",
   selectBrand:"Choose a brand", selectModel:"Choose a model", otherBrand:"Other brand", otherModel:"Other model",
@@ -1457,13 +1672,13 @@ en:{
   ticketEta:"Expected time:", contactTeam:"Contact the team",
   /* orders screen */
   ordersSub:"Your orders with us", ordersTitle:"Your orders",
-  ordersFine:"Orders are kept on this device only. Nothing is sent to a server until you send the message yourself.",
-  ordersEmptyT:"No orders yet", ordersEmptyS:"Once you send an order it appears here with its number and stage, so you can follow it any time.",
+  ordersFine:"Orders are kept on this device only. Nothing is sent to a server until you send the message yourself. The order stage is confirmed with the team on WhatsApp.",
+  ordersEmptyT:"No orders yet", ordersEmptyS:"Once you send an order it appears here with its number and details, so you can quote it when you talk to the team.",
   ordersEmptyBtn:"Start an order", ordersOpen:"Your orders", ordLbl:"Orders",
   orderCount:"{n} orders",
   /* step cards */
   stepMore:"Details",
-  step1Title:"Step 1: Pickup", step1Body:"Choose a pickup from your address in Alexandria, or drop the device off at the branch. We record the device's condition with you at handover and open an order with a number you can follow at every step.",
+  step1Title:"Step 1: Pickup", step1Body:"Choose a pickup from your address in Alexandria, or drop the device off at the branch. We record the device's condition with you at handover and open an order with a number you can quote any time.",
   step1Cta:"Start a pickup order",
   step2Title:"Step 2: Inspection and price", step2Body:"Before any work we inspect the device and tell you the fault, the final price and the expected time. Diagnosis is free, and no work starts without your approval.",
   step2Cta:"Request an inspection",
@@ -1479,6 +1694,9 @@ en:{
   appNote:"If the app is not installed, the web page works the same way with the message ready.",
   appWa:"WhatsApp", appTg:"Telegram",
   lblDone:"Done", lblProgress:"In progress", lblPending:"Pending",
+  /* legal */
+  legalPrivacy:"Privacy policy", legalTerms:"Terms and conditions", legalBack:"Back",
+  privacyTitle:"Privacy policy", termsTitle:"Terms and conditions",
   orderSaved:"Order saved under Your orders. Send the Telegram message and we will review it and reply with the price."
 }
 };
@@ -1493,8 +1711,7 @@ var JOBS = [
  {id:"laptophw", cat:"repair",   icon:"i-laptop", ar:{n:"صيانة لابتوب", d:"هارد أو رام، تنضيف تبريد، تغيير كيبورد", e:"24-48 ساعة"}, en:{n:"Laptop repair", d:"Drive or RAM, cooling clean, keyboard replacement", e:"24-48 hours"}},
  {id:"check",    cat:"check",    icon:"i-search", ar:{n:"فحص قبل الشراء", d:"فحص شامل لهاتف أو لابتوب قبل ما تدفع", e:"30 دقيقة"}, en:{n:"Pre-purchase check", d:"Full check of a phone or laptop before you pay", e:"30 minutes"}},
  {id:"trade",    cat:"trade",    icon:"i-tag",    ar:{n:"بيع جهازك", d:"تقييم في نفس اليوم وسعر نهائي بعد الفحص", e:"نفس اليوم"}, en:{n:"Sell your device", d:"Instant valuation, final price after inspection", e:"Same day"}},
- {id:"swap",     cat:"trade",    icon:"i-swap",   ar:{n:"استبدال بجهاز أحدث", d:"تقييم جهازك القديم وخصمه من الجديد", e:"1-2 يوم"}, en:{n:"Trade up", d:"We value your old device and take it off the new one", e:"1-2 days"}},
- {id:"account",  cat:"security", icon:"i-shield", ar:{n:"تأمين حساب Pi", d:"حماية الحساب واستعادة الوصول", e:"أونلاين"}, en:{n:"Pi account security", d:"Account protection and access recovery", e:"Online"}}
+ {id:"swap",     cat:"trade",    icon:"i-swap",   ar:{n:"استبدال بجهاز أحدث", d:"تقييم جهازك القديم وخصمه من الجديد", e:"1-2 يوم"}, en:{n:"Trade up", d:"We value your old device and take it off the new one", e:"1-2 days"}}
 ];
 
 /* ---------- كتالوج الموبايلات (السوق المصري) ----------
@@ -2056,7 +2273,7 @@ function toggleLang(){
 }
 
 /* ---------- التنقل ---------- */
-var SCREENS = ["home","services","compare","order","help","orders"];
+var SCREENS = ["home","services","compare","order","help","orders","privacy","terms"];
 function go(name){
   if(SCREENS.indexOf(name)<0) return;
   S.screen = name;
@@ -2069,6 +2286,27 @@ function go(name){
   window.scrollTo({top:0});
 }
 
+/* ---------- الصفحات القانونية ---------- */
+/* بتتفتح من غير تسجيل دخول، عشان أي حد يقدر يقراها. */
+var LEGAL = {fromGate:false, prev:"help"};
+function openLegal(name){
+  if(SCREENS.indexOf(name)<0) return;
+  var gateOpen = el("gate") && !el("gate").hidden;
+  LEGAL.fromGate = !!gateOpen;
+  LEGAL.prev = (S.screen && SCREENS.indexOf(S.screen)>=0) ? S.screen : "help";
+  go(name);
+  if(gateOpen){ el("gate").hidden = true; document.body.classList.remove("gate-open"); }
+}
+function closeLegal(){
+  var back = LEGAL.fromGate; LEGAL.fromGate = false;
+  if(back){
+    go(LEGAL.prev||"help");
+    if(el("gate")){ el("gate").hidden = false; document.body.classList.add("gate-open"); }
+  }else{
+    go("help");
+  }
+}
+
 /* ---------- تذكرة الحالة ---------- */
 /* بعض الحقول المحفوظة من نسخ قديمة فيها كلمات إنجليزي جوه واجهة عربي
    (زي "Done - بطارية"). بنترجمها للغة الحالية وقت العرض. */
@@ -2079,7 +2317,7 @@ var LEGACY_LBL = {
   "battery":"faultBattery", "screen":"faultScreen", "charging":"faultCharge",
   "software":"faultSoftware", "data":"faultData", "other":"faultOther",
   "phone repair":"svcPhone", "laptop repair":"svcLaptop", "pre-purchase check":"svcCheck",
-  "sell or trade-in":"svcTrade", "network and account support":"svcAccount",
+  "sell or trade-in":"svcTrade",
   "pickup at address":"delPickup", "drop off at branch":"delBranch"
 };
 function loc(v){
@@ -2948,15 +3186,15 @@ function activate(group, btn){
   btn.classList.add("on");
 }
 function setService(id){
-  var map = {laptophw:"laptop", check:"check", trade:"trade", swap:"trade", account:"account"};
+  var map = {laptophw:"laptop", check:"check", trade:"trade", swap:"trade"};
   var svc = map[id] || "phone";
   var b = el("pick-service").querySelector('[data-v="'+svc+'"]');
   if(b) activate(el("pick-service"), b);
   var ty = el("segType").querySelector('[data-v="'+(svc==="laptop"?"laptop":"phone")+'"]');
-  if(ty && svc!=="check" && svc!=="trade" && svc!=="account") activate(el("segType"), ty);
+  if(ty && svc!=="check" && svc!=="trade") activate(el("segType"), ty);
   if(svc==="laptop" && ty) activate(el("segType"), ty);
   var FAULT = {screen:"screen", battery:"battery", charge:"charge", software:"software", data:"data",
-    laptophw:"other", check:"other", trade:"other", swap:"other", account:"other"};
+    laptophw:"other", check:"other", trade:"other", swap:"other"};
   var f = el("pick-fault").querySelector('[data-v="'+(FAULT[id]||"other")+'"]');
   if(f) activate(el("pick-fault"), f);
   fillSelects(); updateSummary();
@@ -2977,7 +3215,11 @@ function bindAll(){
     var job = e.target.closest ? e.target.closest("[data-job]") : null;
     if(job){ setService(job.getAttribute("data-job")); go("order"); return; }
     var g = e.target.closest ? e.target.closest("[data-go]") : null;
-    if(g){ e.preventDefault(); go(g.getAttribute("data-go")); }
+    if(g){ e.preventDefault(); go(g.getAttribute("data-go")); return; }
+    var lg = e.target.closest ? e.target.closest("[data-legal]") : null;
+    if(lg){ e.preventDefault(); openLegal(lg.getAttribute("data-legal")); return; }
+    var bk = e.target.closest ? e.target.closest("[data-legal-back]") : null;
+    if(bk){ e.preventDefault(); closeLegal(); return; }
   });
 
   el("svcChips").addEventListener("click", function(e){
@@ -3177,6 +3419,7 @@ function bindAll(){
     el("gateNote").textContent = o.note || "";
     el("gateDetail").hidden = !o.detail;
     el("gateDetail").textContent = o.detail || "";
+    if(el("gateLegal")) el("gateLegal").hidden = !(state==="outside" || state==="error");
   }
   function outside(detail){
     paint("outside", {
@@ -3197,8 +3440,24 @@ function bindAll(){
     busy = false;
     paint("ready", {title:t("gateReadyT"), sub:t("gateReadyS"), btn:t("gateBtn"), note:t("gateNote"), onClick: signIn});
   }
+  /* السكربت بيتحمّل في أي متصفح، فالحكم على متصفح Pi من الـ UA.
+     برّه متصفح Pi مبنستدعيش أي دالة من Pi خالص. */
+  function inPiBrowser(){
+    try{
+      var ua = String((navigator && navigator.userAgent) || "");
+      if(/PiBrowser|Pi Browser|PiApp/i.test(ua)) return true;
+    }catch(e){}
+    try{
+      if(window.Pi && typeof window.Pi.getPiHostAppInfo === "function"){
+        var host = window.Pi.getPiHostAppInfo();
+        if(host && (host.hostApp || host.appName || host.name)) return true;
+      }
+    }catch(e){}
+    return false;
+  }
   function boot(){
     paint("checking", {title:t("gateCheckingT"), sub:t("gateCheckingS"), spin:true});
+    if(!inPiBrowser()){ outside(""); return; }
     var pi = sdk();
     if(!pi){ outside(""); return; }
     var p;
