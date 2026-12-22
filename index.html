@@ -31,6 +31,11 @@
     complete: "/api/pi/complete",
     sandbox:  false
   };
+
+  /* ---------- طلبات العملاء على السيرفر ----------
+     السيرفر هو اللي بيتأكد مين المستخدم ومين المالك، ومين له حق يشوف إيه.
+     المتصفح بيبعت توكن Pi بتاع المستخدم في الهيدر، ومفيش أي فلاج من هنا بيتصدق. */
+  window.EGYTECH_API = { orders: "/api/orders" };
 </script>
 
 <!-- Pi Network SDK — لازم يتحمّل قبل أي Pi.init. التطبيق بيشتغل من غيره كمان. -->
@@ -508,6 +513,32 @@ a{color:inherit;text-decoration:none}
 .paybox h4 .ic{color:var(--gold)}
 .paybox p{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.7}
 .paybox .btn-pi{width:100%;margin-top:10px;padding:12px;border-radius:var(--r-md);background:linear-gradient(150deg,var(--gold2),var(--gold));color:var(--on-gold);font-size:13.5px;font-weight:800}
+.paybox .btn-pi[disabled]{opacity:.55}
+.paybox .paybal{margin-top:9px;display:grid;gap:6px}
+.paybox .payrow{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted)}
+.paybox .payrow b{font-size:12.5px;color:var(--text);font-weight:800}
+.paybox .payamt{display:flex;align-items:center;gap:8px;margin-top:10px}
+.paybox .payamt .input{flex:1 1 auto;min-width:0}
+.paybox .payunit{flex:0 0 auto;font-size:11.5px;font-weight:800;color:var(--gold)}
+.paymsg{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.7}
+.paymsg.ok{color:var(--ok)}
+.paymsg.bad{color:var(--warn)}
+.own-card{margin-bottom:12px;padding:14px;border-radius:var(--r-lg);border:1px solid var(--line);background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.012))}
+.own-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.own-meta{margin-top:10px;display:grid;gap:5px;font-size:11.5px;color:var(--muted)}
+.own-meta b{color:var(--text);font-weight:700}
+.own-bal{margin-top:10px;display:grid;gap:5px}
+.own-bal .payrow{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted)}
+.own-bal .payrow b{color:var(--text);font-weight:800}
+.own-price{display:flex;align-items:center;gap:8px;margin-top:12px}
+.own-price .input{flex:1 1 auto;min-width:0}
+.own-price .btn-primary{flex:0 0 auto;padding:11px 14px;font-size:12.5px}
+.own-refresh{padding:9px 12px;border-radius:var(--r-md);border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--text);font-size:11.5px;font-weight:800}
+.state.new{background:var(--gold-soft);color:var(--gold2);border-color:var(--gold-line)}
+.state.wait{background:var(--violet-soft);color:var(--violet2);border-color:var(--violet-line)}
+.state.bad{background:var(--rose-soft);color:#FFB3C7;border-color:var(--rose-line)}
+.own-actions{display:flex;gap:8px;margin-top:12px}
+.own-actions .btn-primary,.own-actions .btn-ghost{flex:1 1 0;padding:11px 12px;font-size:12.5px}
 
 /* ---------- help ---------- */
 .search{position:relative;margin-top:12px}
@@ -642,6 +673,7 @@ body.gate-open{overflow:hidden}
 .acct-out{padding:13px;border-radius:var(--r-md);border:1px solid rgba(251,191,36,.4);background:rgba(251,191,36,.09);
   color:var(--warn);font-size:14px;font-weight:800}
 .acct-close{padding:12px;border-radius:var(--r-md);border:1px solid var(--line2);background:rgba(255,255,255,.05);font-size:14px;font-weight:700}
+.acct-own{padding:13px;border-radius:var(--r-md);border:1px solid var(--violet-line);background:var(--violet-soft);color:var(--violet2);font-size:14px;font-weight:800}
 .sheet-card{width:100%;max-width:460px;max-height:86vh;display:flex;flex-direction:column;
   background:linear-gradient(180deg,#16213A,#111A2E);border:1px solid var(--line2);border-bottom:0;border-radius:22px 22px 0 0;
   padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
@@ -815,6 +847,7 @@ html[lang="ar"] .legal[data-lang="en"], html[lang="en"] .legal[data-lang="ar"]{d
           <p class="acct-sub" data-i18n="acctSub">مسجّل الدخول بحساب Pi</p>
         </div>
       </div>
+      <button class="acct-own" type="button" id="acctOwn" hidden data-i18n="ownLbl">لوحة المالك</button>
       <button class="acct-out" type="button" id="acctOut" data-i18n="acctOut">تسجيل الخروج من الحساب</button>
       <button class="acct-close" type="button" id="acctClose" data-i18n="close">إغلاق</button>
     </div>
@@ -1066,7 +1099,17 @@ html[lang="ar"] .legal[data-lang="en"], html[lang="en"] .legal[data-lang="ar"]{d
       <div class="paybox" id="payBox" hidden>
         <h4><svg class="ic"><use href="#i-wallet"/></svg><span data-i18n="payTitle">الدفع بالـ Pi</span></h4>
         <p id="payNote"></p>
+        <div class="paybal" id="payBal" hidden>
+          <div class="payrow"><span data-i18n="payTotal">إجمالي الطلب</span><b id="payTotalV">—</b></div>
+          <div class="payrow"><span data-i18n="payPaid">اتدفع</span><b id="payPaidV">—</b></div>
+          <div class="payrow"><span data-i18n="payRemain">الباقي</span><b id="payRemainV">—</b></div>
+        </div>
+        <div class="payamt" id="payAmtRow" hidden>
+          <input class="input latin" type="text" id="payAmount" inputmode="decimal" dir="ltr" autocomplete="off" placeholder="0.00" data-i18n-ph="payAmtPh">
+          <span class="payunit">Pi</span>
+        </div>
         <button class="btn-pi" type="button" id="payBtn" hidden data-i18n="payBtn">ادفع بالـ Pi</button>
+        <p class="paymsg" id="payMsg" hidden></p>
       </div>
 
       <div class="form-actions">
@@ -1139,7 +1182,20 @@ html[lang="ar"] .legal[data-lang="en"], html[lang="en"] .legal[data-lang="ar"]{d
       </div>
     </div>
     <div id="ordersList"></div>
-    <p class="fine"><svg class="ic"><use href="#i-info"/></svg><span data-i18n="ordersFine">الطلبات بتتسجل على الجهاز ده بس، ومفيش حاجة بتتبعت للسيرفر من غير ما تبعت الرسالة بنفسك. وحالة الطلب بتتأكد مع الفريق على واتساب.</span></p>
+    <p class="fine"><svg class="ic"><use href="#i-info"/></svg><span data-i18n="ordersFine">الطلبات بتتسجل في حسابك عندنا عشان تتابع حالتها وسعرها، وبتتبعت كمان على تيليجرام لما تبعت الرسالة.</span></p>
+  </main>
+
+  <!-- ============ OWNER (المالك) ============ -->
+  <main class="screen" id="screen-owner">
+    <div class="page-head">
+      <div>
+        <div class="page-sub"><svg class="ic"><use href="#i-shield"/></svg><span data-i18n="ownSub">لوحة المالك</span></div>
+        <h2 class="page-title" data-i18n="ownTitle">الطلبات الواردة</h2>
+      </div>
+      <button class="own-refresh" type="button" id="ownRefresh" data-i18n="ownRefresh">تحديث</button>
+    </div>
+    <div id="ownerList"></div>
+    <p class="fine"><svg class="ic"><use href="#i-info"/></svg><span data-i18n="ownFine">الشاشة دي بتظهر لحساب المالك بس، والسيرفر هو اللي بيتأكد من الحساب.</span></p>
   </main>
 
   <!-- ============ PRIVACY ============ -->
@@ -1167,7 +1223,8 @@ html[lang="ar"] .legal[data-lang="en"], html[lang="en"] .legal[data-lang="ar"]{d
       <p>مفيش بريد إلكتروني، مفيش بيانات كارت أو دفع، ومفيش كلمة مرور ولا أي كلمات سرية — إحنا مش بنطلبها ولا بنخزّنها. ومفيش تتبّع ولا إعلانات ولا أدوات تحليل.</p>
 
       <h3>فين بياناتك بتتخزن</h3>
-      <p>الطلبات بتتخزن في التخزين المحلي للمتصفح على جهازك. إحنا مش بنشغّل سيرفر بيخزّن طلباتك.</p>
+      <p>الطلبات بتتخزن كمان على سيرفر التطبيق عشان تقدر تتابعها من أي جهاز.</p>
+      <p>وبنسخة من الطلب (الاسم، الموبايل، العنوان، تفاصيل الجهاز والعطل، السعر، والمدفوع) بتتخزن على سيرفر التطبيق، عشان تتابع حالة الطلب وسعره والمدفوع والباقي، ويشوفها فريق Egytech بس.</p>
 
       <h3>مين بيشوف بياناتك</h3>
       <p>لما تبعت الطلب، الرسالة بتروح للورشة على تيليجرام أو واتساب. يعني اسمك ورقم تليفونك وعنوانك وتفاصيل الطلب بيتبعتوا لتيليجرام أو واتساب عشان يقدروا ينفذوا الطلب ويتواصلوا معاك.</p>
@@ -1213,7 +1270,8 @@ html[lang="ar"] .legal[data-lang="en"], html[lang="en"] .legal[data-lang="ar"]{d
       <p>No email address, no card or payment data, no password and no secret words — we never ask for those and never store them. No tracking, no advertising and no analytics.</p>
 
       <h3>Where your data is stored</h3>
-      <p>Orders are stored in your browser's local storage on your own device. We do not run a server that stores your orders.</p>
+      <p>Orders are also stored on the app server so you can follow them from any device.</p>
+      <p>A copy of the order (name, phone, address, device and fault details, price and payments) is stored on the app server so you can follow the order status, its price and what has been paid, and only the Egytech team sees it.</p>
 
       <h3>Who sees your data</h3>
       <p>When you send an order, the message goes to the shop through Telegram or WhatsApp. That means your name, phone number, address and order details are sent to Telegram or WhatsApp so the shop can carry out the order and reply to you.</p>
@@ -1537,7 +1595,7 @@ ar:{
   payOff:"الدفع بالـ Pi لسه مش مفعّل. الطلب بيتبعت على تيليجرام والسعر بيتحدد بعد الفحص.",
   payOn:"السعر النهائي بيتحدد بعد الفحص، والدفع هيتفتح على المبلغ اللي توافق عليه.",
   payNoAmount:"مسار الدفع متوصل وجاهز، بس مفيش مبلغ متحدد لسه. السعر بيتقالك بعد الفحص قبل أي دفع.",
-  payAmount:"المبلغ المطلوب: {n} Pi.",
+  payAmount:"المبلغ المطلوب: {n}.",
   paySandbox:"وضع الاختبار: الدفع تجريبي مش فلوس حقيقية. ",
   payOpening:"بيتم فتح نافذة الدفع…",
   payDone:"تم الدفع. رقم العملية: {id}",
@@ -1571,7 +1629,7 @@ ar:{
   ticketEta:"الوقت المتوقع:", contactTeam:"تواصل مع الفريق",
   /* orders screen */
   ordersSub:"طلباتك عندنا", ordersTitle:"طلباتك",
-  ordersFine:"الطلبات بتتسجل على الجهاز ده بس، ومفيش حاجة بتتبعت للسيرفر من غير ما تبعت الرسالة بنفسك. وحالة الطلب بتتأكد مع الفريق على واتساب.",
+  ordersFine:"الطلبات بتتسجل في حسابك عندنا عشان تتابع حالتها وسعرها، وبتتبعت كمان على تيليجرام لما تبعت الرسالة.",
   ordersEmptyT:"مفيش طلبات لسه", ordersEmptyS:"أول ما تبعت طلب هيظهر هنا برقمه وتفاصيله، وتقدر تشاور عليه لما تكلم الفريق.",
   ordersEmptyBtn:"ابدأ طلب جديد", ordersOpen:"طلباتك", ordLbl:"طلباتك",
   orderCount:"{n} طلب",
@@ -1596,7 +1654,44 @@ ar:{
   /* legal */
   legalPrivacy:"سياسة الخصوصية", legalTerms:"الشروط والأحكام", legalBack:"رجوع",
   privacyTitle:"سياسة الخصوصية", termsTitle:"الشروط والأحكام",
-  orderSaved:"الطلب متسجل في «طلباتك». ابعت الرسالة على تيليجرام وهنراجعه ونرد عليك بالسعر."
+  orderSaved:"الطلب متسجل في «طلباتك». ابعت الرسالة على تيليجرام وهنراجعه ونرد عليك بالسعر.",
+  /* طلبات السيرفر والمالك */
+  payTotal:"إجمالي الطلب", payPaid:"اتدفع", payRemain:"الباقي",
+  payAmtPh:"المبلغ اللي هتدفعه",
+  payWaitPrice:"السعر بيتحدد بعد الفحص. أول ما المالك يحطه هيظهر هنا، وتقدر تدفع جزء دلوقتي والباقي بعدين.",
+  payComplete:"الطلب ده متدفوع بالكامل. شكراً.",
+  payErrEmpty:"اكتب المبلغ اللي هتدفعه.",
+  payErrNum:"أرقام بس، وبحد أقصى رقمين بعد العلامة.",
+  payErrOver:"الباقي على الطلب {n} بس.",
+  payErrNoPrice:"السعر لسه مش متحدد. استنى لحد ما الفحص يخلص.",
+  payErrAlready:"الطلب ده متدفوع بالكامل.",
+  payErrBalance:"المبلغ أكبر من الباقي. حدّث الصفحة وجرّب تاني.",
+  payErrUser:"الدفعة دي مش من حسابك.",
+  payErrAuth:"الجلسة انتهت. اقفل التطبيق وافتحه تاني.",
+  payErrStorage:"طلبات السيرفر مش متفعّلة دلوقتي. كلّم الفريق.",
+  payErrPi:"Pi ما ردّش على الدفع. جرّب تاني بعد شوية.",
+  paySaved:"اتسجلت دفعة {n}. الباقي {r}.",
+  srvNew:"جديد — محتاج مراجعة", srvAccepted:"مقبول — بانتظار التسعير", srvRejected:"مرفوض",
+  srvPriced:"السعر متحدد", srvPartial:"مدفوع جزء", srvPaid:"مدفوع بالكامل",
+  ownAccept:"اقبل الطلب", ownReject:"ارفض الطلب", ownReopen:"رجّع الطلب",
+  ownReviewNote:"الطلب مستني موافقتك قبل ما تحدّد السعر.",
+  ownRejectedNote:"الطلب مرفوض، فمش هيتحدد له سعر ومش هيتدفع.",
+  ownAcceptedMsg:"الطلب اتقبل.", ownRejectedMsg:"الطلب اترفض.",
+  errReviewPaid:"مينفعش ترفض طلب اتدفع فيه. رجّع المبلغ للعميل الأول.",
+  payRejectedNote:"الطلب اترفض. لو محتاج توضيح، كلّمنا على واتساب.",
+  payWaitReview:"طلبك وصل وهو تحت المراجعة. هنرد عليك بالسعر بعد ما نراجعه.",
+  orderSaving:"بنحفظ الطلب…",
+  orderOffline:"الطلب اتسجل على جهازك، بس السيرفر مش متاح دلوقتي فمش هيظهر في طلباتك الأونلاين.",
+  ownLbl:"لوحة المالك", ownSub:"لوحة المالك", ownTitle:"الطلبات الواردة", ownRefresh:"تحديث",
+  ownFine:"الشاشة دي بتظهر لحساب المالك بس. السيرفر هو اللي بيتأكد من الحساب، ومحدش تاني بيشوفها.",
+  ownEmptyT:"مفيش طلبات جديدة", ownEmptyS:"كل طلب جديد من العملاء هيظهر هنا أول ما يتبعت.",
+  ownLoading:"بنحمّل الطلبات…",
+  ownTotal:"الإجمالي بالـ Pi", ownSave:"احفظ السعر", ownSaved:"السعر اتحفظ.",
+  ownErrPrice:"اكتب سعر أكبر من صفر.",
+  ownErrPaid:"السعر أقل من المبلغ اللي اتدفع بالفعل ({n}).",
+  ownErrAuth:"الجلسة انتهت. اقفل التطبيق وافتحه تاني.",
+  ownErr:"ماحصلش حفظ. جرّب تاني.",
+  ownCustomer:"العميل", ownContact:"التواصل", ownPiUser:"حساب Pi", ownWhen:"وقت الطلب", ownNoPrice:"لسه محددتش سعر",
 },
 en:{
   gateCheckingT:"Starting…", gateCheckingS:"Checking the Pi Browser before you enter.",
@@ -1682,7 +1777,7 @@ en:{
   payOff:"Pi payments aren't live yet. The order goes to Telegram and the price is set after inspection.",
   payOn:"The final price is set after inspection, and payment opens for the amount you approve.",
   payNoAmount:"The payment path is connected, but no amount is set yet. You'll hear the price after inspection, before any payment.",
-  payAmount:"Amount due: {n} Pi.",
+  payAmount:"Amount due: {n}.",
   paySandbox:"Test mode: this payment is a test, not real money. ",
   payOpening:"Opening the payment window…",
   payDone:"Paid. Transaction: {id}",
@@ -1713,7 +1808,7 @@ en:{
   ticketEta:"Expected time:", contactTeam:"Contact the team",
   /* orders screen */
   ordersSub:"Your orders with us", ordersTitle:"Your orders",
-  ordersFine:"Orders are kept on this device only. Nothing is sent to a server until you send the message yourself. The order stage is confirmed with the team on WhatsApp.",
+  ordersFine:"Your orders are saved to your account with us so you can follow their status and price, and they are also sent to Telegram when you send the message.",
   ordersEmptyT:"No orders yet", ordersEmptyS:"Once you send an order it appears here with its number and details, so you can quote it when you talk to the team.",
   ordersEmptyBtn:"Start an order", ordersOpen:"Your orders", ordLbl:"Orders",
   orderCount:"{n} orders",
@@ -1738,7 +1833,44 @@ en:{
   /* legal */
   legalPrivacy:"Privacy policy", legalTerms:"Terms and conditions", legalBack:"Back",
   privacyTitle:"Privacy policy", termsTitle:"Terms and conditions",
-  orderSaved:"Order saved under Your orders. Send the Telegram message and we will review it and reply with the price."
+  orderSaved:"Order saved under Your orders. Send the Telegram message and we will review it and reply with the price.",
+  /* server orders and owner */
+  payTotal:"Order total", payPaid:"Paid", payRemain:"Remaining",
+  payAmtPh:"Amount you are paying",
+  payWaitPrice:"The price is set after inspection. As soon as the owner sets it, it shows here, and you can pay part now and the rest later.",
+  payComplete:"This order is fully paid. Thank you.",
+  payErrEmpty:"Enter the amount you are paying.",
+  payErrNum:"Numbers only, at most two decimals.",
+  payErrOver:"Only {n} is left on this order.",
+  payErrNoPrice:"The price is not set yet. Wait until the inspection is done.",
+  payErrAlready:"This order is already fully paid.",
+  payErrBalance:"That is more than what is left. Refresh the page and try again.",
+  payErrUser:"This payment is not from your account.",
+  payErrAuth:"Your session expired. Close the app and open it again.",
+  payErrStorage:"Server orders are not enabled right now. Contact the team.",
+  payErrPi:"Pi did not answer the payment. Try again in a moment.",
+  paySaved:"Recorded {n}. {r} left.",
+  srvNew:"New — needs review", srvAccepted:"Accepted — waiting for price", srvRejected:"Rejected",
+  srvPriced:"Price set", srvPartial:"Partly paid", srvPaid:"Fully paid",
+  ownAccept:"Accept", ownReject:"Reject", ownReopen:"Accept again",
+  ownReviewNote:"This order is waiting for your approval before you set a price.",
+  ownRejectedNote:"This order is rejected, so it cannot be priced or paid.",
+  ownAcceptedMsg:"Order accepted.", ownRejectedMsg:"Order rejected.",
+  errReviewPaid:"You cannot reject an order that has payments. Refund the customer first.",
+  payRejectedNote:"This order was rejected. If you need to know why, message us on WhatsApp.",
+  payWaitReview:"Your order arrived and is being reviewed. We will reply with the price after we look at it.",
+  orderSaving:"Saving the order…",
+  orderOffline:"The order is saved on your device, but the server is unreachable so it will not appear in your online orders.",
+  ownLbl:"Owner panel", ownSub:"Owner panel", ownTitle:"Incoming orders", ownRefresh:"Refresh",
+  ownFine:"This screen appears for the owner account only. The server checks the account, and nobody else sees it.",
+  ownEmptyT:"No new orders", ownEmptyS:"Every new customer order shows here as soon as it is sent.",
+  ownLoading:"Loading orders…",
+  ownTotal:"Total in Pi", ownSave:"Save price", ownSaved:"Price saved.",
+  ownErrPrice:"Enter a price above zero.",
+  ownErrPaid:"That is less than what was already paid ({n}).",
+  ownErrAuth:"Your session expired. Close the app and open it again.",
+  ownErr:"Not saved. Try again.",
+  ownCustomer:"Customer", ownContact:"Contact", ownPiUser:"Pi account", ownWhen:"Ordered", ownNoPrice:"No price set yet",
 }
 };
 
@@ -2219,7 +2351,7 @@ var S = {
   work:{phone:"gaming", laptop:"work", gpu:"gaming"},
   sel:{phone:[], laptop:[], gpu:[]},
   custom:{phone:[], laptop:[], gpu:[]},
-  prices:{}, svcFilter:"all", brand:{phone:"",laptop:"",gpu:""}
+  prices:{}, svcFilter:"all", brand:{phone:"",laptop:"",gpu:""}, srv:{}
 };
 function loadState(){
   try{
@@ -2239,6 +2371,7 @@ function loadState(){
     var d = JSON.parse(raw);
     if(d.order) S.order = d.order;
     if(d.orders && d.orders.length) S.orders = d.orders;
+    if(d.srv && typeof d.srv==="object") S.srv = d.srv;
     if(d.sel) for(var c in S.sel){ if(d.sel[c]) S.sel[c] = d.sel[c]; }
     if(d.custom) for(var c2 in S.custom){ if(d.custom[c2]) S.custom[c2] = d.custom[c2]; }
     if(d.prices) S.prices = d.prices;
@@ -2316,7 +2449,7 @@ function toggleLang(){
 }
 
 /* ---------- التنقل ---------- */
-var SCREENS = ["home","services","compare","order","help","orders","privacy","terms"];
+var SCREENS = ["home","services","compare","order","help","orders","owner","privacy","terms"];
 /* الرجوع: بنحط خطوة واحدة في تاريخ المتصفح أول ما تخرج من الرئيسية،
    فأول رجوع من أي شاشة داخلية بيرجّع للرئيسية، والرجوع من الرئيسية بس هو اللي بيخرج. */
 var NAVARMED = false;
@@ -2332,6 +2465,8 @@ function disarmHistory(){
 }
 function go(name, opts){
   if(SCREENS.indexOf(name)<0) return;
+  /* شاشة المالك: السيرفر بس هو اللي بيقول إن الحساب مالك، مش المتصفح */
+  if(name==="owner" && !SRV.owner) return;
   opts = opts || {};
   S.screen = name;
   SCREENS.forEach(function(k){ var s = el("screen-"+k); if(s) s.classList.toggle("is-active", k===name); });
@@ -2425,21 +2560,201 @@ function ticketHtml(o){
       '<button class="sec-link" type="button" data-go="help">'+esc(t("contactTeam"))+'<svg class="ic"><use href="#i-chev"/></svg></button></div>'+
     '</div>';
 }
+/* صندوق الدفع اللي بيظهر تحت كل طلب: الرصيد وخانة المبلغ (بحد أقصى الباقي) */
+function payRowsHtml(o){
+  var total = Number(o.totalPi) || 0, paid = Number(o.paidPi) || 0;
+  var rem = total > 0 ? Math.max(0, Math.round((total - paid) * 100) / 100) : 0;
+  return '<div class="paybal">'
+    + '<div class="payrow"><span>' + esc(t("payTotal")) + '</span><b dir="ltr">' + (total > 0 ? esc(piFmt(total) + " Pi") : "—") + '</b></div>'
+    + '<div class="payrow"><span>' + esc(t("payPaid")) + '</span><b dir="ltr">' + esc(piFmt(paid) + " Pi") + '</b></div>'
+    + '<div class="payrow"><span>' + esc(t("payRemain")) + '</span><b dir="ltr">' + (total > 0 ? esc(piFmt(rem) + " Pi") : "—") + '</b></div>'
+    + '</div>';
+}
+function payBlockHtml(o){
+  var id = esc(o.id);
+  var total = Number(o.totalPi) || 0, paid = Number(o.paidPi) || 0;
+  var rem = total > 0 ? Math.max(0, Math.round((total - paid) * 100) / 100) : 0;
+  if(o.status === "rejected"){
+    return '<div class="paybox"><p class="paymsg bad">' + esc(t("payRejectedNote")) + '</p></div>';
+  }
+  if(o.status === "new"){
+    return '<div class="paybox"><p class="paymsg">' + esc(t("payWaitReview")) + '</p></div>';
+  }
+  var h = '<div class="paybox">'
+    + '<h4><svg class="ic"><use href="#i-wallet"/></svg><span>' + esc(t("payTitle")) + '</span></h4>'
+    + payRowsHtml(o);
+  if(!total){ h += '<p class="paymsg">' + esc(t("payWaitPrice")) + '</p>'; }
+  else if(rem <= 0){ h += '<p class="paymsg ok">' + esc(t("payComplete")) + '</p>'; }
+  else if(!payReady()){ h += '<p class="paymsg">' + esc(t("payNeedPi")) + '</p>'; }
+  else {
+    h += '<div class="payamt"><input class="input latin" type="text" inputmode="decimal" dir="ltr" autocomplete="off" data-payamt="' + id + '" placeholder="' + esc(t("payAmtPh")) + '"><span class="payunit">Pi</span></div>'
+      +  '<button class="btn-pi" type="button" data-paygo="' + id + '">' + esc(t("payBtn")) + '</button>'
+      +  '<p class="paymsg" data-paymsg="' + id + '" hidden></p>';
+  }
+  h += '</div>';
+  return h;
+}
+
+/* ---------- شاشة المالك ---------- */
+function stateCls(o){
+  var st = o && o.status;
+  if(st === "rejected") return "state bad";
+  if(st === "new") return "state new";
+  if(st === "accepted") return "state wait";
+  return "state";
+}
+function stateChip(o){
+  return '<span class="' + stateCls(o) + '"><span class="dot"></span>' + esc(t(srvStatusKey(o))) + '</span>';
+}
+function ownDate(iso){
+  try{
+    var d = new Date(iso);
+    if(isNaN(d.getTime())) return "";
+    function pad(n){ return (n < 10 ? "0" : "") + n; }
+    return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }catch(e){ return ""; }
+}
+function ownCardHtml(o){
+  var id = esc(o.id);
+  var total = Number(o.totalPi) || 0, paid = Number(o.paidPi) || 0;
+  var rem = total > 0 ? Math.max(0, Math.round((total - paid) * 100) / 100) : 0;
+  var review = o.review || "new";
+  var h = '<div class="own-card" data-own="' + id + '">';
+  h += '<div class="own-top"><div>'
+     +   '<div class="ticket-id"><svg class="ic"><use href="#i-tag"/></svg><span class="latin">#' + id + '</span></div>'
+     +   '<div class="ticket-dev">' + esc(o.device || "—") + '</div>'
+     +   '<div class="ticket-fault">' + esc(o.service || "") + (o.fault ? " — " + esc(o.fault) : "") + '</div>'
+     + '</div>' + stateChip(o) + '</div>';
+  h += '<div class="own-meta">'
+     + '<div><span>' + esc(t("ownCustomer")) + ':</span> <b>' + esc(o.name || "—") + '</b></div>'
+     + '<div><span>' + esc(t("ownContact")) + ':</span> <b class="latin" dir="ltr">' + esc(o.phone || "—") + '</b></div>'
+     + '<div><span>' + esc(t("ownPiUser")) + ':</span> <b class="latin" dir="ltr">' + esc(o.username ? "@" + o.username : "—") + '</b></div>'
+     + (o.address ? '<div><span>' + esc(t("fAddress")) + ':</span> <b>' + esc(o.address) + '</b></div>' : '')
+     + (o.delivery ? '<div><span>' + esc(t("fDelivery")) + ':</span> <b>' + esc(o.delivery) + '</b></div>' : '')
+     + '<div><span>' + esc(t("ownWhen")) + ':</span> <b class="latin" dir="ltr">' + esc(ownDate(o.createdAt)) + '</b></div>'
+     + '</div>';
+
+  if(review === "accepted"){
+    h += '<div class="own-bal">'
+       + '<div class="payrow"><span>' + esc(t("payTotal")) + '</span><b dir="ltr">' + (total > 0 ? esc(piFmt(total) + " Pi") : esc(t("ownNoPrice"))) + '</b></div>'
+       + '<div class="payrow"><span>' + esc(t("payPaid")) + '</span><b dir="ltr">' + esc(piFmt(paid) + " Pi") + '</b></div>'
+       + '<div class="payrow"><span>' + esc(t("payRemain")) + '</span><b dir="ltr">' + (total > 0 ? esc(piFmt(rem) + " Pi") : "—") + '</b></div>'
+       + '</div>';
+    h += '<div class="own-price">'
+       + '<input class="input latin" type="text" inputmode="decimal" dir="ltr" autocomplete="off" data-ownprice="' + id + '" value="' + (total > 0 ? esc(piFmt(total)) : "") + '" placeholder="0.00">'
+       + '<span class="payunit">Pi</span>'
+       + '<button class="btn-primary" type="button" data-ownsave="' + id + '">' + esc(t("ownSave")) + '</button>'
+       + '</div>';
+    if(paid <= 0){
+      h += '<div class="own-actions"><button class="btn-ghost" type="button" data-ownreview="reject" data-ownid="' + id + '">' + esc(t("ownReject")) + '</button></div>';
+    }
+  } else if(review === "new"){
+    h += '<p class="paymsg">' + esc(t("ownReviewNote")) + '</p>'
+       + '<div class="own-actions">'
+       + '<button class="btn-primary" type="button" data-ownreview="accept" data-ownid="' + id + '">' + esc(t("ownAccept")) + '</button>'
+       + '<button class="btn-ghost" type="button" data-ownreview="reject" data-ownid="' + id + '">' + esc(t("ownReject")) + '</button>'
+       + '</div>';
+  } else {
+    h += '<p class="paymsg bad">' + esc(t("ownRejectedNote")) + '</p>'
+       + '<div class="own-actions"><button class="btn-ghost" type="button" data-ownreview="accept" data-ownid="' + id + '">' + esc(t("ownReopen")) + '</button></div>';
+  }
+
+  h += '<p class="paymsg" data-ownmsg="' + id + '" hidden></p>';
+  h += '</div>';
+  return h;
+}
+function renderOwner(){
+  var box = el("ownerList");
+  if(!box) return;
+  if(!SRV.owner){ box.innerHTML = ""; return; }
+  var list = srvList();
+  if(!list.length){
+    box.innerHTML = '<div class="ord-empty"><svg class="ic"><use href="#i-shield"/></svg><b>' + esc(t("ownEmptyT")) + '</b><span>' + esc(t("ownEmptyS")) + '</span></div>';
+    return;
+  }
+  box.innerHTML = list.map(ownCardHtml).join("");
+}
+function saveOwnerReview(id, decision){
+  if(!SRV.owner) return;
+  var o = srvGet(id);
+  if(!o) return;
+  var card = document.querySelector('[data-own="' + id + '"]');
+  var msg = card ? card.querySelector("[data-ownmsg]") : null;
+  apiReview(id, decision).then(function(order){
+    if(order) srvPut(order);
+    renderOwner(); renderStatus(); renderPayBox();
+    var c2 = document.querySelector('[data-own="' + id + '"]');
+    setMsg(c2 ? c2.querySelector("[data-ownmsg]") : null, decision === "accept" ? t("ownAcceptedMsg") : t("ownRejectedMsg"), "ok");
+  }).catch(function(e){
+    var code = (e && e.error) || "fail";
+    var txt = (code === "not_owner" || code === "not_signed_in") ? t("ownErrAuth")
+            : (code === "has_payments" ? t("errReviewPaid") : t("ownErr"));
+    setMsg(msg, txt, "bad");
+  });
+}
+function saveOwnerPrice(card, id){
+  if(!SRV.owner || !card) return;
+  var o = srvGet(id);
+  if(!o) return;
+  var inp = card.querySelector("[data-ownprice]");
+  var msg = card.querySelector("[data-ownmsg]");
+  var btn = card.querySelector("[data-ownsave]");
+  var v = parseAmt(inp ? inp.value : "");
+  var paid = Number(o.paidPi) || 0;
+  if(isNaN(v) || !(v > 0)){ setMsg(msg, t("ownErrPrice"), "bad"); return; }
+  if(v + 1e-9 < paid){ setMsg(msg, t("ownErrPaid", { n: piAmt(paid) }), "bad"); return; }
+  if(btn) btn.disabled = true;
+  setMsg(msg, t("orderSaving"), "");
+  apiPrice(id, v).then(function(order){
+    if(order) srvPut(order);
+    renderOwner(); renderStatus(); renderPayBox();
+    var c2 = document.querySelector('[data-own="' + id + '"]');
+    setMsg(c2 ? c2.querySelector("[data-ownmsg]") : null, t("ownSaved"), "ok");
+  }).catch(function(e){
+    if(btn) btn.disabled = false;
+    var code = (e && e.error) || "fail";
+    var txt = (code === "not_owner" || code === "not_signed_in") ? t("ownErrAuth")
+            : (code === "price_below_paid" ? t("ownErrPaid", { n: piAmt(paid) }) : t("ownErr"));
+    setMsg(msg, txt, "bad");
+  });
+}
+
+function srvTicketHtml(o){
+  return '<div class="ticket">'+
+      '<div class="ticket-top"><div>'+
+        '<div class="ticket-id"><svg class="ic"><use href="#i-tag"/></svg>'+esc(t("ticketNo"))+' <span class="latin">#'+esc(o.id)+'</span></div>'+
+        '<div class="ticket-dev">'+esc(o.device||"—")+'</div>'+
+        '<div class="ticket-fault">'+esc(o.service||"")+(o.fault ? " — "+esc(o.fault) : "")+'</div>'+
+      '</div>' + stateChip(o) + '</div>'+
+    '</div>';
+}
 function renderStatus(){
   migrateOrders();
-  var list = (S.orders||[]).filter(function(o){ return o && o.id; });
   var box = el("ordersList");
-  if(box){
-    if(!list.length){
-      box.innerHTML = '<div class="ord-empty"><svg class="ic"><use href="#i-tag"/></svg>'+
-        '<b>'+esc(t("ordersEmptyT"))+'</b><span>'+esc(t("ordersEmptyS"))+'</span>'+
-        '<button class="btn-primary" type="button" data-go="order"><svg class="ic"><use href="#i-plus"/></svg><span>'+esc(t("ordersEmptyBtn"))+'</span></button></div>';
-    }else{
-      box.innerHTML = list.map(function(o){ return '<div class="ord-ticket">'+ticketHtml(o)+'</div>'; }).join("");
-    }
+  if(!box) return;
+  var local = (S.orders||[]).filter(function(o){ return o && o.id; });
+  var srv = srvList();
+  var seen = {};
+  var html = "";
+  srv.forEach(function(o){
+    seen[o.id] = 1;
+    var mine = null;
+    for(var i=0;i<local.length;i++){ if(local[i].id === o.id){ mine = local[i]; break; } }
+    html += '<div class="ord-ticket">' + (mine ? ticketHtml(mine) : srvTicketHtml(o)) + payBlockHtml(o) + '</div>';
+  });
+  local.forEach(function(o){
+    if(seen[o.id]) return;
+    html += '<div class="ord-ticket">' + ticketHtml(o) + '</div>';
+  });
+  if(!html){
+    box.innerHTML = '<div class="ord-empty"><svg class="ic"><use href="#i-tag"/></svg>'+
+      '<b>'+esc(t("ordersEmptyT"))+'</b><span>'+esc(t("ordersEmptyS"))+'</span>'+
+      '<button class="btn-primary" type="button" data-go="order"><svg class="ic"><use href="#i-plus"/></svg><span>'+esc(t("ordersEmptyBtn"))+'</span></button></div>';
+  }else{
+    box.innerHTML = html;
   }
   var dot = el("ordDot");
-  if(dot) dot.hidden = !list.length;
+  if(dot) dot.hidden = !(local.length || srv.length);
 }
 
 /* ---------- المواصفات الكاملة ----------
@@ -3078,40 +3393,273 @@ function setStep(n){
   if(n===2) updateSummary();
   window.scrollTo({top:0});
 }
+/* =====================================================================
+   طلبات العملاء على السيرفر
+   كل حاجة مهمة (مين المستخدم، مين المالك، السعر، المدفوع، الباقي) بتيجي من
+   السيرفر. المتصفح بيعرض بس، ومش هو اللي بيقرر.
+   ===================================================================== */
+var SRV = { ready:false, owner:false, user:"", lastErr:"" };
+
+function apiUrl(q){ var c = window.EGYTECH_API || {}; return (c.orders || "/api/orders") + (q ? ("?" + q) : ""); }
+function apiToken(){ return String(window.EGYTECH_TOKEN || ""); }
+function apiCall(method, q, body){
+  var h = { "Content-Type": "application/json" };
+  var tk = apiToken(); if(tk) h.Authorization = "Bearer " + tk;
+  return fetch(apiUrl(q), { method:method, headers:h, body: body ? JSON.stringify(body) : undefined, cache:"no-store" })
+    .then(function(r){
+      return r.json().catch(function(){ return {}; }).then(function(j){
+        j = j || {}; j.__status = r.status;
+        if(!r.ok || j.ok === false) throw j;
+        return j;
+      });
+    });
+}
+function piFmt(n){ return String(Math.round((Number(n)||0)*100)/100); }
+/* المبلغ مع الوحدة في عزل اتجاه، عشان في العربي يظهر «100 Pi» بالترتيب الصح */
+function piAmt(n){ return "\u2066" + piFmt(n) + " Pi\u2069"; }
+function parseAmt(v){
+  var s = String(v==null?"":v).trim().replace(/,/g,"").replace(/[٠-٩]/g, function(d){ return String("٠١٢٣٤٥٦٧٨٩".indexOf(d)); });
+  if(!s) return NaN;
+  if(!/^\d{0,9}(\.\d{0,2})?$/.test(s)) return NaN;
+  var n = Number(s);
+  return isFinite(n) ? n : NaN;
+}
+function srvPut(o){ if(!o || !o.id) return null; S.srv = S.srv || {}; S.srv[o.id] = o; saveState(); return o; }
+function srvGet(id){ return (S.srv && S.srv[id]) ? S.srv[id] : null; }
+function srvList(){
+  var out = [], bag = S.srv || {};
+  for(var k in bag){ if(bag[k] && bag[k].id) out.push(bag[k]); }
+  out.sort(function(a,b){ return String(b.createdAt||"").localeCompare(String(a.createdAt||"")); });
+  return out;
+}
+function srvStatusKey(o){
+  var st = o && o.status;
+  if(st==="paid") return "srvPaid";
+  if(st==="partial") return "srvPartial";
+  if(st==="priced") return "srvPriced";
+  if(st==="rejected") return "srvRejected";
+  if(st==="accepted") return "srvAccepted";
+  return "srvNew";
+}
+function payReady(){ return !!(window.EGYTECH_PAY && window.EGYTECH_PAY.enabled && window.Pi && typeof window.Pi.createPayment === "function"); }
+
+function apiSession(){
+  if(!apiToken()) return Promise.resolve(null);
+  return apiCall("GET","action=session").then(function(j){
+    SRV.owner = !!j.owner; SRV.user = j.username || ""; SRV.uid = j.uid || "";
+    if(el("acctOwn")) el("acctOwn").hidden = !SRV.owner;
+    if(!SRV.owner && S.screen==="owner") go("home");
+    return j;
+  }).catch(function(){
+    SRV.owner = false; if(el("acctOwn")) el("acctOwn").hidden = true; return null;
+  });
+}
+function apiMine(){
+  if(!apiToken()) return Promise.resolve([]);
+  return apiCall("GET","scope=mine").then(function(j){
+    var list = (j.orders||[]);
+    S.srv = S.srv || {};
+    /* القايمة دي كاملة لطلباتي، فأي طلب قديم ليّا مش فيها بيتشال */
+    var ids = {};
+    list.forEach(function(o){ if(o && o.id) ids[o.id] = 1; });
+    for(var k in S.srv){
+      var o2 = S.srv[k];
+      if(o2 && o2.uid === SRV.uid && !ids[k]) delete S.srv[k];
+    }
+    list.forEach(function(o){ if(o && o.id) S.srv[o.id] = o; });
+    saveState(); SRV.ready = true; SRV.lastErr = "";
+    return list;
+  }).catch(function(e){ SRV.ready = false; SRV.lastErr = (e && e.error) || "net"; return []; });
+}
+function apiOwnerAll(){
+  if(!apiToken()) return Promise.resolve([]);
+  return apiCall("GET","scope=all").then(function(j){
+    var list = (j.orders||[]);
+    /* المالك بيشوف كل الطلبات، فالقايمة دي هي الحقيقة: بنبدأ منها من الأول */
+    S.srv = {};
+    list.forEach(function(o){ if(o && o.id) S.srv[o.id] = o; });
+    saveState(); SRV.ready = true; SRV.lastErr = "";
+    return list;
+  }).catch(function(e){ SRV.ready = false; SRV.lastErr = (e && e.error) || "net"; return []; });
+}
+function apiOrderCreate(draft){
+  return apiCall("POST", "", { action:"create", order:draft }).then(function(j){ return j.order || null; });
+}
+function apiOrderGet(id){
+  return apiCall("GET", "id=" + encodeURIComponent(id)).then(function(j){ return srvPut(j.order); });
+}
+function apiReview(id, decision){
+  return apiCall("POST", "", { action:"review", id:id, decision:decision }).then(function(j){ return srvPut(j.order); });
+}
+function apiPrice(id, total){
+  return apiCall("POST", "", { action:"price", id:id, totalPi:total }).then(function(j){ return srvPut(j.order); });
+}
+function apiBoot(){
+  if(!apiToken()) return Promise.resolve();
+  return apiSession().then(function(){
+    return apiMine().then(function(){ renderStatus(); renderPayBox(); });
+  }).then(function(){
+    if(SRV.owner) return apiOwnerAll().then(function(){ renderOwner(); });
+  }).catch(function(){});
+}
+function payErrText(code){
+  var m = {
+    no_price:"payErrNoPrice", already_paid:"payErrAlready", over_balance:"payErrOver",
+    not_your_order:"payErrUser", wrong_user:"payErrUser", not_signed_in:"payErrAuth",
+    storage_not_configured:"payErrStorage", approve_failed:"payErrPi", complete_failed:"payErrPi",
+    pi_unreachable:"payErrPi", payment_not_found:"payErrPi", bad_amount:"payErrNum",
+    pi_key_missing:"payErrStorage", order_rejected:"payRejectedNote", not_accepted:"payWaitReview"
+  };
+  return t(m[code] || "payFail");
+}
+function setMsg(node, txt, cls){
+  if(!node) return;
+  node.hidden = !txt;
+  node.textContent = txt || "";
+  node.className = "paymsg" + (cls ? " " + cls : "");
+}
+function boxMsg(box){
+  if(box){ var n = box.querySelector("[data-paymsg]"); if(n) return n; }
+  return el("payMsg");
+}
+function boxInput(box){ return box ? box.querySelector("[data-payamt]") : null; }
+function validatePay(box, o){
+  var inp = boxInput(box), btn = box ? box.querySelector("[data-paygo]") : null;
+  var msg = boxMsg(box);
+  var rem = Number(o.remainingPi) || 0;
+  var raw = inp ? String(inp.value||"") : "";
+  var v = parseAmt(raw);
+  if(!raw.trim()){ setMsg(msg, ""); if(btn) btn.disabled = false; return { ok:false, quiet:true }; }
+  if(isNaN(v)){ setMsg(msg, t("payErrNum"), "bad"); if(btn) btn.disabled = true; return { ok:false }; }
+  if(!(v > 0)){ setMsg(msg, t("payErrEmpty"), "bad"); if(btn) btn.disabled = true; return { ok:false }; }
+  if(v > rem + 1e-9){ setMsg(msg, t("payErrOver", { n: piAmt(rem) }), "bad"); if(btn) btn.disabled = true; return { ok:false }; }
+  setMsg(msg, "");
+  if(btn) btn.disabled = false;
+  return { ok:true, amount:v };
+}
+function doPay(box){
+  if(!box) return;
+  var btn = box.querySelector("[data-paygo]");
+  var id = btn ? (btn.getAttribute("data-paygo") || "") : "";
+  var o = srvGet(id);
+  if(!o) return;
+  var msg = boxMsg(box);
+  if(!(Number(o.totalPi) > 0)){ setMsg(msg, t("payErrNoPrice"), "bad"); return; }
+  if(!(Number(o.remainingPi) > 0)){ setMsg(msg, t("payErrAlready"), "bad"); return; }
+  var v = validatePay(box, o);
+  if(!v.ok) return;
+  if(btn) btn.disabled = true;
+  setMsg(msg, t("payOpening"), "");
+  payWithPi(v.amount, (window.EGYTECH_PAY && window.EGYTECH_PAY.memo) || "Egytech",
+    { source:"egytech-app", orderId:id, service:o.service || null }, id
+  ).then(function(r){
+    if(r && r.order) srvPut(r.order);
+    return apiOrderGet(id).catch(function(){ return r && r.order ? r.order : null; });
+  }).then(function(order){
+    if(order) srvPut(order);
+    renderStatus(); renderPayBox(); renderOwner();
+    var b2 = document.querySelector('[data-paygo="' + id + '"]');
+    var box2 = b2 && b2.closest ? b2.closest(".paybox") : el("payBox");
+    var now = srvGet(id) || o;
+    setMsg(boxMsg(box2), t("paySaved", { n: piAmt(v.amount), r: piAmt(now.remainingPi) }), "ok");
+  }).catch(function(e){
+    var code = String((e && (e.code || e.message)) || "pay_fail");
+    if(code.indexOf("cancelled") === 0){
+      setMsg(msg, t("payCancel"), "");
+      var b0 = document.querySelector('[data-paygo="' + id + '"]'); if(b0) b0.disabled = false;
+      return;
+    }
+    setMsg(msg, payErrText(code), "bad");
+    var b3 = document.querySelector('[data-paygo="' + id + '"]'); if(b3) b3.disabled = false;
+  });
+}
+
 function renderPayBox(){
   var cfg = window.EGYTECH_PAY || {};
   var box = el("payBox"), btn = el("payBtn"), note = el("payNote");
   if(!box) return;
   box.hidden = false;
-  var amount = Number(cfg.amount || 0);
-  if(cfg.enabled && amount > 0){
-    note.textContent = (cfg.sandbox ? t("paySandbox") : "") + t("payAmount", {n: amount});
-    btn.hidden = false;
-  }else if(cfg.enabled){
-    note.textContent = t("payNoAmount");
-    btn.hidden = true;
-  }else{
-    note.textContent = t("payOff");
-    btn.hidden = true;
+  var bal = el("payBal"), amtRow = el("payAmtRow"), msg = el("payMsg");
+  var rec = S.order || null;
+  var o = (rec && rec.id) ? srvGet(rec.id) : null;
+
+  function hideMoney(){
+    if(bal) bal.hidden = true;
+    if(amtRow) amtRow.hidden = true;
+    if(btn) btn.hidden = true;
+    setMsg(msg, "");
+  }
+
+  if(!cfg.enabled){ note.textContent = t("payOff"); hideMoney(); return; }
+  if(!o){ note.textContent = t("payNoAmount"); hideMoney(); return; }
+
+  var total = Number(o.totalPi) || 0, paid = Number(o.paidPi) || 0, rem = Number(o.remainingPi) || 0;
+  if(bal){
+    bal.hidden = false;
+    if(el("payTotalV")) el("payTotalV").textContent = total > 0 ? piAmt(total) : "—";
+    if(el("payPaidV")) el("payPaidV").textContent = piAmt(paid);
+    if(el("payRemainV")) el("payRemainV").textContent = total > 0 ? piAmt(rem) : "—";
+  }
+  if(!total){ note.textContent = t("payWaitPrice"); if(amtRow) amtRow.hidden = true; if(btn) btn.hidden = true; return; }
+  if(rem <= 0){ note.textContent = t("payComplete"); if(amtRow) amtRow.hidden = true; if(btn) btn.hidden = true; return; }
+  note.textContent = t("payAmount", { n: piAmt(rem) });
+  if(amtRow) amtRow.hidden = false;
+  if(btn){ btn.hidden = false; btn.setAttribute("data-paygo", o.id); }
+  var inp = el("payAmount");
+  if(inp){
+    inp.setAttribute("data-payamt", o.id);
+    if(String(inp.value||"").trim() === "") inp.placeholder = t("payAmtPh");
+    validatePay(box, o);
   }
 }
-function payWithPi(amountPi, memo, metadata){
+function payWithPi(amountPi, memo, metadata, orderId){
   var cfg = window.EGYTECH_PAY || {};
-  if(!cfg.enabled) return Promise.reject(new Error("payments_disabled"));
-  if(!window.Pi || typeof window.Pi.createPayment !== "function") return Promise.reject(new Error("pi_sdk_missing"));
+  if(!cfg.enabled) return Promise.reject(Object.assign(new Error("payments_disabled"), { code:"payments_disabled" }));
+  if(!window.Pi || typeof window.Pi.createPayment !== "function") return Promise.reject(Object.assign(new Error("pi_sdk_missing"), { code:"pi_sdk_missing" }));
+  var md = metadata || {};
+  var oid = String(orderId || md.orderId || "");
+  function headers(){
+    var h = { "Content-Type":"application/json" };
+    var tk = apiToken(); if(tk) h.Authorization = "Bearer " + tk;
+    return h;
+  }
+  function post(url, payload){
+    return fetch(url, { method:"POST", headers:headers(), body:JSON.stringify(payload) })
+      .then(function(r){
+        return r.json().catch(function(){ return {}; }).then(function(j){
+          if(!r.ok || (j && j.ok === false)){
+            var err = new Error((j && j.error) || ("http_" + r.status));
+            err.code = (j && j.error) || ("http_" + r.status);
+            err.status = r.status;
+            throw err;
+          }
+          return j || {};
+        });
+      });
+  }
   return new Promise(function(resolve, reject){
-    Pi.createPayment({amount:Number(amountPi), memo:String(memo||"Egytech"), metadata:metadata||{}}, {
+    var done = false;
+    function fail(code, detail){
+      if(done) return;
+      done = true;
+      var e = new Error(code);
+      e.code = code;
+      if(detail) e.detail = detail;
+      reject(e);
+    }
+    Pi.createPayment({amount:Number(amountPi), memo:String(memo||"Egytech"), metadata:md}, {
       onReadyForServerApproval: function(paymentId){
-        fetch(cfg.approve,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({paymentId:paymentId})})
-          .then(function(r){ if(!r.ok) throw new Error("approve_failed"); }).catch(reject);
+        post(cfg.approve, { paymentId:paymentId, orderId:oid })
+          .catch(function(e){ fail(e.code || "approve_failed"); });
       },
       onReadyForServerCompletion: function(paymentId, txid){
-        fetch(cfg.complete,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({paymentId:paymentId, txid:txid})})
-          .then(function(r){ if(!r.ok) throw new Error("complete_failed"); return r.json().catch(function(){return {};}); })
-          .then(function(){ resolve({paymentId:paymentId, txid:txid}); }).catch(reject);
+        if(done) return;
+        post(cfg.complete, { paymentId:paymentId, txid:txid, orderId:oid })
+          .then(function(j){ if(done) return; done = true; resolve({paymentId:paymentId, txid:txid, order:(j && j.order) || null}); })
+          .catch(function(e){ fail(e.code || "complete_failed"); });
       },
-      onCancel: function(paymentId){ reject(new Error("cancelled:"+paymentId)); },
-      onError: function(err){ reject(err || new Error("payment_error")); }
+      onCancel: function(paymentId){ fail("cancelled:" + paymentId); },
+      onError: function(err){ fail("payment_error", err); }
     });
   });
 }
@@ -3150,16 +3698,38 @@ function submitOrder(){
   var delivery = textOf("segDelivery");
   var addr = el("orderAddress").value.trim();
   var who = (el("userName")||{}).textContent || "";
-  var id = "EG-" + String(Math.floor(1000 + Math.random()*9000));
+  var draft = {
+    name:name, phone:phone,
+    device:(type + " " + devName).trim(),
+    service:service,
+    fault:(fault || "") + (extra ? " - " + extra : ""),
+    delivery:delivery, address:addr, lang:S.lang
+  };
+  var btn = el("orderSubmit");
+  if(btn) btn.disabled = true;
+  note.textContent = t("orderSaving");
+  apiOrderCreate(draft).then(function(o){
+    if(btn) btn.disabled = false;
+    if(o) srvPut(o);
+    finishOrder((o && o.id) ? o.id : "", draft, isSell, ask, who, note);
+  }).catch(function(){
+    if(btn) btn.disabled = false;
+    finishOrder("", draft, isSell, ask, who, note);
+  });
+}
+/* الطلب بيتحفظ على السيرفر الأول لو ينفع، وبعدها رسالة تيليجرام زي الأول.
+   لو السيرفر مش متاح، الطلب بيفضل على الجهاز والرسالة بتقول كده صريح. */
+function finishOrder(srvId, draft, isSell, ask, who, note){
+  var id = srvId || ("EG-" + String(Math.floor(1000 + Math.random()*9000)));
   var lines = [
     "طلب صيانة جديد | Egytech",
     "رقم الطلب: " + id,
-    "الخدمة: " + service,
-    "الجهاز: " + (type + " " + devName).trim(),
-    t(isSell ? "fSellDevice" : "fFault") + ": " + (fault || "—") + (extra ? " - " + extra : ""),
-    "التسليم: " + delivery + (addr ? " - " + addr : ""),
-    "الاسم: " + name,
-    "الموبايل: " + phone
+    "الخدمة: " + draft.service,
+    "الجهاز: " + (draft.device || "—"),
+    t(isSell ? "fSellDevice" : "fFault") + ": " + (draft.fault || "—"),
+    "التسليم: " + draft.delivery + (draft.address ? " - " + draft.address : ""),
+    "الاسم: " + draft.name,
+    "الموبايل: " + draft.phone
   ];
   if(ask) lines.push(t("fSellPrice") + ": " + ask + " " + t("egp"));
   if(who && who!=="…") lines.push("حساب Pi: " + who);
@@ -3169,13 +3739,13 @@ function submitOrder(){
   if(user){ appUrl = "tg://resolve?domain="+user+"&text="+text; webUrl = "https://t.me/"+user+"?text="+text; }
   else if(ph){ var digits = ph.replace(/^\+/,""); appUrl = "tg://resolve?phone="+digits+"&text="+text; webUrl = "https://t.me/+"+digits+"?text="+text; }
   else { note.textContent = t("tgNotSet"); note.style.color="var(--warn)"; return; }
-  var rec = {id:id, device:(type+" "+devName).trim(), fault:fault+(extra?" - "+extra:""), ask:ask, stage:0,
-    eta:el("sumEta").textContent, at:Date.now()};
+  var rec = {id:id, device:draft.device, fault:draft.fault, ask:ask, stage:0,
+    eta:el("sumEta").textContent, at:Date.now(), srv:!!srvId};
   S.order = rec;
   S.orders = [rec].concat((S.orders||[]).filter(function(o){ return o && o.id!==id; }));
-  saveState(); renderStatus();
+  saveState(); renderStatus(); renderPayBox();
   appTry(tgCfg(user, ph, text));
-  note.textContent = t("orderSaved") + " " + t("tgFallback");
+  note.textContent = (srvId ? "" : (t("orderOffline") + " ")) + t("orderSaved") + " " + t("tgFallback");
   var a = document.createElement("a");
   a.href = webUrl; a.target="_blank"; a.rel="noopener"; a.textContent = t("tgHere");
   a.style.color = "var(--gold)"; a.style.textDecoration = "underline";
@@ -3183,7 +3753,7 @@ function submitOrder(){
   note.appendChild(document.createTextNode(t("tgDot")));
 }
 function renderAll(){
-  renderStatus(); renderHomeJobs(); renderServices(); renderCompare(); renderPayBox();
+  renderStatus(); renderHomeJobs(); renderServices(); renderCompare(); renderPayBox(); renderOwner();
   el("orderStepLabel").textContent = ORDER.step===1 ? t("step1") : t("step2");
   updateSummary();
 }
@@ -3415,28 +3985,38 @@ function bindAll(){
   });
   el("backStep1").addEventListener("click", function(){ setStep(1); });
   el("orderSubmit").addEventListener("click", submitOrder);
-  el("payBtn").addEventListener("click", function(){
-    var cfg = window.EGYTECH_PAY || {};
-    var amount = Number(cfg.amount || 0);
-    var btn = el("payBtn"), note = el("payNote");
-    if(!cfg.enabled || !(amount > 0)) return;
-    btn.disabled = true;
-    note.textContent = t("payOpening");
-    payWithPi(amount, cfg.memo || "Egytech", {
-      source: "egytech-app",
-      service: textOf("pick-service") || null
-    }).then(function(r){
-      btn.disabled = false;
-      note.textContent = t("payDone", {id: r.txid});
-    }).catch(function(e){
-      btn.disabled = false;
-      var m = String((e && e.message) || e || "");
-      if(m.indexOf("cancelled") === 0) note.textContent = t("payCancel");
-      else if(m === "payments_disabled") note.textContent = t("payOffCfg");
-      else if(m === "pi_sdk_missing") note.textContent = t("payNeedPi");
-      else note.textContent = t("payFail");
-      if(window.console) console.warn("[Egytech] payment:", m);
-    });
+  /* الدفع: خانة المبلغ والزرار، في شاشة الطلب وفي كل طلب في «طلباتك» */
+  document.addEventListener("input", function(e){
+    var t0 = e.target;
+    if(!t0 || !t0.getAttribute) return;
+    var id = t0.getAttribute("data-payamt");
+    if(!id) return;
+    var clean = String(t0.value||"").replace(/[^0-9.]/g, "");
+    var dot = clean.indexOf(".");
+    if(dot >= 0) clean = clean.slice(0, dot + 1) + clean.slice(dot + 1).replace(/\./g, "");
+    if(dot >= 0) clean = clean.slice(0, dot + 3);
+    if(clean !== t0.value) t0.value = clean;
+    var o = srvGet(id);
+    var box = t0.closest ? t0.closest(".paybox") : null;
+    if(o && box) validatePay(box, o);
+  });
+  document.addEventListener("click", function(e){
+    if(!e.target.closest) return;
+    var b = e.target.closest("[data-paygo]");
+    if(b){ e.preventDefault(); doPay(b.closest(".paybox")); return; }
+    var sv = e.target.closest("[data-ownsave]");
+    if(sv){ e.preventDefault(); saveOwnerPrice(sv.closest(".own-card"), sv.getAttribute("data-ownsave")); return; }
+    var rv = e.target.closest("[data-ownreview]");
+    if(rv){ e.preventDefault(); saveOwnerReview(rv.getAttribute("data-ownid"), rv.getAttribute("data-ownreview")); return; }
+  });
+  if(el("acctOwn")) el("acctOwn").addEventListener("click", function(){
+    el("acctSheet").hidden = true;
+    go("owner");
+  });
+  if(el("ownRefresh")) el("ownRefresh").addEventListener("click", function(){
+    if(!SRV.owner) return;
+    el("ownerList").innerHTML = '<div class="ord-empty"><b>' + esc(t("ownLoading")) + '</b></div>';
+    apiOwnerAll().then(function(){ renderOwner(); });
   });
 
   /* help */
@@ -3645,6 +4225,7 @@ function bindAll(){
       var name = String(user.username || "").trim();
       if(!name) throw new Error("Pi returned no username");
       accessToken = (res && res.accessToken) || null;
+      try { window.EGYTECH_TOKEN = accessToken || ""; } catch(e) {}
       busy = false;
       try { localStorage.setItem(SEEN,"1"); }catch(e){}
       el("userName").textContent = name;
@@ -3653,6 +4234,7 @@ function bindAll(){
       el("userPill").title = (S.lang==="ar"?"مسجّل الدخول بحساب Pi: ":"Signed in with Pi: ") + name;
       el("gate").hidden = true;
       document.body.classList.remove("gate-open");
+      apiBoot();
     }).catch(function(err){
       settled = true; clearTimeout(slow);
       fail(err);
