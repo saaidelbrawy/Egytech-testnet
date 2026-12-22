@@ -4112,7 +4112,7 @@ function sendPayout(){
     if(btn) btn.disabled = false;
     msg.className = "paymsg bad";
     var code = (e && (e.message || e.error)) || "fail";
-    msg.textContent = t("payTestFail", { m: String(code).slice(0, 80) });
+    msg.textContent = t("payTestFail", { m: String(code).slice(0, 400) });
     loadPayouts();
   });
 }
