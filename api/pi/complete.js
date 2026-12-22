@@ -1,129 +1,102 @@
-// Vercel Serverless Function — Testnet only
-// Migrated from netlify/functions/complete.js, plus server-side Supabase recording.
-// Route: POST /api/pi/complete
-// Env:
-//   PI_SECRET_KEY (Testnet Pi app secret — NOT the Mainnet value)
-//   SUPABASE_URL (e.g. https://valmvuperfpsftqoptbp.supabase.co)
-//   SUPABASE_SERVICE_ROLE_KEY (preferred, server-only — never put in frontend code)
-//     — if it is not set, SUPABASE_ANON_KEY is used as a fallback, but only if the
-//       payments / user_profiles RLS policies allow anon INSERT.
-// Recording a payment must never fail the payment itself: if Supabase is
-// unreachable or misconfigured, the Pi completion is still returned as done
-// and the recording error is only logged / returned in `recording`.
+/* Egytech — إتمام دفعة Pi (Vercel Serverless Function)
+   POST /api/pi/complete   { paymentId, txid }   + Authorization: Bearer <توكن المستخدم>
 
-const PI_API_BASE = 'https://api.minepi.com/v2';
+   الترتيب مقصود: بنكمّل الدفعة عند Pi الأول، وبعد ما Pi يقبل، بس، بنسجلها على الطلب.
+   لو Pi رفض، الطلب ما بيتغيرش خالص — يعني مفيش دفعة وهمية بتتسجل.
 
-async function recordInSupabase({ username, amount, plan, paymentId, txid, status }) {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
-  if (!url || !key) return { skipped: true, reason: 'Supabase env vars not configured' };
+   التسجيل مرة واحدة بس: مفتاح egytech:pay:<paymentId> بيتقفل بـ NX،
+   فلو نفس الدفعة وصلت مرتين (إعادة إرسال أو onIncompletePaymentFound) ما بتتحسبش مرتين. */
 
-  const headers = {
-    apikey: key,
-    Authorization: `Bearer ${key}`,
-    'Content-Type': 'application/json',
-    Prefer: 'return=minimal',
-  };
+const auth = require("../_auth");
+const store = require("../_store");
+const U = require("../_util");
 
-  // 1) payments table — columns verified to exist: username, amount, payment_id, status.
-  // txid is tried first; if the table has no txid column Supabase rejects it
-  // (PGRST204) and we retry without txid instead of losing the whole record.
-  const paymentRow = { username, amount, payment_id: paymentId, status, txid };
-  let r = await fetch(`${url}/rest/v1/payments`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(paymentRow),
-  });
-  if (!r.ok) {
-    const errText = await r.text().catch(() => '');
-    if (errText.includes('txid')) {
-      delete paymentRow.txid;
-      r = await fetch(`${url}/rest/v1/payments`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(paymentRow),
-      });
-    }
-    if (!r.ok) {
-      return { skipped: false, ok: false, table: 'payments', status: r.status, detail: errText.slice(0, 300) };
-    }
+module.exports = async function handler(req, res) {
+  if (req.method !== "POST") return U.send(res, 405, { ok: false, error: "method_not_allowed" });
+
+  const body = U.readBody(req);
+  const paymentId = U.str(body.paymentId, 200);
+  const txid = U.str(body.txid, 200);
+  if (!paymentId || !txid) return U.send(res, 400, { ok: false, error: "missing_paymentId_or_txid" });
+
+  const key = process.env.PI_API_KEY || "";
+  if (!key) return U.send(res, 500, { ok: false, error: "pi_key_missing" });
+
+  const user = await auth.whoami(req);
+  if (!user) return U.send(res, 401, { ok: false, error: "not_signed_in" });
+
+  if (!store.configured()) return U.send(res, 503, { ok: false, error: "storage_not_configured" });
+
+  let pay = null;
+  try { pay = await piGet(key, paymentId); } catch (e) {
+    return U.send(res, 502, { ok: false, error: "pi_unreachable", message: String((e && e.message) || e).slice(0, 160) });
+  }
+  if (!pay) return U.send(res, 404, { ok: false, error: "payment_not_found" });
+  if (pay.user_uid && String(pay.user_uid) !== user.uid) {
+    return U.send(res, 403, { ok: false, error: "wrong_user" });
   }
 
-  // 2) user_profiles — subscription for 30 days, same as the old frontend upsert.
-  const expiry = new Date();
-  expiry.setDate(expiry.getDate() + 30);
-  const profileRow = {
-    username,
-    plan_type: plan || 'standard',
-    subscription_expiry: expiry.toISOString(),
-  };
-  const p = await fetch(`${url}/rest/v1/user_profiles?on_conflict=username`, {
-    method: 'POST',
-    headers: { ...headers, Prefer: 'resolution=merge-duplicates,return=minimal' },
-    body: JSON.stringify(profileRow),
-  });
-  if (!p.ok) {
-    return { skipped: false, ok: false, table: 'user_profiles', status: p.status, detail: (await p.text().catch(() => '')).slice(0, 300) };
+  /* الإتمام عند Pi */
+  try {
+    await piPost(key, "/payments/" + encodeURIComponent(paymentId) + "/complete", { txid: txid });
+  } catch (e) {
+    return U.send(res, 502, {
+      ok: false,
+      error: "complete_failed",
+      message: String((e && e.message) || e).slice(0, 160)
+    });
   }
 
-  return { skipped: false, ok: true };
+  const meta = (pay.metadata && typeof pay.metadata === "object") ? pay.metadata : {};
+  const orderId = U.str(body.orderId, 40) || U.str(meta.orderId, 40);
+  if (!orderId) return U.send(res, 200, { ok: true, order: null, note: "no_order_linked" });
+
+  const order = await store.getOrder(orderId);
+  if (!order) return U.send(res, 200, { ok: true, order: null, note: "order_not_found" });
+  if (order.uid !== user.uid) return U.send(res, 200, { ok: true, order: null, note: "not_your_order" });
+
+  /* لو الدفعة اتسجلت قبل كده، بنرجّع الطلب زي ما هو */
+  const first = await store.claimPayment(paymentId);
+  if (!first) return U.send(res, 200, { ok: true, order: U.decorate(order), note: "already_recorded" });
+
+  const amount = U.round2(pay.amount);
+  if (!(amount > 0)) {
+    await store.releasePayment(paymentId);
+    return U.send(res, 400, { ok: false, error: "bad_amount" });
+  }
+
+  order.payments = Array.isArray(order.payments) ? order.payments : [];
+  order.payments.push({
+    paymentId: paymentId,
+    txid: txid,
+    amount: amount,
+    at: new Date().toISOString()
+  });
+  order.paidPi = U.round2((Number(order.paidPi) || 0) + amount);
+
+  const saved = await store.saveOrder(order);
+  return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+};
+
+async function piGet(key, paymentId) {
+  const r = await fetch(auth.PI_BASE + "/payments/" + encodeURIComponent(paymentId), {
+    headers: { Authorization: "Key " + key }
+  });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error("pi_" + r.status);
+  return await r.json();
 }
 
-export default async function handler(req, res) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method Not Allowed' });
+async function piPost(key, path, payload) {
+  const r = await fetch(auth.PI_BASE + path, {
+    method: "POST",
+    headers: { Authorization: "Key " + key, "Content-Type": "application/json" },
+    body: JSON.stringify(payload || {})
+  });
+  if (!r.ok) {
+    let msg = "pi_" + r.status;
+    try { const j = await r.json(); if (j && (j.message || j.error)) msg = String(j.message || j.error); } catch (e) {}
+    throw new Error(msg);
   }
-
-  const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
-  const { paymentId, txid } = body;
-
-  if (!paymentId || !txid) {
-    return res.status(400).json({ error: 'Missing paymentId or txid' });
-  }
-
-  // See approve.js: strip invisible/non-ASCII characters from the secret
-  // (a U+200F RTL mark once broke the Authorization header here too).
-  const PI_SECRET_KEY = (process.env.PI_SECRET_KEY || '').replace(/[^\x20-\x7E]/g, '').trim();
-  if (!PI_SECRET_KEY) {
-    return res.status(500).json({ error: 'PI_SECRET_KEY is not configured' });
-  }
-
-  try {
-    const response = await fetch(`${PI_API_BASE}/payments/${paymentId}/complete`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Key ${PI_SECRET_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ txid }),
-    });
-
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({ message: 'Pi API error' }));
-      return res.status(response.status).json({ error });
-    }
-
-    const data = await response.json().catch(() => ({}));
-    // Trust Pi's response for amount/plan, not the browser's copy.
-    const payment = data && data.amount !== undefined ? data : data.payment || data;
-    const amount = payment.amount ?? body.amount ?? null;
-    const plan = (payment.metadata && payment.metadata.plan) || body.plan || body.plan_type || 'standard';
-    const username = body.username || (payment.metadata && payment.metadata.username) || null;
-
-    let recording = { skipped: true, reason: 'no username supplied by frontend' };
-    if (username && amount !== null) {
-      recording = await recordInSupabase({
-        username,
-        amount,
-        plan,
-        paymentId,
-        txid,
-        status: 'Success',
-      }).catch((e) => ({ skipped: false, ok: false, detail: e.message }));
-    }
-
-    return res.status(200).json({ completed: true, data, recording });
-  } catch (err) {
-    return res.status(500).json({ error: err.message });
-  }
+  return await r.json().catch(function () { return {}; });
 }
