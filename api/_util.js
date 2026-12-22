@@ -37,6 +37,7 @@ function statusOf(o) {
   var total = Number(o && o.totalPi) || 0;
   var paid = round2((o && o.paidPi) || 0);
   var review = (o && o.review) || "new";
+  if (o && o.cancelled) return "cancelled";
   if (review === "rejected") return "rejected";
   if (review !== "accepted") return "new";
   if (!(total > 0)) return "accepted";
@@ -58,8 +59,12 @@ function decorate(o) {
   out.status = statusOf(o);
   out.stage = Math.max(0, Math.min(3, Number(o && o.stage) || 0));
   out.review = (o && o.review) || "new";
+  /* الطلب بيقفل لما المالك يقفله، أو لما يوصل تسليم وفلوسه خلصت */
+  out.closed = !!(o && o.closed) || (out.stage === 3 && total > 0 && paid + 1e-9 >= total);
+  out.cancelled = !!(o && o.cancelled);
   out.canPrice = out.review === "accepted" && paid <= total;
-  out.canPay = out.review === "accepted" && total > 0 && paid + 1e-9 < total;
+  out.canPay = !out.closed && !out.cancelled && out.review === "accepted" && total > 0 && paid + 1e-9 < total;
+  out.canCancel = !out.cancelled && !out.closed && out.stage < 3 && paid <= 0;
   out.overpaid = total > 0 && paid > total + 1e-9;
   return out;
 }

@@ -60,7 +60,8 @@ async function onGet(req, res, user) {
 
   if (q.scope === "mine") {
     const orders = await store.listOrders(200);
-    const mine = orders.filter(function (o) { return o && o.uid === user.uid; });
+    /* الطلب الملغي بيختفي من قايمة العميل */
+    const mine = orders.filter(function (o) { return o && o.uid === user.uid && !o.cancelled; });
     return U.send(res, 200, { ok: true, orders: mine.map(U.decorate) });
   }
 
@@ -103,6 +104,10 @@ async function onPost(req, res, user) {
       reviewedBy: null,
       totalPi: null,
       paidPi: 0,
+      closed: false,
+      closedAt: null,
+      cancelled: false,
+      cancelledAt: null,
       payments: []
     };
     if (!order.name || !order.phone) return U.send(res, 400, { ok: false, error: "missing_contact" });
@@ -131,6 +136,84 @@ async function onPost(req, res, user) {
     if (!(Number(order.stage) > 0)) order.stage = 1;
     order.pricedAt = new Date().toISOString();
     order.pricedBy = user.username || "owner";
+    const saved = await store.saveOrder(order);
+    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+  }
+
+  /* إلغاء الطلب — العميل لطلبه، وبس وهو لسه في إيده */
+  if (action === "cancel") {
+    const id = U.str(body.id, 40);
+    if (!id) return U.send(res, 400, { ok: false, error: "missing_id" });
+    const order = await store.getOrder(id);
+    if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
+    if (order.uid !== user.uid) return U.send(res, 403, { ok: false, error: "not_your_order" });
+    if (order.cancelled) return U.send(res, 200, { ok: true, order: U.decorate(order) });
+    if (Number(order.stage) >= 3) return U.send(res, 409, { ok: false, error: "delivered" });
+    if (order.closed) return U.send(res, 409, { ok: false, error: "order_closed" });
+    if (U.round2(order.paidPi || 0) > 0) return U.send(res, 409, { ok: false, error: "has_payments" });
+    order.cancelled = true;
+    order.cancelledAt = new Date().toISOString();
+    order.cancelledBy = "customer";
+    const saved = await store.saveOrder(order);
+    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+  }
+
+  /* حذف الطلب نهائيًا — المالك بس */
+  if (action === "delete") {
+    if (!owner) return U.send(res, 403, { ok: false, error: "not_owner" });
+    const id = U.str(body.id, 40);
+    if (!id) return U.send(res, 400, { ok: false, error: "missing_id" });
+    const order = await store.getOrder(id);
+    if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
+    await store.deleteOrder(id);
+    return U.send(res, 200, { ok: true, deleted: id });
+  }
+
+  /* تسجيل دفعة (بيتسجل على الطلب كدفعة Pi) — المالك بس */
+  if (action === "payment") {
+    if (!owner) return U.send(res, 403, { ok: false, error: "not_owner" });
+    const id = U.str(body.id, 40);
+    const amount = U.round2(body.amount);
+    if (!id) return U.send(res, 400, { ok: false, error: "missing_id" });
+    if (!(amount > 0) || amount > MAX_TOTAL) return U.send(res, 400, { ok: false, error: "bad_amount" });
+
+    const order = await store.getOrder(id);
+    if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
+    if (order.review === "rejected") return U.send(res, 409, { ok: false, error: "order_rejected" });
+    if (order.review !== "accepted") return U.send(res, 409, { ok: false, error: "not_accepted" });
+
+    const total = U.round2(order.totalPi);
+    if (!(total > 0)) return U.send(res, 409, { ok: false, error: "no_price" });
+    const paid = U.round2(order.paidPi || 0);
+    const remaining = U.round2(total - paid);
+    if (!(remaining > 0)) return U.send(res, 409, { ok: false, error: "already_paid", remainingPi: 0 });
+    if (amount > remaining + 1e-9) {
+      return U.send(res, 409, { ok: false, error: "over_balance", remainingPi: remaining });
+    }
+
+    order.payments = Array.isArray(order.payments) ? order.payments : [];
+    order.payments.push({
+      kind: "pi",
+      amount: amount,
+      at: new Date().toISOString(),
+      by: user.username || "owner",
+      recordedByOwner: true
+    });
+    order.paidPi = U.round2(paid + amount);
+    const saved = await store.saveOrder(order);
+    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+  }
+
+  /* إغلاق الطلب — المالك بس */
+  if (action === "close") {
+    if (!owner) return U.send(res, 403, { ok: false, error: "not_owner" });
+    const id = U.str(body.id, 40);
+    if (!id) return U.send(res, 400, { ok: false, error: "missing_id" });
+    const order = await store.getOrder(id);
+    if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
+    order.closed = body.open === true ? false : true;
+    order.closedAt = order.closed ? new Date().toISOString() : null;
+    order.closedBy = order.closed ? (user.username || "owner") : null;
     const saved = await store.saveOrder(order);
     return U.send(res, 200, { ok: true, order: U.decorate(saved) });
   }

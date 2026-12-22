@@ -98,6 +98,13 @@ async function listOrders(limit) {
   return out;
 }
 
+async function deleteOrder(id) {
+  if (!id) return false;
+  await cmd(["DEL", OP + id]);
+  await cmd(["ZREM", INDEX, id]);
+  return true;
+}
+
 /* true = أول مرة نشوف الدفعة دي، false = اتسجلت قبل كده */
 async function claimPayment(paymentId) {
   if (!paymentId) return false;
@@ -117,5 +124,6 @@ module.exports = {
   saveOrder: saveOrder,
   listOrders: listOrders,
   claimPayment: claimPayment,
-  releasePayment: releasePayment
+  releasePayment: releasePayment,
+  deleteOrder: deleteOrder
 };
