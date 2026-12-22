@@ -537,6 +537,11 @@ a{color:inherit;text-decoration:none}
 .state.new{background:var(--gold-soft);color:var(--gold2);border-color:var(--gold-line)}
 .state.wait{background:var(--violet-soft);color:var(--violet2);border-color:var(--violet-line)}
 .state.bad{background:var(--rose-soft);color:#FFB3C7;border-color:var(--rose-line)}
+.own-stage{margin-top:12px}
+.own-stage-h{font-size:11px;color:var(--muted);margin-bottom:6px}
+.own-stage-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.stage-chip{padding:9px 4px;border-radius:var(--r-md);border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--muted);font-size:11.5px;font-weight:700}
+.stage-chip.on{background:var(--violet-soft);border-color:var(--violet-line);color:var(--violet2)}
 .own-actions{display:flex;gap:8px;margin-top:12px}
 .own-actions .btn-primary,.own-actions .btn-ghost{flex:1 1 0;padding:11px 12px;font-size:12.5px}
 
@@ -1113,10 +1118,10 @@ html[lang="ar"] .legal[data-lang="en"], html[lang="en"] .legal[data-lang="ar"]{d
       </div>
 
       <div class="form-actions">
-        <button class="btn-primary wide" type="button" id="orderSubmit"><svg class="ic"><use href="#i-wa"/></svg><span data-i18n="submitOrder">أرسل الطلب على تيليجرام</span></button>
+        <button class="btn-primary wide" type="button" id="orderSubmit"><svg class="ic"><use href="#i-wa"/></svg><span data-i18n="submitOrder">أرسل الطلب</span></button>
         <button class="btn-ghost wide" type="button" id="backStep1"><span data-i18n="back">رجوع</span></button>
       </div>
-      <p class="note-line"><svg class="ic"><use href="#i-info"/></svg><span id="orderNote" data-i18n="orderNote">سيفتح تيليجرام برسالة جاهزة فيها تفاصيل الطلب — ابعت الرسالة وهنراجعها ونرد عليك بالسعر.</span></p>
+      <p class="note-line"><svg class="ic"><use href="#i-info"/></svg><span id="orderNote" data-i18n="orderNote">الطلب بيتسجل في «طلباتك» على طول، وبيتفتح تيليجرام برسالة جاهزة لو حبيت تبعتها كمان. بنراجعه وبنحدد السعر بعد الفحص، والسعر بيظهرلك في «طلباتك».</span></p>
     </div>
   </main>
 
@@ -1149,7 +1154,7 @@ html[lang="ar"] .legal[data-lang="en"], html[lang="en"] .legal[data-lang="ar"]{d
       </details>
       <details>
         <summary><span class="qi tint-violet"><svg class="ic"><use href="#i-wallet"/></svg></span><span class="qt" data-i18n="faq4q">هل الدفع بالـ Pi شغال؟</span><svg class="ic arrow"><use href="#i-chev"/></svg></summary>
-        <div class="body" data-i18n="faq4a">مش مفعّل لحد ما محفظة التطبيق تشتغل. الطلبات الحالية بتتسجل على تيليجرام والسعر بيتحدد بعد الفحص.</div>
+        <div class="body" data-i18n="faq4a">لسه لأ، لحد ما محفظة التطبيق تشتغل. الطلبات بتتسجل في التطبيق، وبنحدد السعر بعد الفحص، وأول ما الدفع يفتح تقدر تدفع من نفس الطلب — كله أو جزء، والباقي بعدين.</div>
       </details>
     </div>
 
@@ -1592,7 +1597,7 @@ ar:{
   sumService:"الخدمة", sumDevice:"الجهاز", sumFault:"العطل", sumSell:"نوع الجهاز وحالته", sumEta:"مدة التنفيذ", sumPrice:"السعر",
   afterCheck:"بعد الفحص",
   payTitle:"الدفع بالـ Pi", payBtn:"ادفع بالـ Pi",
-  payOff:"الدفع بالـ Pi لسه مش مفعّل. الطلب بيتبعت على تيليجرام والسعر بيتحدد بعد الفحص.",
+  payOff:"الدفع بالـ Pi هيتفتح أول ما محفظة التطبيق تشتغل. الطلب بيتسجل في التطبيق، والسعر بيتحدد بعد الفحص.",
   payOn:"السعر النهائي بيتحدد بعد الفحص، والدفع هيتفتح على المبلغ اللي توافق عليه.",
   payNoAmount:"مسار الدفع متوصل وجاهز، بس مفيش مبلغ متحدد لسه. السعر بيتقالك بعد الفحص قبل أي دفع.",
   payAmount:"المبلغ المطلوب: {n}.",
@@ -1602,9 +1607,9 @@ ar:{
   payCancel:"تم إلغاء الدفع.",
   payOffCfg:"الدفع مقفول من إعدادات التطبيق.",
   payNeedPi:"افتح التطبيق من داخل Pi Browser عشان الدفع يشتغل.",
-  payFail:"الدفع ماحصلش. جرّب تاني أو ابعت الطلب على تيليجرام.",
-  submitOrder:"أرسل الطلب على تيليجرام", back:"رجوع",
-  orderNote:"سيفتح تيليجرام برسالة جاهزة فيها تفاصيل الطلب — ابعت الرسالة وهنراجعها ونرد عليك بالسعر.",
+  payFail:"الدفع ماحصلش. جرّب تاني، وطلبك محفوظ في «طلباتك».",
+  submitOrder:"أرسل الطلب", back:"رجوع",
+  orderNote:"الطلب بيتسجل في «طلباتك» على طول، وبيتفتح تيليجرام برسالة جاهزة لو حبيت تبعتها كمان. بنراجعه وبنحدد السعر بعد الفحص، والسعر بيظهرلك في «طلباتك».",
   step1:"الخطوة 1 من 2: الجهاز والعطل", step1Sell:"الخطوة 1 من 2: الجهاز وحالته", step2:"الخطوة 2 من 2: التسليم والتأكيد",
   etaFast:"1-2 ساعة", etaLaptop:"24-48 ساعة", etaCheck:"30 دقيقة", etaTrade:"نفس اليوم",
   needName:"اكتب الاسم ورقم الموبايل عشان نقدر نوصلك.",
@@ -1620,7 +1625,7 @@ ar:{
   faq3q:"مواصفات الأجهزة جاية منين؟",
   faq3a:"من المواصفات المعلنة للشركات المصنعة. لو جهاز مش موجود في القائمة تقدر تضيفه بنفسك وتكتب مواصفاته.",
   faq4q:"هل الدفع بالـ Pi شغال؟",
-  faq4a:"مش مفعّل لحد ما محفظة التطبيق تشتغل. الطلبات الحالية بتتسجل على تيليجرام والسعر بيتحدد بعد الفحص.",
+  faq4a:"لسه لأ، لحد ما محفظة التطبيق تشتغل. الطلبات بتتسجل في التطبيق، وبنحدد السعر بعد الفحص، وأول ما الدفع يفتح تقدر تدفع من نفس الطلب — كله أو جزء، والباقي بعدين.",
   contactTitle:"لم تجد إجابتك؟", contactSub:"الدعم متاح يومياً من 10 ص إلى 10 م", wa:"واتساب", call:"اتصال",
   /* nav */
   navHome:"الرئيسية", navServices:"خدماتنا", navCompare:"مقارنة", navOrder:"اطلب الآن", navHelp:"المساعدة",
@@ -1654,7 +1659,7 @@ ar:{
   /* legal */
   legalPrivacy:"سياسة الخصوصية", legalTerms:"الشروط والأحكام", legalBack:"رجوع",
   privacyTitle:"سياسة الخصوصية", termsTitle:"الشروط والأحكام",
-  orderSaved:"الطلب متسجل في «طلباتك». ابعت الرسالة على تيليجرام وهنراجعه ونرد عليك بالسعر.",
+  orderSaved:"الطلب اتسجل في «طلباتك». بنراجعه وبنحدد السعر بعد الفحص، والسعر هيظهرلك هناك.",
   /* طلبات السيرفر والمالك */
   payTotal:"إجمالي الطلب", payPaid:"اتدفع", payRemain:"الباقي",
   payAmtPh:"المبلغ اللي هتدفعه",
@@ -1692,6 +1697,7 @@ ar:{
   ownErrAuth:"الجلسة انتهت. اقفل التطبيق وافتحه تاني.",
   ownErr:"ماحصلش حفظ. جرّب تاني.",
   ownCustomer:"العميل", ownContact:"التواصل", ownPiUser:"حساب Pi", ownWhen:"وقت الطلب", ownNoPrice:"لسه محددتش سعر",
+  ownStage:"مرحلة الطلب", ownStageSaved:"المرحلة اتحدثت.",
 },
 en:{
   gateCheckingT:"Starting…", gateCheckingS:"Checking the Pi Browser before you enter.",
@@ -1774,7 +1780,7 @@ en:{
   sumService:"Service", sumDevice:"Device", sumFault:"Fault", sumSell:"Device and condition", sumEta:"Turnaround", sumPrice:"Price",
   afterCheck:"After inspection",
   payTitle:"Pay with Pi", payBtn:"Pay with Pi",
-  payOff:"Pi payments aren't live yet. The order goes to Telegram and the price is set after inspection.",
+  payOff:"Pi payments open as soon as the app wallet works. The order is saved in the app, and the price is set after inspection.",
   payOn:"The final price is set after inspection, and payment opens for the amount you approve.",
   payNoAmount:"The payment path is connected, but no amount is set yet. You'll hear the price after inspection, before any payment.",
   payAmount:"Amount due: {n}.",
@@ -1784,9 +1790,9 @@ en:{
   payCancel:"Payment cancelled.",
   payOffCfg:"Payments are switched off in the app settings.",
   payNeedPi:"Open the app inside Pi Browser to pay.",
-  payFail:"The payment didn't go through. Try again or send the order on Telegram.",
-  submitOrder:"Send the order on Telegram", back:"Back",
-  orderNote:"Telegram opens with the order details ready — send it and we'll reply with the price.",
+  payFail:"The payment didn't go through. Try again — your order is saved in Your orders.",
+  submitOrder:"Send the order", back:"Back",
+  orderNote:"The order is saved in Your orders straight away, and Telegram opens with the details ready if you also want to send them. We review it and set the price after inspection, and the price shows up in Your orders.",
   step1:"Step 1 of 2: device and fault", step1Sell:"Step 1 of 2: the device and its condition", step2:"Step 2 of 2: handover and confirm",
   etaFast:"1-2 hours", etaLaptop:"24-48 hours", etaCheck:"30 minutes", etaTrade:"Same day",
   needName:"Add your name and mobile number so we can reach you.",
@@ -1801,7 +1807,7 @@ en:{
   faq3q:"Where do the specs come from?",
   faq3a:"From the manufacturers' published specs. If a device isn't in the catalog you can add it yourself and enter its specs.",
   faq4q:"Can I pay with Pi?",
-  faq4a:"Not yet, until the app wallet is live. Orders go through Telegram and the price is set after inspection.",
+  faq4a:"Not yet, not until the app wallet works. Orders are saved in the app, we set the price after inspection, and as soon as payments open you can pay from the order itself — all of it, or part now and the rest later.",
   contactTitle:"Didn't find your answer?", contactSub:"Support is available daily from 10 AM to 10 PM", wa:"WhatsApp", call:"Call",
   navHome:"Home", navServices:"Services", navCompare:"Compare", navOrder:"Order", navHelp:"Help",
   ticketNo:"Order", stage1:"Pickup", stage2:"Inspection", stage3:"Repair", stage4:"Handover",
@@ -1833,7 +1839,7 @@ en:{
   /* legal */
   legalPrivacy:"Privacy policy", legalTerms:"Terms and conditions", legalBack:"Back",
   privacyTitle:"Privacy policy", termsTitle:"Terms and conditions",
-  orderSaved:"Order saved under Your orders. Send the Telegram message and we will review it and reply with the price.",
+  orderSaved:"Order saved in Your orders. We review it and set the price after inspection, and it shows up there.",
   /* server orders and owner */
   payTotal:"Order total", payPaid:"Paid", payRemain:"Remaining",
   payAmtPh:"Amount you are paying",
@@ -1871,6 +1877,7 @@ en:{
   ownErrAuth:"Your session expired. Close the app and open it again.",
   ownErr:"Not saved. Try again.",
   ownCustomer:"Customer", ownContact:"Contact", ownPiUser:"Pi account", ownWhen:"Ordered", ownNoPrice:"No price set yet",
+  ownStage:"Order stage", ownStageSaved:"Stage updated.",
 }
 };
 
@@ -2614,6 +2621,13 @@ function ownDate(iso){
     return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
   }catch(e){ return ""; }
 }
+function stageChips(o){
+  var idx = Math.max(0, Math.min(3, Number(o.stage) || 0));
+  var names = [t("stage1"), t("stage2"), t("stage3"), t("stage4")];
+  return names.map(function(nm, i){
+    return '<button class="stage-chip' + (i === idx ? " on" : "") + '" type="button" data-ownstage="' + i + '" data-ownid="' + esc(o.id) + '">' + esc(nm) + '</button>';
+  }).join("");
+}
 function ownCardHtml(o){
   var id = esc(o.id);
   var total = Number(o.totalPi) || 0, paid = Number(o.paidPi) || 0;
@@ -2632,6 +2646,11 @@ function ownCardHtml(o){
      + (o.address ? '<div><span>' + esc(t("fAddress")) + ':</span> <b>' + esc(o.address) + '</b></div>' : '')
      + (o.delivery ? '<div><span>' + esc(t("fDelivery")) + ':</span> <b>' + esc(o.delivery) + '</b></div>' : '')
      + '<div><span>' + esc(t("ownWhen")) + ':</span> <b class="latin" dir="ltr">' + esc(ownDate(o.createdAt)) + '</b></div>'
+     + '</div>';
+
+  h += '<div class="own-stage">'
+     + '<div class="own-stage-h">' + esc(t("ownStage")) + '</div>'
+     + '<div class="own-stage-btns">' + stageChips(o) + '</div>'
      + '</div>';
 
   if(review === "accepted"){
@@ -2692,6 +2711,22 @@ function saveOwnerReview(id, decision){
     setMsg(msg, txt, "bad");
   });
 }
+function saveOwnerStage(id, stage){
+  if(!SRV.owner) return;
+  var o = srvGet(id);
+  if(!o) return;
+  var card = document.querySelector('[data-own="' + id + '"]');
+  var msg = card ? card.querySelector("[data-ownmsg]") : null;
+  apiStage(id, stage).then(function(order){
+    if(order) srvPut(order);
+    renderOwner(); renderStatus();
+    var c2 = document.querySelector('[data-own="' + id + '"]');
+    setMsg(c2 ? c2.querySelector("[data-ownmsg]") : null, t("ownStageSaved"), "ok");
+  }).catch(function(e){
+    var code = (e && e.error) || "fail";
+    setMsg(msg, (code === "not_owner" || code === "not_signed_in") ? t("ownErrAuth") : t("ownErr"), "bad");
+  });
+}
 function saveOwnerPrice(card, id){
   if(!SRV.owner || !card) return;
   var o = srvGet(id);
@@ -2719,6 +2754,15 @@ function saveOwnerPrice(card, id){
   });
 }
 
+function stepperHtml(stage){
+  var stages = [t("stage1"), t("stage2"), t("stage3"), t("stage4")];
+  var idx = Math.max(0, Math.min(3, Number(stage) || 0));
+  var steps = stages.map(function(nm, i){
+    var cls = i < idx ? "done" : (i === idx ? "now" : "");
+    return '<div class="st ' + cls + '"><span class="ln"></span><span class="dot">' + (i < idx ? "✓" : (i + 1)) + '</span><span>' + esc(nm) + '</span></div>';
+  }).join("");
+  return '<div class="stepper">' + steps + '</div>';
+}
 function srvTicketHtml(o){
   return '<div class="ticket">'+
       '<div class="ticket-top"><div>'+
@@ -2726,6 +2770,7 @@ function srvTicketHtml(o){
         '<div class="ticket-dev">'+esc(o.device||"—")+'</div>'+
         '<div class="ticket-fault">'+esc(o.service||"")+(o.fault ? " — "+esc(o.fault) : "")+'</div>'+
       '</div>' + stateChip(o) + '</div>'+
+      stepperHtml(o.stage) +
     '</div>';
 }
 function renderStatus(){
@@ -2740,7 +2785,14 @@ function renderStatus(){
     seen[o.id] = 1;
     var mine = null;
     for(var i=0;i<local.length;i++){ if(local[i].id === o.id){ mine = local[i]; break; } }
-    html += '<div class="ord-ticket">' + (mine ? ticketHtml(mine) : srvTicketHtml(o)) + payBlockHtml(o) + '</div>';
+    var view = null;
+    if(mine){
+      view = {};
+      for(var k in mine) view[k] = mine[k];
+      /* المرحلة اللي المالك حددها على السيرفر هي اللي بتظهر، مش نسخة الجهاز */
+      view.stage = (typeof o.stage === "number") ? o.stage : (Number(mine.stage) || 0);
+    }
+    html += '<div class="ord-ticket">' + (view ? ticketHtml(view) : srvTicketHtml(o)) + payBlockHtml(o) + '</div>';
   });
   local.forEach(function(o){
     if(seen[o.id]) return;
@@ -3491,6 +3543,9 @@ function apiOrderGet(id){
 function apiReview(id, decision){
   return apiCall("POST", "", { action:"review", id:id, decision:decision }).then(function(j){ return srvPut(j.order); });
 }
+function apiStage(id, stage){
+  return apiCall("POST", "", { action:"stage", id:id, stage:stage }).then(function(j){ return srvPut(j.order); });
+}
 function apiPrice(id, total){
   return apiCall("POST", "", { action:"price", id:id, totalPi:total }).then(function(j){ return srvPut(j.order); });
 }
@@ -4006,6 +4061,8 @@ function bindAll(){
     if(b){ e.preventDefault(); doPay(b.closest(".paybox")); return; }
     var sv = e.target.closest("[data-ownsave]");
     if(sv){ e.preventDefault(); saveOwnerPrice(sv.closest(".own-card"), sv.getAttribute("data-ownsave")); return; }
+    var sg = e.target.closest("[data-ownstage]");
+    if(sg){ e.preventDefault(); saveOwnerStage(sg.getAttribute("data-ownid"), Number(sg.getAttribute("data-ownstage"))); return; }
     var rv = e.target.closest("[data-ownreview]");
     if(rv){ e.preventDefault(); saveOwnerReview(rv.getAttribute("data-ownid"), rv.getAttribute("data-ownreview")); return; }
   });
