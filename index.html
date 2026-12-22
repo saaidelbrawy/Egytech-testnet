@@ -537,6 +537,16 @@ a{color:inherit;text-decoration:none}
 .state.new{background:var(--gold-soft);color:var(--gold2);border-color:var(--gold-line)}
 .state.wait{background:var(--violet-soft);color:var(--violet2);border-color:var(--violet-line)}
 .state.bad{background:var(--rose-soft);color:#FFB3C7;border-color:var(--rose-line)}
+.ord-actions{display:flex;gap:8px;margin-top:10px}
+.ord-actions .btn-ghost{flex:1 1 0;padding:10px 12px;font-size:12px}
+.btn-ghost.danger{border-color:rgba(248,113,113,.4);color:#FCA5A5}
+.own-section{margin:18px 0 10px;font-size:11.5px;font-weight:800;color:var(--muted)}
+.own-local{opacity:.92}
+.own-pay{margin-top:12px;padding:12px;border-radius:var(--r-md);border:1px dashed var(--line2);background:rgba(255,255,255,.03)}
+.own-pay-h{font-size:11.5px;font-weight:800;color:var(--text)}
+.own-pay-row{display:flex;align-items:center;gap:8px;margin-top:8px}
+.own-pay-row .input{flex:1 1 auto;min-width:0}
+.own-pay .btn-primary{margin-top:10px}
 .own-stage{margin-top:12px}
 .own-stage-h{font-size:11px;color:var(--muted);margin-bottom:6px}
 .own-stage-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
@@ -1698,6 +1708,19 @@ ar:{
   ownErr:"ماحصلش حفظ. جرّب تاني.",
   ownCustomer:"العميل", ownContact:"التواصل", ownPiUser:"حساب Pi", ownWhen:"وقت الطلب", ownNoPrice:"لسه محددتش سعر",
   ownStage:"مرحلة الطلب", ownStageSaved:"المرحلة اتحدثت.",
+  ownPayment:"تسجيل دفعة", ownNewPayment:"دفعة جديدة", ownPayAmtPh:"المبلغ المدفوع",  ownPaySaved:"الدفعة اتسجلت. الباقي {n}.", ownClose:"إغلاق الطلب", ownUnclose:"إعادة فتح الطلب",
+  ownClosedMsg:"الطلب اتقفل.", ownUnclosedMsg:"الطلب اتفتح تاني.",
+  ownRule:"الطلب بيقفل لوحده لما يوصل «تسليم» وفلوسه تخلص، أو تقفله انت من هنا.",
+  ownClosedNote:"الطلب مقفول. مش هيتدفع عليه تاني إلا لو فتحته.",
+  srvClosed:"مقفول", payClosedNote:"الطلب ده مقفول. لو محتاج حاجة كلّمنا على واتساب.",
+  localOnlyTitle:"طلبات على الجهاز ده بس", localOnlyTag:"مش على السيرفر",
+  localOnlyNote:"الطلب ده اتسجل قبل ما الطلبات تتحفظ على السيرفر، فمفيش له بيانات كاملة ومش بيظهر على جهاز تاني.",
+  localOnlyCust:"الطلب ده محفوظ على الجهاز بس، مش على السيرفر.",
+  custCancel:"إلغاء الطلب", custCancelSure:"متأكد؟ اضغط تاني", custCancelled:"الطلب اتلغي.",
+  custRemoveLocal:"حذف من جهازي", localRemoved:"اتحذف من جهازك.",
+  ownDelete:"حذف الطلب", ownDeleteSure:"تأكيد الحذف؟", ownDeleted:"الطلب اتحذف.",
+  srvCancelled:"ملغي", cancelDelivered:"الطلب اتسلّم خلاص، مينفعش يتلغي.",
+  cancelClosed:"الطلب مقفول، مينفعش يتلغي.", cancelPaid:"الطلب فيه دفعات متسجلة، كلّمنا على واتساب."
 },
 en:{
   gateCheckingT:"Starting…", gateCheckingS:"Checking the Pi Browser before you enter.",
@@ -1878,6 +1901,19 @@ en:{
   ownErr:"Not saved. Try again.",
   ownCustomer:"Customer", ownContact:"Contact", ownPiUser:"Pi account", ownWhen:"Ordered", ownNoPrice:"No price set yet",
   ownStage:"Order stage", ownStageSaved:"Stage updated.",
+  ownPayment:"Record a payment", ownNewPayment:"New payment", ownPayAmtPh:"Amount paid",  ownPaySaved:"Payment recorded. {n} left.", ownClose:"Close the order", ownUnclose:"Reopen the order",
+  ownClosedMsg:"Order closed.", ownUnclosedMsg:"Order reopened.",
+  ownRule:"An order closes by itself when it reaches Handover with nothing left to pay, or you can close it here.",
+  ownClosedNote:"This order is closed. No more payments unless you reopen it.",
+  srvClosed:"Closed", payClosedNote:"This order is closed. Message us on WhatsApp if you need anything.",
+  localOnlyTitle:"Orders on this device only", localOnlyTag:"Not on the server",
+  localOnlyNote:"This order was placed before orders were saved on the server, so it has no full details and does not appear on another device.",
+  localOnlyCust:"This order is saved on this device only, not on the server.",
+  custCancel:"Cancel order", custCancelSure:"Sure? Tap again", custCancelled:"Order cancelled.",
+  custRemoveLocal:"Remove from my device", localRemoved:"Removed from your device.",
+  ownDelete:"Delete order", ownDeleteSure:"Confirm delete?", ownDeleted:"Order deleted.",
+  srvCancelled:"Cancelled", cancelDelivered:"This order was already delivered, so it cannot be cancelled.",
+  cancelClosed:"This order is closed, so it cannot be cancelled.", cancelPaid:"This order has payments recorded. Message us on WhatsApp."
 }
 };
 
@@ -2587,6 +2623,9 @@ function payBlockHtml(o){
   if(o.status === "new"){
     return '<div class="paybox"><p class="paymsg">' + esc(t("payWaitReview")) + '</p></div>';
   }
+  if(o.closed){
+    return '<div class="paybox">' + payRowsHtml(o) + '<p class="paymsg ok">' + esc(t("payClosedNote")) + '</p></div>';
+  }
   var h = '<div class="paybox">'
     + '<h4><svg class="ic"><use href="#i-wallet"/></svg><span>' + esc(t("payTitle")) + '</span></h4>'
     + payRowsHtml(o);
@@ -2678,20 +2717,66 @@ function ownCardHtml(o){
        + '<div class="own-actions"><button class="btn-ghost" type="button" data-ownreview="accept" data-ownid="' + id + '">' + esc(t("ownReopen")) + '</button></div>';
   }
 
+  if(review === "accepted" && total > 0 && rem > 0 && !o.closed){
+    h += '<div class="own-pay">'
+       + '<div class="own-pay-h">' + esc(t("ownNewPayment")) + '</div>'
+       + '<div class="own-pay-row">'
+       + '<input class="input latin" type="text" inputmode="decimal" dir="ltr" autocomplete="off" data-ownamt="' + id + '" placeholder="' + esc(t("ownPayAmtPh")) + '">'
+       + '<span class="payunit">Pi</span>'
+       + '</div>'
+       + '<button class="btn-primary wide" type="button" data-ownpay="' + id + '">' + esc(t("ownPayment")) + '</button>'
+       + '</div>';
+  }
+  if(o.closed){
+    h += '<p class="paymsg">' + esc(t("ownClosedNote")) + '</p>';
+  } else {
+    h += '<p class="paymsg">' + esc(t("ownRule")) + '</p>';
+  }
+  h += '<div class="own-actions">'
+     + '<button class="btn-ghost" type="button" data-ownclose="' + id + '" data-open="' + (o.closed ? "1" : "0") + '">' + esc(o.closed ? t("ownUnclose") : t("ownClose")) + '</button>'
+     + '<button class="btn-ghost danger" type="button" data-owndelete="' + id + '">' + esc(t("ownDelete")) + '</button>'
+     + '</div>';
   h += '<p class="paymsg" data-ownmsg="' + id + '" hidden></p>';
   h += '</div>';
   return h;
+}
+/* طلبات اتعملت قبل ما الطلبات تتحفظ على السيرفر: موجودة على الجهاز ده بس */
+function localOnlyOrders(){
+  var out = [], local = (S.orders || []);
+  for(var i = 0; i < local.length; i++){
+    var o = local[i];
+    if(o && o.id && !srvGet(o.id)) out.push(o);
+  }
+  return out;
+}
+function localOnlyCardHtml(o){
+  var when = "";
+  try { when = ownDate(new Date(Number(o.at) || Date.now()).toISOString()); } catch(e) {}
+  return '<div class="own-card own-local">'
+    + '<div class="own-top"><div>'
+    + '<div class="ticket-id"><svg class="ic"><use href="#i-tag"/></svg><span class="latin">#' + esc(o.id) + '</span></div>'
+    + '<div class="ticket-dev">' + esc(o.device || "—") + '</div>'
+    + '<div class="ticket-fault">' + esc(o.fault || "") + '</div>'
+    + '</div><span class="state new"><span class="dot"></span>' + esc(t("localOnlyTag")) + '</span></div>'
+    + '<p class="paymsg">' + esc(t("localOnlyNote")) + '</p>'
+    + '<div class="own-meta"><div><span>' + esc(t("ownWhen")) + ':</span> <b class="latin" dir="ltr">' + esc(when) + '</b></div></div>'
+    + '</div>';
 }
 function renderOwner(){
   var box = el("ownerList");
   if(!box) return;
   if(!SRV.owner){ box.innerHTML = ""; return; }
   var list = srvList();
-  if(!list.length){
+  var localOnly = localOnlyOrders();
+  if(!list.length && !localOnly.length){
     box.innerHTML = '<div class="ord-empty"><svg class="ic"><use href="#i-shield"/></svg><b>' + esc(t("ownEmptyT")) + '</b><span>' + esc(t("ownEmptyS")) + '</span></div>';
     return;
   }
-  box.innerHTML = list.map(ownCardHtml).join("");
+  var html = list.map(ownCardHtml).join("");
+  if(localOnly.length){
+    html += '<div class="own-section">' + esc(t("localOnlyTitle")) + '</div>' + localOnly.map(localOnlyCardHtml).join("");
+  }
+  box.innerHTML = html;
 }
 function saveOwnerReview(id, decision){
   if(!SRV.owner) return;
@@ -2709,6 +2794,102 @@ function saveOwnerReview(id, decision){
     var txt = (code === "not_owner" || code === "not_signed_in") ? t("ownErrAuth")
             : (code === "has_payments" ? t("errReviewPaid") : t("ownErr"));
     setMsg(msg, txt, "bad");
+  });
+}
+function cancelCustomerOrder(id, btn){
+  var o = srvGet(id);
+  if(!o) return;
+  if(btn && btn.getAttribute("data-armed") !== "1"){
+    btn.setAttribute("data-armed", "1");
+    btn.textContent = t("custCancelSure");
+    return;
+  }
+  if(btn) btn.disabled = true;
+  apiCancelOrder(id).then(function(){
+    if(S.srv) delete S.srv[id];
+    S.orders = (S.orders || []).filter(function(x){ return !x || x.id !== id; });
+    saveState();
+    renderStatus(); renderPayBox(); renderOwner();
+  }).catch(function(e){
+    if(btn){ btn.disabled = false; btn.setAttribute("data-armed", ""); btn.textContent = t("custCancel"); }
+    var code = (e && e.error) || "fail";
+    var txt = code === "delivered" ? t("cancelDelivered")
+            : (code === "order_closed" ? t("cancelClosed")
+            : (code === "has_payments" ? t("cancelPaid")
+            : (code === "not_signed_in" ? t("payErrAuth") : t("ownErr"))));
+    if(window.console) console.warn("[Egytech] cancel:", code);
+    var box = document.querySelector('[data-paymsg="' + id + '"]');
+    if(box) setMsg(box, txt, "bad");
+  });
+}
+function removeLocalOrder(id){
+  S.orders = (S.orders || []).filter(function(x){ return !x || x.id !== id; });
+  if(S.srv) delete S.srv[id];
+  if(S.order && S.order.id === id) S.order = null;
+  saveState();
+  renderStatus(); renderOwner();
+}
+function deleteOwnerOrder(id, btn){
+  if(btn && btn.getAttribute("data-armed") !== "1"){
+    btn.setAttribute("data-armed", "1");
+    btn.textContent = t("ownDeleteSure");
+    return;
+  }
+  if(btn) btn.disabled = true;
+  apiDeleteOrder(id).then(function(){
+    if(S.srv) delete S.srv[id];
+    S.orders = (S.orders || []).filter(function(x){ return !x || x.id !== id; });
+    saveState();
+    renderOwner(); renderStatus(); renderPayBox();
+  }).catch(function(e){
+    if(btn){ btn.disabled = false; btn.setAttribute("data-armed", ""); btn.textContent = t("ownDelete"); }
+    var code = (e && e.error) || "fail";
+    var card = document.querySelector('[data-own="' + id + '"]');
+    setMsg(card ? card.querySelector("[data-ownmsg]") : null,
+      (code === "not_owner" || code === "not_signed_in") ? t("ownErrAuth") : t("ownErr"), "bad");
+  });
+}
+function saveOwnerPayment(card, id){
+  if(!SRV.owner || !card) return;
+  var o = srvGet(id);
+  if(!o) return;
+  var inp = card.querySelector("[data-ownamt]");
+  var msg = card.querySelector("[data-ownmsg]");
+  var btn = card.querySelector("[data-ownpay]");
+  var v = parseAmt(inp ? inp.value : "");
+  var rem = Number(o.remainingPi) || 0;
+  if(isNaN(v) || !(v > 0)){ setMsg(msg, t("ownErrPrice"), "bad"); return; }
+  if(v > rem + 1e-9){ setMsg(msg, t("payErrOver", { n: piAmt(rem) }), "bad"); return; }
+  if(btn) btn.disabled = true;
+  setMsg(msg, t("orderSaving"), "");
+  apiOwnerPayment(id, v).then(function(order){
+    if(order) srvPut(order);
+    renderOwner(); renderStatus(); renderPayBox();
+    var c2 = document.querySelector('[data-own="' + id + '"]');
+    var now = srvGet(id) || o;
+    setMsg(c2 ? c2.querySelector("[data-ownmsg]") : null, t("ownPaySaved", { n: piAmt(now.remainingPi) }), "ok");
+  }).catch(function(e){
+    if(btn) btn.disabled = false;
+    var code = (e && e.error) || "fail";
+    var txt = (code === "not_owner" || code === "not_signed_in") ? t("ownErrAuth")
+            : (code === "over_balance" ? t("payErrOver", { n: piAmt(rem) })
+            : (code === "already_paid" ? t("payErrAlready")
+            : (code === "no_price" ? t("payErrNoPrice") : t("ownErr"))));
+    setMsg(msg, txt, "bad");
+  });
+}
+function saveOwnerClose(id, open){
+  if(!SRV.owner) return;
+  var card = document.querySelector('[data-own="' + id + '"]');
+  var msg = card ? card.querySelector("[data-ownmsg]") : null;
+  apiOwnerClose(id, open).then(function(order){
+    if(order) srvPut(order);
+    renderOwner(); renderStatus(); renderPayBox();
+    var c2 = document.querySelector('[data-own="' + id + '"]');
+    setMsg(c2 ? c2.querySelector("[data-ownmsg]") : null, open ? t("ownUnclosedMsg") : t("ownClosedMsg"), "ok");
+  }).catch(function(e){
+    var code = (e && e.error) || "fail";
+    setMsg(msg, (code === "not_owner" || code === "not_signed_in") ? t("ownErrAuth") : t("ownErr"), "bad");
   });
 }
 function saveOwnerStage(id, stage){
@@ -2778,7 +2959,7 @@ function renderStatus(){
   var box = el("ordersList");
   if(!box) return;
   var local = (S.orders||[]).filter(function(o){ return o && o.id; });
-  var srv = srvList();
+  var srv = srvList().filter(function(o){ return !o.cancelled; });
   var seen = {};
   var html = "";
   srv.forEach(function(o){
@@ -2792,11 +2973,17 @@ function renderStatus(){
       /* المرحلة اللي المالك حددها على السيرفر هي اللي بتظهر، مش نسخة الجهاز */
       view.stage = (typeof o.stage === "number") ? o.stage : (Number(mine.stage) || 0);
     }
-    html += '<div class="ord-ticket">' + (view ? ticketHtml(view) : srvTicketHtml(o)) + payBlockHtml(o) + '</div>';
+    var act = o.canCancel
+      ? '<div class="ord-actions"><button class="btn-ghost" type="button" data-cancel="' + esc(o.id) + '">' + esc(t("custCancel")) + '</button></div>'
+      : '';
+    html += '<div class="ord-ticket">' + (view ? ticketHtml(view) : srvTicketHtml(o)) + payBlockHtml(o) + act + '</div>';
   });
   local.forEach(function(o){
     if(seen[o.id]) return;
-    html += '<div class="ord-ticket">' + ticketHtml(o) + '</div>';
+    html += '<div class="ord-ticket">' + ticketHtml(o)
+      + '<p class="paymsg">' + esc(t("localOnlyCust")) + '</p>'
+      + '<div class="ord-actions"><button class="btn-ghost" type="button" data-localdel="' + esc(o.id) + '">' + esc(t("custRemoveLocal")) + '</button></div>'
+      + '</div>';
   });
   if(!html){
     box.innerHTML = '<div class="ord-empty"><svg class="ic"><use href="#i-tag"/></svg>'+
@@ -3488,6 +3675,8 @@ function srvStatusKey(o){
   var st = o && o.status;
   if(st==="paid") return "srvPaid";
   if(st==="partial") return "srvPartial";
+  if(o && o.cancelled) return "srvCancelled";
+  if(o && o.closed) return "srvClosed";
   if(st==="priced") return "srvPriced";
   if(st==="rejected") return "srvRejected";
   if(st==="accepted") return "srvAccepted";
@@ -3542,6 +3731,18 @@ function apiOrderGet(id){
 }
 function apiReview(id, decision){
   return apiCall("POST", "", { action:"review", id:id, decision:decision }).then(function(j){ return srvPut(j.order); });
+}
+function apiCancelOrder(id){
+  return apiCall("POST", "", { action:"cancel", id:id }).then(function(j){ return j.order || null; });
+}
+function apiDeleteOrder(id){
+  return apiCall("POST", "", { action:"delete", id:id }).then(function(j){ return j; });
+}
+function apiOwnerPayment(id, amount){
+  return apiCall("POST", "", { action:"payment", id:id, amount:amount }).then(function(j){ return srvPut(j.order); });
+}
+function apiOwnerClose(id, open){
+  return apiCall("POST", "", { action:"close", id:id, open:!!open }).then(function(j){ return srvPut(j.order); });
 }
 function apiStage(id, stage){
   return apiCall("POST", "", { action:"stage", id:id, stage:stage }).then(function(j){ return srvPut(j.order); });
@@ -4061,6 +4262,16 @@ function bindAll(){
     if(b){ e.preventDefault(); doPay(b.closest(".paybox")); return; }
     var sv = e.target.closest("[data-ownsave]");
     if(sv){ e.preventDefault(); saveOwnerPrice(sv.closest(".own-card"), sv.getAttribute("data-ownsave")); return; }
+    var del = e.target.closest("[data-owndelete]");
+    if(del){ e.preventDefault(); deleteOwnerOrder(del.getAttribute("data-owndelete"), del); return; }
+    var cc = e.target.closest("[data-cancel]");
+    if(cc){ e.preventDefault(); cancelCustomerOrder(cc.getAttribute("data-cancel"), cc); return; }
+    var ld = e.target.closest("[data-localdel]");
+    if(ld){ e.preventDefault(); removeLocalOrder(ld.getAttribute("data-localdel")); return; }
+    var pv = e.target.closest("[data-ownpay]");
+    if(pv){ e.preventDefault(); saveOwnerPayment(pv.closest(".own-card"), pv.getAttribute("data-ownpay")); return; }
+    var cl = e.target.closest("[data-ownclose]");
+    if(cl){ e.preventDefault(); saveOwnerClose(cl.getAttribute("data-ownclose"), cl.getAttribute("data-open") === "1"); return; }
     var sg = e.target.closest("[data-ownstage]");
     if(sg){ e.preventDefault(); saveOwnerStage(sg.getAttribute("data-ownid"), Number(sg.getAttribute("data-ownstage"))); return; }
     var rv = e.target.closest("[data-ownreview]");
