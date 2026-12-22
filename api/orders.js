@@ -6,6 +6,8 @@
    GET  /api/orders?id=EG-XXXXXX        طلب واحد (صاحبه أو المالك)
    POST /api/orders  {action:"create", order:{...}}     إنشاء طلب
    POST /api/orders  {action:"price", id, totalPi}      المالك بيحدد الإجمالي
+   POST /api/orders  {action:"archive", id, archived}   المالك بيأرشف الطلب (بيختفي من لوحته بس)
+   GET  /api/orders?scope=all&archived=1                الطلبات المؤرشفة (المالك بس)
 
    الهوية من سيرفر Pi بالتوكن، والمبلغ المدفوع بيتحسب من دفعات Pi بس،
    ومفيش أي قيمة جاية من المتصفح بتحدد السعر ولا المدفوع. */
@@ -54,8 +56,11 @@ async function onGet(req, res, user) {
 
   if (q.scope === "all") {
     if (!owner) return U.send(res, 403, { ok: false, error: "not_owner" });
+    const wantArchived = q.archived === "1" || q.archived === true;
     const orders = await store.listOrders(200);
-    return U.send(res, 200, { ok: true, orders: orders.map(U.decorate) });
+    /* المؤرشف بيختفي من لوحة المالك، وبيظهر بس في عرض المؤرشفة */
+    const list = orders.filter(function (o) { return !!o.archived === wantArchived; });
+    return U.send(res, 200, { ok: true, archived: wantArchived, orders: list.map(U.decorate) });
   }
 
   if (q.scope === "mine") {
@@ -154,6 +159,21 @@ async function onPost(req, res, user) {
     order.cancelled = true;
     order.cancelledAt = new Date().toISOString();
     order.cancelledBy = "customer";
+    const saved = await store.saveOrder(order);
+    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+  }
+
+  /* أرشفة الطلب — المالك بس. بيختفي من لوحة المالك، والعميل لسه شايفه زي ما هو */
+  if (action === "archive") {
+    if (!owner) return U.send(res, 403, { ok: false, error: "not_owner" });
+    const id = U.str(body.id, 40);
+    if (!id) return U.send(res, 400, { ok: false, error: "missing_id" });
+    const order = await store.getOrder(id);
+    if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
+    const want = body.archived === false ? false : true;
+    order.archived = want;
+    order.archivedAt = want ? new Date().toISOString() : null;
+    order.archivedBy = want ? "owner" : null;
     const saved = await store.saveOrder(order);
     return U.send(res, 200, { ok: true, order: U.decorate(saved) });
   }
