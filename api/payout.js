@@ -13,7 +13,7 @@ const store = require("./_store");
 const auth = require("./_auth");
 const U = require("./_util");
 
-const BUILD = "egytech-v11-2026-12-22";
+const BUILD = "egytech-v11b-2026-12-23";
 const MAX_AMOUNT = 100;
 const TESTNET_NAME = "Pi Testnet";
 const MAINNET_HOST = /(mainnet|\.pinet\.com$|^pinet\.com$)/i;
@@ -51,8 +51,15 @@ function guard(req) {
   return { ok: true, host: host };
 }
 
+function piCtor() {
+  const m = require("pi-backend");
+  const C = m && m.default ? m.default : m;
+  if (typeof C !== "function") throw new Error("pi_backend_unavailable");
+  return C;
+}
+
 function defaultPi() {
-  const PiNetwork = require("pi-backend");
+  const PiNetwork = piCtor();
   const StellarSdk = require("stellar-sdk");
   const pi = new PiNetwork(process.env.PI_API_KEY, seedValue());
   return { pi: pi, StellarSdk: StellarSdk };
