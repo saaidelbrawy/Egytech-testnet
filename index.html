@@ -4741,7 +4741,7 @@ function bindAll(){
   if(el("ownRefresh")) el("ownRefresh").addEventListener("click", function(){
     if(!SRV.owner) return;
     el("ownerList").innerHTML = '<div class="ord-empty"><b>' + esc(t("ownLoading")) + '</b></div>';
-    apiOwnerAll().then(function(){ renderOwner(); });
+    apiOwnerAll().then(function(){ renderOwner(); loadPayouts(); });
   });
 
   /* help */
