@@ -1,10 +1,10 @@
 {
   "name": "egytech-app",
-  "version": "11.0.0",
+  "version": "11.0.1",
   "private": true,
-  "description": "Egytech Pi app — static front end + serverless functions",
+  "description": "Egytech Pi app \u2014 static front end + serverless functions",
   "engines": {
-    "node": "20.x"
+    "node": "26.x"
   },
   "dependencies": {
     "pi-backend": "0.1.3",
