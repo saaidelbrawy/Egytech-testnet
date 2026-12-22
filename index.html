@@ -19,9 +19,14 @@
   /* أسعار الخدمات: سيبها فاضية وهتظهر "بعد الفحص" */
   window.EGYTECH_PRICES = {};
 
-  /* الدفع بالـ Pi — مقفول لحد ما محفظة التطبيق تشتغل */
+  /* الدفع بالـ Pi — المفتاح الوحيد للدفع، غيّر هنا وبس.
+     enabled:false = الزرار بيختفي خالص والطلب بيروح تيليجرام زي الأول.
+     sandbox:false = الشبكة الحقيقية (ده الصح للتطبيق المنشور)، وtrue بس على رابط Sandbox من develop.pi.
+     amount:null = مفيش سعر متحدد لسه، فمفيش زرار دفع بيظهر. لما تحدد السعر حط المبلغ بالـ Pi هنا. */
   window.EGYTECH_PAY = {
-    enabled: false,
+    enabled: true,
+    amount:  null,
+    memo:    "Egytech",
     approve:  "/api/pi/approve",
     complete: "/api/pi/complete",
     sandbox:  false
@@ -1531,6 +1536,15 @@ ar:{
   payTitle:"الدفع بالـ Pi", payBtn:"ادفع بالـ Pi",
   payOff:"الدفع بالـ Pi لسه مش مفعّل. الطلب بيتبعت على تيليجرام والسعر بيتحدد بعد الفحص.",
   payOn:"السعر النهائي بيتحدد بعد الفحص، والدفع هيتفتح على المبلغ اللي توافق عليه.",
+  payNoAmount:"مسار الدفع متوصل وجاهز، بس مفيش مبلغ متحدد لسه. السعر بيتقالك بعد الفحص قبل أي دفع.",
+  payAmount:"المبلغ المطلوب: {n} Pi.",
+  paySandbox:"وضع الاختبار: الدفع تجريبي مش فلوس حقيقية. ",
+  payOpening:"بيتم فتح نافذة الدفع…",
+  payDone:"تم الدفع. رقم العملية: {id}",
+  payCancel:"تم إلغاء الدفع.",
+  payOffCfg:"الدفع مقفول من إعدادات التطبيق.",
+  payNeedPi:"افتح التطبيق من داخل Pi Browser عشان الدفع يشتغل.",
+  payFail:"الدفع ماحصلش. جرّب تاني أو ابعت الطلب على تيليجرام.",
   submitOrder:"أرسل الطلب على تيليجرام", back:"رجوع",
   orderNote:"سيفتح تيليجرام برسالة جاهزة فيها تفاصيل الطلب — ابعت الرسالة وهنراجعها ونرد عليك بالسعر.",
   step1:"الخطوة 1 من 2: الجهاز والعطل", step1Sell:"الخطوة 1 من 2: الجهاز وحالته", step2:"الخطوة 2 من 2: التسليم والتأكيد",
@@ -1667,6 +1681,15 @@ en:{
   payTitle:"Pay with Pi", payBtn:"Pay with Pi",
   payOff:"Pi payments aren't live yet. The order goes to Telegram and the price is set after inspection.",
   payOn:"The final price is set after inspection, and payment opens for the amount you approve.",
+  payNoAmount:"The payment path is connected, but no amount is set yet. You'll hear the price after inspection, before any payment.",
+  payAmount:"Amount due: {n} Pi.",
+  paySandbox:"Test mode: this payment is a test, not real money. ",
+  payOpening:"Opening the payment window…",
+  payDone:"Paid. Transaction: {id}",
+  payCancel:"Payment cancelled.",
+  payOffCfg:"Payments are switched off in the app settings.",
+  payNeedPi:"Open the app inside Pi Browser to pay.",
+  payFail:"The payment didn't go through. Try again or send the order on Telegram.",
   submitOrder:"Send the order on Telegram", back:"Back",
   orderNote:"Telegram opens with the order details ready — send it and we'll reply with the price.",
   step1:"Step 1 of 2: device and fault", step1Sell:"Step 1 of 2: the device and its condition", step2:"Step 2 of 2: handover and confirm",
@@ -3060,8 +3083,17 @@ function renderPayBox(){
   var box = el("payBox"), btn = el("payBtn"), note = el("payNote");
   if(!box) return;
   box.hidden = false;
-  if(cfg.enabled){ note.textContent = t("payOn"); btn.hidden = false; }
-  else { note.textContent = t("payOff"); btn.hidden = true; }
+  var amount = Number(cfg.amount || 0);
+  if(cfg.enabled && amount > 0){
+    note.textContent = (cfg.sandbox ? t("paySandbox") : "") + t("payAmount", {n: amount});
+    btn.hidden = false;
+  }else if(cfg.enabled){
+    note.textContent = t("payNoAmount");
+    btn.hidden = true;
+  }else{
+    note.textContent = t("payOff");
+    btn.hidden = true;
+  }
 }
 function payWithPi(amountPi, memo, metadata){
   var cfg = window.EGYTECH_PAY || {};
@@ -3383,7 +3415,29 @@ function bindAll(){
   });
   el("backStep1").addEventListener("click", function(){ setStep(1); });
   el("orderSubmit").addEventListener("click", submitOrder);
-  el("payBtn").addEventListener("click", function(){ el("payNote").textContent = t("payOff"); });
+  el("payBtn").addEventListener("click", function(){
+    var cfg = window.EGYTECH_PAY || {};
+    var amount = Number(cfg.amount || 0);
+    var btn = el("payBtn"), note = el("payNote");
+    if(!cfg.enabled || !(amount > 0)) return;
+    btn.disabled = true;
+    note.textContent = t("payOpening");
+    payWithPi(amount, cfg.memo || "Egytech", {
+      source: "egytech-app",
+      service: textOf("pick-service") || null
+    }).then(function(r){
+      btn.disabled = false;
+      note.textContent = t("payDone", {id: r.txid});
+    }).catch(function(e){
+      btn.disabled = false;
+      var m = String((e && e.message) || e || "");
+      if(m.indexOf("cancelled") === 0) note.textContent = t("payCancel");
+      else if(m === "payments_disabled") note.textContent = t("payOffCfg");
+      else if(m === "pi_sdk_missing") note.textContent = t("payNeedPi");
+      else note.textContent = t("payFail");
+      if(window.console) console.warn("[Egytech] payment:", m);
+    });
+  });
 
   /* help */
   el("faqSearch").addEventListener("input", function(){
@@ -3561,7 +3615,15 @@ function bindAll(){
   }
   function onIncompletePaymentFound(payment){
     var id = (payment && payment.identifier) || "";
-    if(window.console) console.warn("[Egytech] incomplete Pi payment:", id);
+    var tx = (payment && payment.transaction && payment.transaction.txid) || "";
+    var done = !!(payment && payment.status && payment.status.developer_completed);
+    if(window.console) console.warn("[Egytech] incomplete Pi payment:", id, "completed:", done);
+    if(id && tx && !done && window.EGYTECH_PAY && window.EGYTECH_PAY.enabled){
+      fetch(window.EGYTECH_PAY.complete, {
+        method:"POST", headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({paymentId: id, txid: tx})
+      }).catch(function(){});
+    }
     el("gateDetail").hidden = false;
     el("gateDetail").textContent = t("gateIncomplete");
   }
