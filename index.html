@@ -534,6 +534,17 @@ a{color:inherit;text-decoration:none}
 .own-price .input{flex:1 1 auto;min-width:0}
 .own-price .btn-primary{flex:0 0 auto;padding:11px 14px;font-size:12.5px}
 .own-head-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.done-head{width:100%;display:flex;align-items:center;gap:8px;margin:16px 0 8px;padding:11px 14px;border-radius:var(--r-md);border:1px solid var(--line2);background:rgba(255,255,255,.03);color:var(--muted);font-size:12px;font-weight:800}
+.done-head .ic{transform:rotate(-90deg)}
+.done-head.open .ic{transform:rotate(0)}
+.done-body{display:flex;flex-direction:column;gap:12px}
+.done-tag{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:rgba(53,196,143,.12);color:#35c48f;font-size:11px;font-weight:800;margin-bottom:8px}
+.fine-note{font-size:11px;color:var(--muted);margin-top:-2px}
+.complain-box{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.complain-box textarea{width:100%;resize:vertical;font-family:inherit;line-height:1.5}
+.complaint-badge{margin:10px 0;padding:10px 12px;border-radius:var(--r-md);border:1px solid rgba(240,110,110,.4);background:rgba(240,110,110,.1)}
+.complaint-badge b{display:block;font-size:11.5px;color:#f08a8a;margin-bottom:4px}
+.complaint-badge p{font-size:12px;color:var(--text);line-height:1.6;margin:0}
 .own-arch{opacity:.82}
 .own-refresh{padding:9px 12px;border-radius:var(--r-md);border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--text);font-size:11.5px;font-weight:800}
 .state.new{background:var(--gold-soft);color:var(--gold2);border-color:var(--gold-line)}
@@ -1135,10 +1146,10 @@ html[lang="ar"] .legal[data-lang="en"], html[lang="en"] .legal[data-lang="ar"]{d
       </div>
 
       <div class="form-actions">
-        <button class="btn-primary wide" type="button" id="orderSubmit"><svg class="ic"><use href="#i-wa"/></svg><span data-i18n="submitOrder">أرسل الطلب</span></button>
+        <button class="btn-primary wide" type="button" id="orderSubmit"><span data-i18n="submitOrder">أرسل الطلب</span></button>
         <button class="btn-ghost wide" type="button" id="backStep1"><span data-i18n="back">رجوع</span></button>
       </div>
-      <p class="note-line"><svg class="ic"><use href="#i-info"/></svg><span id="orderNote" data-i18n="orderNote">الطلب بيتسجل في «طلباتك» على طول، وبيتفتح تيليجرام برسالة جاهزة لو حبيت تبعتها كمان. بنراجعه وبنحدد السعر بعد الفحص، والسعر بيظهرلك في «طلباتك».</span></p>
+      <p class="note-line"><svg class="ic"><use href="#i-info"/></svg><span id="orderNote" data-i18n="orderNote">الطلب بيتسجل في «طلباتك» على طول وبيوصلنا في نفس اللحظة. لو مستعجل ينفع كمان تبعته على تيليجرام بضغطة، وده اختياري. بنراجعه وبنحدد السعر بعد الفحص، والسعر بيظهرلك في «طلباتك».</span></p>
     </div>
   </main>
 
@@ -1204,7 +1215,7 @@ html[lang="ar"] .legal[data-lang="en"], html[lang="en"] .legal[data-lang="ar"]{d
       </div>
     </div>
     <div id="ordersList"></div>
-    <p class="fine"><svg class="ic"><use href="#i-info"/></svg><span data-i18n="ordersFine">الطلبات بتتسجل في حسابك عندنا عشان تتابع حالتها وسعرها، وبتتبعت كمان على تيليجرام لما تبعت الرسالة.</span></p>
+    <p class="fine"><svg class="ic"><use href="#i-info"/></svg><span data-i18n="ordersFine">الطلبات بتتسجل في حسابك عندنا عشان تتابع حالتها وسعرها. الإرسال على تيليجرام اختياري، لو مستعجل بس.</span></p>
   </main>
 
   <!-- ============ OWNER (المالك) ============ -->
@@ -1249,7 +1260,7 @@ html[lang="ar"] .legal[data-lang="en"], html[lang="en"] .legal[data-lang="ar"]{d
       <p>وبنسخة من الطلب (الاسم، الموبايل، العنوان، تفاصيل الجهاز والعطل، السعر، والمدفوع) بتتخزن على سيرفر التطبيق، عشان تتابع حالة الطلب وسعره والمدفوع والباقي، ويشوفها فريق Egytech بس.</p>
 
       <h3>مين بيشوف بياناتك</h3>
-      <p>لما تبعت الطلب، الرسالة بتروح للورشة على تيليجرام أو واتساب. يعني اسمك ورقم تليفونك وعنوانك وتفاصيل الطلب بيتبعتوا لتيليجرام أو واتساب عشان يقدروا ينفذوا الطلب ويتواصلوا معاك.</p>
+      <p>لما تبعت الطلب، بيتسجل عندنا في الورشة على طول. الإرسال على تيليجرام اختياري: لو اخترت تبعته، اسمك ورقم تليفونك وتفاصيل الطلب بيتبعتوا على تيليجرام كمان عشان الورشة ترد عليك.</p>
       <p>مفيش طرف تالت تاني بياخد بياناتك. مبنبيعش بياناتك ولا بنشاركها مع أي حد لأي غرض تسويقي.</p>
 
       <h3>مدة الاحتفاظ</h3>
@@ -1296,7 +1307,7 @@ html[lang="ar"] .legal[data-lang="en"], html[lang="en"] .legal[data-lang="ar"]{d
       <p>A copy of the order (name, phone, address, device and fault details, price and payments) is stored on the app server so you can follow the order status, its price and what has been paid, and only the Egytech team sees it.</p>
 
       <h3>Who sees your data</h3>
-      <p>When you send an order, the message goes to the shop through Telegram or WhatsApp. That means your name, phone number, address and order details are sent to Telegram or WhatsApp so the shop can carry out the order and reply to you.</p>
+      <p>When you send an order it is recorded with the shop straight away. Sending it on Telegram is optional: if you choose to send it, your name, phone number and order details are also sent to Telegram so the shop can reply to you.</p>
       <p>No other third party receives your data. We do not sell it and we do not share it with anyone for marketing.</p>
 
       <h3>How long we keep it</h3>
@@ -1353,7 +1364,7 @@ html[lang="ar"] .legal[data-lang="en"], html[lang="en"] .legal[data-lang="ar"]{d
       <p>انت مسؤول عن صحة البيانات اللي بتكتبها (الاسم، التليفون، العنوان)، وعن جهازك. خد نسخة احتياطية من بياناتك قبل أي صيانة أو تسليم.</p>
 
       <h3>حدود المسؤولية</h3>
-      <p>التطبيق بيتم تقديمه «زي ما هو». إحنا مش مسؤولين عن أي خسارة غير مباشرة أو تبعية، ولا عن أي بيانات بتضيع من جهازك، ولا عن أي تأخير أو تعطّل بسبب خدمات تانية زي تيليجرام أو واتساب أو <span class="latin">Pi Network</span>. مسؤوليتنا الإجمالية في أي حالة مش بتزيد عن قيمة الخدمة اللي دفعتها.</p>
+      <p>التطبيق بيتم تقديمه «زي ما هو». إحنا مش مسؤولين عن أي خسارة غير مباشرة أو تبعية، ولا عن أي بيانات بتضيع من جهازك، ولا عن أي تأخير أو تعطّل بسبب خدمات تانية زي تيليجرام (اللي إرسال الطلب عليه اختياري) أو واتساب أو <span class="latin">Pi Network</span>. مسؤوليتنا الإجمالية في أي حالة مش بتزيد عن قيمة الخدمة اللي دفعتها.</p>
 
       <h3>الاستخدام المسموح</h3>
       <p>ممنوع تستخدم التطبيق في أي حاجة مخالفة للقانون، أو تحاول تعطّله أو تعبث بيه.</p>
@@ -1388,7 +1399,7 @@ html[lang="ar"] .legal[data-lang="en"], html[lang="en"] .legal[data-lang="ar"]{d
       <p>You are responsible for the accuracy of the details you enter (name, phone, address) and for your own device. Back up your data before any repair or handover.</p>
 
       <h3>Limitation of liability</h3>
-      <p>The app is provided as is. We are not liable for any indirect or consequential loss, for data lost from your device, or for any delay or failure caused by other services such as Telegram, WhatsApp or <span class="latin">Pi Network</span>. Our total liability in any case does not exceed the value of the service you paid for.</p>
+      <p>The app is provided as is. We are not liable for any indirect or consequential loss, for data lost from your device, or for any delay or failure caused by other services such as Telegram (where sending the order is optional), WhatsApp or <span class="latin">Pi Network</span>. Our total liability in any case does not exceed the value of the service you paid for.</p>
 
       <h3>Acceptable use</h3>
       <p>You may not use the app for anything unlawful, or try to disrupt or tamper with it.</p>
@@ -1626,7 +1637,7 @@ ar:{
   payNeedPi:"افتح التطبيق من داخل Pi Browser عشان الدفع يشتغل.",
   payFail:"الدفع ماحصلش. جرّب تاني، وطلبك محفوظ في «طلباتك».",
   submitOrder:"أرسل الطلب", back:"رجوع",
-  orderNote:"الطلب بيتسجل في «طلباتك» على طول، وبيتفتح تيليجرام برسالة جاهزة لو حبيت تبعتها كمان. بنراجعه وبنحدد السعر بعد الفحص، والسعر بيظهرلك في «طلباتك».",
+  orderNote:"الطلب بيتسجل في «طلباتك» على طول وبيوصلنا في نفس اللحظة. لو مستعجل ينفع كمان تبعته على تيليجرام بضغطة، وده اختياري. بنراجعه وبنحدد السعر بعد الفحص، والسعر بيظهرلك في «طلباتك».",
   step1:"الخطوة 1 من 2: الجهاز والعطل", step1Sell:"الخطوة 1 من 2: الجهاز وحالته", step2:"الخطوة 2 من 2: التسليم والتأكيد",
   etaFast:"1-2 ساعة", etaLaptop:"24-48 ساعة", etaCheck:"30 دقيقة", etaTrade:"نفس اليوم",
   needName:"اكتب الاسم ورقم الموبايل عشان نقدر نوصلك.",
@@ -1651,7 +1662,7 @@ ar:{
   ticketEta:"الوقت المتوقع:", contactTeam:"تواصل مع الفريق",
   /* orders screen */
   ordersSub:"طلباتك عندنا", ordersTitle:"طلباتك",
-  ordersFine:"الطلبات بتتسجل في حسابك عندنا عشان تتابع حالتها وسعرها، وبتتبعت كمان على تيليجرام لما تبعت الرسالة.",
+  ordersFine:"الطلبات بتتسجل في حسابك عندنا عشان تتابع حالتها وسعرها. الإرسال على تيليجرام اختياري، لو مستعجل بس.",
   ordersEmptyT:"مفيش طلبات لسه", ordersEmptyS:"أول ما تبعت طلب هيظهر هنا برقمه وتفاصيله، وتقدر تشاور عليه لما تكلم الفريق.",
   ordersEmptyBtn:"ابدأ طلب جديد", ordersOpen:"طلباتك", ordLbl:"طلباتك",
   orderCount:"{n} طلب",
@@ -1724,6 +1735,15 @@ ar:{
   localOnlyNote:"الطلب ده اتسجل قبل ما الطلبات تتحفظ على السيرفر، فمفيش له بيانات كاملة ومش بيظهر على جهاز تاني.",
   localOnlyCust:"الطلب ده محفوظ على الجهاز بس، مش على السيرفر.",
   custCancel:"إلغاء الطلب", custCancelSure:"متأكد؟ اضغط تاني", custCancelled:"الطلب اتلغي.",
+  doneSection:"مكتملة", deliveredTag:"تم التسليم",
+  srvAwaitApproval:"بانتظار موافقة العميل", custApprove:"موافق على السعر",
+  custComplain:"عندي مشكلة", custComplainNote:"متاح لمدة يومين من وقت التسليم، وبعدها بيختفي.",
+  custHideOrder:"حذف من عندي", custHideWarn:"لو حذفت الطلب مش هتقدر تبلغ عن مشكلة فيه.",
+  custHideSure:"متأكد؟ اضغط تاني", custHiddenMsg:"الطلب اتشال من عندك.",
+  complainPh:"اكتب المشكلة اللي حصلت", complainSend:"إرسال الشكوى",
+  complainSent:"وصلتنا شكوتك. الفريق هيتواصل معاك.", complainMine:"شكوتك:",
+  complainErrWindow:"مدة الإبلاغ عن مشكلة انتهت.", complainErr:"مش عارفين نسجل الشكوى دلوقتي. جرب تاني.",
+  ownComplaintBadge:"شكوى بعد التسليم", ownComplaintFrom:"شكوى العميل:",
   custRemoveLocal:"حذف من جهازي", localRemoved:"اتحذف من جهازك.",
   ownDelete:"حذف الطلب", ownDeleteSure:"تأكيد الحذف؟", ownDeleted:"الطلب اتحذف.",
   ownArchive:"أرشفة", ownUnarchive:"إرجاع", ownArchivedTag:"مؤرشف",
@@ -1829,7 +1849,7 @@ en:{
   payNeedPi:"Open the app inside Pi Browser to pay.",
   payFail:"The payment didn't go through. Try again — your order is saved in Your orders.",
   submitOrder:"Send the order", back:"Back",
-  orderNote:"The order is saved in Your orders straight away, and Telegram opens with the details ready if you also want to send them. We review it and set the price after inspection, and the price shows up in Your orders.",
+  orderNote:"Your order is saved in Your orders straight away and reaches us at the same moment. If you are in a hurry you can also send it on Telegram with one tap, and that is optional. We review it and set the price after inspection, and the price shows up in Your orders.",
   step1:"Step 1 of 2: device and fault", step1Sell:"Step 1 of 2: the device and its condition", step2:"Step 2 of 2: handover and confirm",
   etaFast:"1-2 hours", etaLaptop:"24-48 hours", etaCheck:"30 minutes", etaTrade:"Same day",
   needName:"Add your name and mobile number so we can reach you.",
@@ -1851,7 +1871,7 @@ en:{
   ticketEta:"Expected time:", contactTeam:"Contact the team",
   /* orders screen */
   ordersSub:"Your orders with us", ordersTitle:"Your orders",
-  ordersFine:"Your orders are saved to your account with us so you can follow their status and price, and they are also sent to Telegram when you send the message.",
+  ordersFine:"Your orders are saved to your account with us so you can follow their status and price. Sending them on Telegram is optional, only if you are in a hurry.",
   ordersEmptyT:"No orders yet", ordersEmptyS:"Once you send an order it appears here with its number and details, so you can quote it when you talk to the team.",
   ordersEmptyBtn:"Start an order", ordersOpen:"Your orders", ordLbl:"Orders",
   orderCount:"{n} orders",
@@ -1924,6 +1944,15 @@ en:{
   localOnlyNote:"This order was placed before orders were saved on the server, so it has no full details and does not appear on another device.",
   localOnlyCust:"This order is saved on this device only, not on the server.",
   custCancel:"Cancel order", custCancelSure:"Sure? Tap again", custCancelled:"Order cancelled.",
+  doneSection:"Completed", deliveredTag:"Delivered",
+  srvAwaitApproval:"Awaiting customer approval", custApprove:"Approve price",
+  custComplain:"I have a problem", custComplainNote:"Available for two days from delivery, then it disappears.",
+  custHideOrder:"Remove from my side", custHideWarn:"If you remove the order you will not be able to report a problem on it.",
+  custHideSure:"Sure? Tap again", custHiddenMsg:"Order removed from your side.",
+  complainPh:"Describe the problem", complainSend:"Send complaint",
+  complainSent:"We received your complaint. The team will contact you.", complainMine:"Your complaint:",
+  complainErrWindow:"The reporting window for this order has ended.", complainErr:"We could not save the complaint. Try again.",
+  ownComplaintBadge:"Post-delivery complaint", ownComplaintFrom:"Customer complaint:",
   custRemoveLocal:"Remove from my device", localRemoved:"Removed from your device.",
   ownDelete:"Delete order", ownDeleteSure:"Confirm delete?", ownDeleted:"Order deleted.",
   ownArchive:"Archive", ownUnarchive:"Restore", ownArchivedTag:"Archived",
@@ -2657,6 +2686,8 @@ function payBlockHtml(o){
   if(nPay > 0){ h += '<p class="paymsg">' + esc(t("payCountLine", { n: nPay })) + '</p>'; }
   if(!total){ h += '<p class="paymsg">' + esc(t("payWaitPrice")) + '</p>'; }
   else if(rem <= 0){ h += '<p class="paymsg ok">' + esc(t("payComplete")) + '</p>'; }
+  else if(o.awaitingApproval){ /* لحد ما يوافق على السعر */ }
+  else if(Number(o.stage) > 0){ /* بعد استلام الجهاز العميل مالوش زراير */ }
   else if(!payReady()){ h += '<p class="paymsg">' + esc(t("payNeedPi")) + '</p>'; }
   else {
     h += '<div class="payamt"><input class="input latin" type="text" inputmode="decimal" dir="ltr" autocomplete="off" data-payamt="' + id + '" placeholder="' + esc(t("payAmtPh")) + '"><span class="payunit">Pi</span></div>'
@@ -2717,6 +2748,11 @@ function ownArchCardHtml(o){
      + '<div><span>' + esc(t("ownCustomer")) + ':</span> <b>' + esc(o.name || "—") + '</b></div>'
      + '<div><span>' + esc(t("ownWhen")) + ':</span> <b class="latin" dir="ltr">' + esc(ownDate(o.createdAt)) + '</b></div>'
      + '</div>';
+  /* المؤرشف لسه المالك بيقدر يحرّك مرحلته (مثلًا يسجله تسليم)، ويفضل في الأرشيف */
+  h += '<div class="own-stage">'
+     + '<div class="own-stage-h">' + esc(t("ownStage")) + '</div>'
+     + '<div class="own-stage-btns">' + stageChips(o) + '</div>'
+     + '</div>';
   if(o.review === "accepted"){
     h += '<div class="own-bal">'
        + '<div class="payrow"><span>' + esc(t("payTotal")) + '</span><b dir="ltr">' + (total > 0 ? esc(piFmt(total) + " Pi") : esc(t("ownNoPrice"))) + '</b></div>'
@@ -2745,6 +2781,10 @@ function ownCardHtml(o){
      +   '<div class="ticket-dev">' + esc(o.device || "—") + '</div>'
      +   '<div class="ticket-fault">' + esc(o.service || "") + (o.fault ? " — " + esc(o.fault) : "") + '</div>'
      + '</div>' + stateChip(o) + '</div>';
+  if(o.complaint){
+    h += '<div class="complaint-badge"><b>' + esc(t("ownComplaintBadge")) + '</b>'
+       + '<p>' + esc(t("ownComplaintFrom")) + ' ' + esc(o.complaint.text || "") + '</p></div>';
+  }
   h += '<div class="own-meta">'
      + '<div><span>' + esc(t("ownCustomer")) + ':</span> <b>' + esc(o.name || "—") + '</b></div>'
      + '<div><span>' + esc(t("ownContact")) + ':</span> <b class="latin" dir="ltr">' + esc(o.phone || "—") + '</b></div>'
@@ -2766,6 +2806,7 @@ function ownCardHtml(o){
        + '<div class="payrow"><span>' + esc(t("payRemain")) + '</span><b dir="ltr">' + (total > 0 ? esc(piFmt(rem) + " Pi") : "—") + '</b></div>'
        + '</div>';
     h += paymentLogHtml(o);
+    if(o.awaitingApproval){ h += '<p class="paymsg">' + esc(t("srvAwaitApproval")) + '</p>'; }
     h += '<div class="own-price">'
        + '<input class="input latin" type="text" inputmode="decimal" dir="ltr" autocomplete="off" data-ownprice="' + id + '" value="' + (total > 0 ? esc(piFmt(total)) : "") + '" placeholder="0.00">'
        + '<span class="payunit">Pi</span>'
@@ -2812,11 +2853,22 @@ function ownCardHtml(o){
   return h;
 }
 /* طلبات اتعملت قبل ما الطلبات تتحفظ على السيرفر: موجودة على الجهاز ده بس */
+/* أي طلب محفوظ على الجهاز وليه نفس الرقم على السيرفر بيتشال من الجهاز (من غير أي سؤال) */
+function pruneLocalDuplicates(){
+  var ids = {}, changed = false, k;
+  for(k in (S.srv || {})) if(S.srv[k] && S.srv[k].id) ids[k] = 1;
+  for(k in ARCH) if(ARCH[k] && ARCH[k].id) ids[k] = 1;
+  var before = (S.orders || []).length;
+  S.orders = (S.orders || []).filter(function(o){ return !(o && o.id && ids[o.id]); });
+  if(S.orders.length !== before) changed = true;
+  if(changed) saveState();
+  return changed;
+}
 function localOnlyOrders(){
   var out = [], local = (S.orders || []);
   for(var i = 0; i < local.length; i++){
     var o = local[i];
-    if(o && o.id && !srvGet(o.id)) out.push(o);
+    if(o && o.id && !srvGet(o.id) && !ARCH[o.id]) out.push(o);
   }
   return out;
 }
@@ -2837,11 +2889,14 @@ function renderOwner(){
   var box = el("ownerList");
   if(!box) return;
   if(!SRV.owner){ box.innerHTML = ""; return; }
-  var list = srvList().filter(function(o){ return !o.archived; });
+  pruneLocalDuplicates();
+  var all = srvList().filter(function(o){ return !o.archived && !ARCH[o.id]; });
+  var list = all.filter(function(o){ return !o.closed; });
+  var doneList = all.filter(function(o){ return !!o.closed; });
   var localOnly = localOnlyOrders();
   var arch = [];
   if(SRV.arch){
-    for(var k in ARCH){ if(ARCH[k] && ARCH[k].id) arch.push(ARCH[k]); }
+    for(var k in ARCH){ if(ARCH[k] && ARCH[k].id && ARCH[k].archived === true) arch.push(ARCH[k]); }
     arch.sort(function(a,b){ return String(b.createdAt||"").localeCompare(String(a.createdAt||"")); });
   }
   if(el("ownArchLabel")){
@@ -2849,11 +2904,12 @@ function renderOwner(){
     el("ownArchLabel").setAttribute("data-i18n", lk);
     el("ownArchLabel").textContent = t(lk);
   }
-  if(!list.length && !localOnly.length && !arch.length){
+  if(!list.length && !localOnly.length && !arch.length && !doneList.length){
     box.innerHTML = '<div class="ord-empty"><svg class="ic"><use href="#i-shield"/></svg><b>' + esc(t("ownEmptyT")) + '</b><span>' + esc(t("ownEmptyS")) + '</span></div>';
     return;
   }
   var html = list.map(ownCardHtml).join("");
+  if(doneList.length) html += doneSectionHtml(doneList, "owner");
   if(SRV.arch){
     html += '<div class="own-section">' + esc(t("ownArchSection")) + '</div>'
          + (arch.length ? arch.map(ownCardHtml).join("") : '<p class="paymsg">' + esc(t("ownArchEmpty")) + '</p>');
@@ -2985,6 +3041,7 @@ function saveOwnerStage(id, stage){
   var msg = card ? card.querySelector("[data-ownmsg]") : null;
   apiStage(id, stage).then(function(order){
     if(order) srvPut(order);
+    if(order && ARCH[id]) ARCH[id] = order;
     renderOwner(); renderStatus();
     var c2 = document.querySelector('[data-own="' + id + '"]');
     setMsg(c2 ? c2.querySelector("[data-ownmsg]") : null, t("ownStageSaved"), "ok");
@@ -3039,15 +3096,53 @@ function srvTicketHtml(o){
       stepperHtml(o.stage) +
     '</div>';
 }
+function doneActionsHtml(o){
+  var id = esc(o.id);
+  var h = '';
+  if(o.complaint){
+    return '<p class="paymsg ok">' + esc(t("complainSent")) + '</p>';
+  }
+  if(o.canComplain){
+    h += '<div class="ord-actions"><button class="btn-ghost" type="button" data-complain="' + id + '">' + esc(t("custComplain")) + '</button></div>'
+       + '<p class="paymsg fine-note">' + esc(t("custComplainNote")) + '</p>'
+       + '<div class="complain-box" data-complainbox="' + id + '" hidden>'
+       + '<textarea class="input" rows="3" data-complaintext="' + id + '" placeholder="' + esc(t("complainPh")) + '"></textarea>'
+       + '<button class="btn-primary wide" type="button" data-complainsend="' + id + '">' + esc(t("complainSend")) + '</button>'
+       + '<p class="paymsg" data-complainmsg="' + id + '" hidden></p>'
+       + '</div>';
+  }
+  if(o.canHide){
+    h += '<div class="ord-actions"><button class="btn-ghost danger" type="button" data-hide="' + id + '">' + esc(t("custHideOrder")) + '</button></div>'
+       + '<p class="paymsg fine-note">' + esc(t("custHideWarn")) + '</p>';
+  }
+  return h;
+}
+function doneTicketHtml(o){
+  return '<div class="ord-ticket done">'
+    + '<div class="done-tag"><svg class="ic ic-sm"><use href="#i-check"/></svg><span>' + esc(t("deliveredTag")) + '</span></div>'
+    + srvTicketHtml(o) + payBlockHtml(o) + doneActionsHtml(o) + '</div>';
+}
+function doneSectionHtml(list, kind){
+  var open = kind === "owner" ? OWN_DONE : CUST_DONE;
+  var attr = kind === "owner" ? "data-owndonetoggle" : "data-donetoggle";
+  var body = list.map(kind === "owner" ? ownCardHtml : doneTicketHtml).join("");
+  return '<button class="done-head' + (open ? ' open' : '') + '" type="button" ' + attr + '="1">'
+       + '<svg class="ic ic-sm"><use href="#i-chev"/></svg>'
+       + '<span>' + esc(t("doneSection")) + ' (' + list.length + ')</span></button>'
+       + '<div class="done-body"' + (open ? '' : ' hidden') + '>' + body + '</div>';
+}
 function renderStatus(){
   migrateOrders();
   var box = el("ordersList");
   if(!box) return;
+  pruneLocalDuplicates();
   var local = (S.orders||[]).filter(function(o){ return o && o.id; });
   var srv = srvList().filter(function(o){ return !o.cancelled; });
+  var active = srv.filter(function(o){ return !o.closed; });
+  var done = srv.filter(function(o){ return !!o.closed; });
   var seen = {};
   var html = "";
-  srv.forEach(function(o){
+  active.forEach(function(o){
     seen[o.id] = 1;
     var mine = null;
     for(var i=0;i<local.length;i++){ if(local[i].id === o.id){ mine = local[i]; break; } }
@@ -3058,9 +3153,15 @@ function renderStatus(){
       /* المرحلة اللي المالك حددها على السيرفر هي اللي بتظهر، مش نسخة الجهاز */
       view.stage = (typeof o.stage === "number") ? o.stage : (Number(mine.stage) || 0);
     }
-    var act = o.canCancel
-      ? '<div class="ord-actions"><button class="btn-ghost" type="button" data-cancel="' + esc(o.id) + '">' + esc(t("custCancel")) + '</button></div>'
-      : '';
+    var act = '';
+    if(o.canApprove){
+      act = '<div class="ord-actions">'
+          + '<button class="btn-primary" type="button" data-approve="' + esc(o.id) + '">' + esc(t("custApprove")) + '</button>'
+          + '<button class="btn-ghost" type="button" data-cancel="' + esc(o.id) + '">' + esc(t("custCancel")) + '</button>'
+          + '</div>';
+    } else if(o.canCancel){
+      act = '<div class="ord-actions"><button class="btn-ghost" type="button" data-cancel="' + esc(o.id) + '">' + esc(t("custCancel")) + '</button></div>';
+    }
     html += '<div class="ord-ticket">' + (view ? ticketHtml(view) : srvTicketHtml(o)) + payBlockHtml(o) + act + '</div>';
   });
   local.forEach(function(o){
@@ -3070,6 +3171,7 @@ function renderStatus(){
       + '<div class="ord-actions"><button class="btn-ghost" type="button" data-localdel="' + esc(o.id) + '">' + esc(t("custRemoveLocal")) + '</button></div>'
       + '</div>';
   });
+  if(done.length) html += doneSectionHtml(done, "customer");
   if(!html){
     box.innerHTML = '<div class="ord-empty"><svg class="ic"><use href="#i-tag"/></svg>'+
       '<b>'+esc(t("ordersEmptyT"))+'</b><span>'+esc(t("ordersEmptyS"))+'</span>'+
@@ -3723,6 +3825,7 @@ function setStep(n){
    السيرفر. المتصفح بيعرض بس، ومش هو اللي بيقرر.
    ===================================================================== */
 var SRV = { ready:false, owner:false, user:"", lastErr:"", arch:false };
+var CUST_DONE = false, OWN_DONE = false;
 var ARCH = {};
 
 function apiUrl(q){ var c = window.EGYTECH_API || {}; return (c.orders || "/api/orders") + (q ? ("?" + q) : ""); }
@@ -3759,6 +3862,7 @@ function srvList(){
 }
 function srvStatusKey(o){
   var st = o && o.status;
+  if(st==="awaiting_approval") return "srvAwaitApproval";
   if(st==="paid") return "srvPaid";
   if(st==="partial") return "srvPartial";
   if(o && o.cancelled) return "srvCancelled";
@@ -3800,17 +3904,32 @@ function apiMine(){
 }
 function apiOwnerAll(){
   if(!apiToken()) return Promise.resolve([]);
-  return apiCall("GET","scope=all").then(function(j){
-    var list = (j.orders||[]);
-    /* المالك بيشوف كل الطلبات، فالقايمة دي هي الحقيقة: بنبدأ منها من الأول */
+  /* بنجيب النشط والمؤرشف مع بعض، وبنسقط المؤرشف من القايمة العادية بالـ id كمان،
+     عشان أي نسخة قديمة في الكاش ما ترجّعش طلب مؤرشف للقايمة العادية */
+  return Promise.all([
+    apiCall("GET","scope=all"),
+    apiCall("GET","scope=all&archived=1").catch(function(){ return null; })
+  ]).then(function(res){
+    var list = ((res[0] && res[0].orders) || []);
+    var ja = res[1];
+    ARCH = {};
+    if(ja && ja.archived === true){
+      (ja.orders||[]).forEach(function(o){ if(o && o.id && o.archived) ARCH[o.id] = o; });
+    }
     S.srv = {};
-    list.forEach(function(o){ if(o && o.id) S.srv[o.id] = o; });
+    list.forEach(function(o){ if(o && o.id && !ARCH[o.id]) S.srv[o.id] = o; });
     saveState(); SRV.ready = true; SRV.lastErr = "";
+    pruneLocalDuplicates();
     return list;
   }).catch(function(e){ SRV.ready = false; SRV.lastErr = (e && e.error) || "net"; return []; });
 }
-function apiOrderCreate(draft){
-  return apiCall("POST", "", { action:"create", order:draft }).then(function(j){ return j.order || null; });
+function newReqId(){
+  try{ if(window.crypto && crypto.randomUUID) return crypto.randomUUID(); }catch(e){}
+  return "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+}
+var PENDING_REQ = "";
+function apiOrderCreate(draft, reqId){
+  return apiCall("POST", "", { action:"create", order:draft, reqId:reqId || "" }).then(function(j){ return j.order || null; });
 }
 function apiOrderGet(id){
   return apiCall("GET", "id=" + encodeURIComponent(id)).then(function(j){ return srvPut(j.order); });
@@ -3821,6 +3940,54 @@ function apiReview(id, decision){
 function apiCancelOrder(id){
   return apiCall("POST", "", { action:"cancel", id:id }).then(function(j){ return j.order || null; });
 }
+function apiApprove(id){
+  return apiCall("POST", "", { action:"approve", id:id }).then(function(j){ return j.order || null; });
+}
+function approvePrice(id, btn){
+  if(btn) btn.disabled = true;
+  apiApprove(id).then(function(order){
+    if(order) srvPut(order);
+    renderStatus(); renderPayBox(); renderOwner();
+  }).catch(function(){
+    if(btn) btn.disabled = false;
+  });
+}
+function apiComplain(id, text){
+  return apiCall("POST", "", { action:"complain", id:id, text:text }).then(function(j){ return j.order || null; });
+}
+function apiHideOrder(id){
+  return apiCall("POST", "", { action:"hide", id:id }).then(function(j){ return j.order || null; });
+}
+function sendComplaint(id){
+  var ta = document.querySelector('[data-complaintext="' + id + '"]');
+  var msg = document.querySelector('[data-complainmsg="' + id + '"]');
+  var txt = ta ? String(ta.value || "").trim() : "";
+  if(!txt){ if(msg){ msg.hidden = false; msg.className = "paymsg bad"; msg.textContent = t("complainPh"); } return; }
+  apiComplain(id, txt).then(function(order){
+    if(!order){ if(msg){ msg.hidden = false; msg.className = "paymsg bad"; msg.textContent = t("complainErr"); } return; }
+    srvPut(order);
+    renderStatus(); renderPayBox(); renderOwner();
+  }).catch(function(e){
+    var code = (e && e.error) || "fail";
+    var m2 = document.querySelector('[data-complainmsg="' + id + '"]');
+    if(m2){ m2.hidden = false; m2.className = "paymsg bad"; m2.textContent = (code === "window_closed") ? t("complainErrWindow") : t("complainErr"); }
+  });
+}
+function hideCustomerOrder(id, btn){
+  if(btn && btn.getAttribute("data-armed") !== "1"){
+    btn.setAttribute("data-armed", "1");
+    btn.textContent = t("custHideSure");
+    return;
+  }
+  if(btn) btn.disabled = true;
+  apiHideOrder(id).then(function(){
+    if(S.srv) delete S.srv[id];
+    saveState();
+    renderStatus(); renderPayBox(); renderOwner();
+  }).catch(function(){
+    if(btn){ btn.disabled = false; btn.setAttribute("data-armed", ""); btn.textContent = t("custHideOrder"); }
+  });
+}
 function apiArchiveOrder(id, want){
   return apiCall("POST", "", { action:"archive", id:id, archived: want !== false }).then(function(j){ return j.order || null; });
 }
@@ -3830,11 +3997,15 @@ function archiveOwnerOrder(id, want){
   var msg = card ? card.querySelector("[data-ownmsg]") : null;
   apiArchiveOrder(id, want).then(function(order){
     if(want){
-      delete S.srv[id];
-      if(order) ARCH[id] = order; else ARCH[id] = { id:id, archived:true };
+      /* لو السيرفر مرجّعش archived:true يبقى الأرشفة ما اتنفذتش فعلًا */
+      if(!order || order.archived !== true){ setMsg(msg, t("ownErr"), "bad"); return; }
+      /* بنسيب نسخة السيرفر في الكاش ومعلّمة مؤرشف، عشان نسخة الجهاز القديمة ما تطلعش «مش على السيرفر» */
+      srvPut(order);
+      ARCH[id] = order;
     } else {
+      if(!order || order.archived === true){ setMsg(msg, t("ownErr"), "bad"); return; }
       delete ARCH[id];
-      if(order) srvPut(order);
+      srvPut(order);
     }
     saveState();
     renderOwner(); renderStatus(); renderPayBox();
@@ -4074,13 +4245,25 @@ function submitOrder(){
   var btn = el("orderSubmit");
   if(btn) btn.disabled = true;
   note.textContent = t("orderSaving");
-  apiOrderCreate(draft).then(function(o){
+  /* نفس التوكن بيفضل مع الطلب لحد ما ينجح، فأي إعادة إرسال بترجع نفس الطلب */
+  if(!PENDING_REQ) PENDING_REQ = newReqId();
+  var reqId = PENDING_REQ;
+  function done(o){
     if(btn) btn.disabled = false;
+    PENDING_REQ = "";
     if(o) srvPut(o);
     finishOrder((o && o.id) ? o.id : "", draft, isSell, ask, who, note);
-  }).catch(function(){
+  }
+  function failed(){
     if(btn) btn.disabled = false;
     finishOrder("", draft, isSell, ask, who, note);
+  }
+  apiOrderCreate(draft, reqId).then(done).catch(function(e){
+    if(e && e.error === "duplicate_in_flight"){
+      setTimeout(function(){ apiOrderCreate(draft, reqId).then(done).catch(failed); }, 900);
+      return;
+    }
+    failed();
   });
 }
 /* الطلب بيتحفظ على السيرفر الأول لو ينفع، وبعدها رسالة تيليجرام زي الأول.
@@ -4380,6 +4563,21 @@ function bindAll(){
     if(cc){ e.preventDefault(); cancelCustomerOrder(cc.getAttribute("data-cancel"), cc); return; }
     var ld = e.target.closest("[data-localdel]");
     if(ld){ e.preventDefault(); removeLocalOrder(ld.getAttribute("data-localdel")); return; }
+    var ap = e.target.closest("[data-approve]");
+    if(ap){ e.preventDefault(); approvePrice(ap.getAttribute("data-approve"), ap); return; }
+    var dt = e.target.closest("[data-donetoggle]");
+    if(dt){ e.preventDefault(); CUST_DONE = !CUST_DONE; renderStatus(); return; }
+    var odt = e.target.closest("[data-owndonetoggle]");
+    if(odt){ e.preventDefault(); OWN_DONE = !OWN_DONE; renderOwner(); return; }
+    var cp = e.target.closest("[data-complain]");
+    if(cp){ e.preventDefault();
+      var cb = document.querySelector('[data-complainbox="' + cp.getAttribute("data-complain") + '"]');
+      if(cb){ cb.hidden = !cb.hidden; if(!cb.hidden){ var ta2 = cb.querySelector("textarea"); if(ta2) ta2.focus(); } }
+      return; }
+    var cs = e.target.closest("[data-complainsend]");
+    if(cs){ e.preventDefault(); sendComplaint(cs.getAttribute("data-complainsend")); return; }
+    var hd = e.target.closest("[data-hide]");
+    if(hd){ e.preventDefault(); hideCustomerOrder(hd.getAttribute("data-hide"), hd); return; }
     var pv = e.target.closest("[data-ownpay]");
     if(pv){ e.preventDefault(); saveOwnerPayment(pv.closest(".own-card"), pv.getAttribute("data-ownpay")); return; }
     var cl = e.target.closest("[data-ownclose]");
@@ -4399,7 +4597,10 @@ function bindAll(){
     if(!SRV.arch){ renderOwner(); return; }
     apiCall("GET", "scope=all&archived=1").then(function(j){
       ARCH = {};
-      (j.orders || []).forEach(function(o){ if(o && o.id) ARCH[o.id] = o; });
+      /* بنثق في الرد بس لو السيرفر بيقول إنه رد أرشيف فعلاً (النسخة الجديدة) */
+      if(j && j.archived === true){
+        (j.orders || []).forEach(function(o){ if(o && o.id && o.archived) ARCH[o.id] = o; });
+      }
       renderOwner();
     }).catch(function(){ renderOwner(); });
   });
@@ -4450,7 +4651,13 @@ function bindAll(){
   });
 
   /* طلباتك */
-  el("ordBtn").addEventListener("click", function(){ go("orders"); });
+  el("ordBtn").addEventListener("click", function(){
+    go("orders");
+    /* بنجيب نسخة السيرفر كل مرة بتفتح فيها «طلباتك»، عشان العميل يشوف نسخة السيرفر مش نسخة الكاش */
+    if(apiToken()){
+      apiMine().then(function(){ renderStatus(); renderPayBox(); }).catch(function(){});
+    }
+  });
 
   /* الخطوات + المواصفات */
   document.addEventListener("click", function(e){
