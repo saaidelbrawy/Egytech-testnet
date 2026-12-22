@@ -49,6 +49,8 @@ module.exports = async function handler(req, res) {
   if (order.uid !== user.uid) return U.send(res, 403, { ok: false, error: "not_your_order" });
 
   if (order.review === "rejected") return U.send(res, 409, { ok: false, error: "order_rejected" });
+  const dcl = U.decorate(order);
+  if (dcl.closed) return U.send(res, 409, { ok: false, error: "order_closed" });
   if (order.review !== "accepted") return U.send(res, 409, { ok: false, error: "not_accepted" });
   const total = U.round2(order.totalPi);
   if (!(total > 0)) {
