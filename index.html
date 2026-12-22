@@ -4849,7 +4849,7 @@ function bindAll(){
    ===================================================================== */
 (function(){
   var SANDBOX = !!(window.EGYTECH_PAY && window.EGYTECH_PAY.sandbox);
-  var SCOPES = ["username"];
+  var SCOPES = ["username", "payments", "wallet_address"];
   var SEEN = "egytech.pi.seen";
   var busy = false, accessToken = null;
 
