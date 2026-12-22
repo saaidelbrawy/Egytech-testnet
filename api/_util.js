@@ -56,6 +56,7 @@ function decorate(o) {
   out.paidPi = paid;
   out.remainingPi = total > 0 ? Math.max(0, round2(total - paid)) : 0;
   out.status = statusOf(o);
+  out.stage = Math.max(0, Math.min(3, Number(o && o.stage) || 0));
   out.review = (o && o.review) || "new";
   out.canPrice = out.review === "accepted" && paid <= total;
   out.canPay = out.review === "accepted" && total > 0 && paid + 1e-9 < total;

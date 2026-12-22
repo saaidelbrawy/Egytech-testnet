@@ -98,6 +98,7 @@ async function onPost(req, res, user) {
       note: U.str(src.note, 300),
       lang: U.str(src.lang, 2) === "en" ? "en" : "ar",
       review: "new",
+      stage: 0,
       reviewedAt: null,
       reviewedBy: null,
       totalPi: null,
@@ -127,8 +128,25 @@ async function onPost(req, res, user) {
     }
 
     order.totalPi = total;
+    if (!(Number(order.stage) > 0)) order.stage = 1;
     order.pricedAt = new Date().toISOString();
     order.pricedBy = user.username || "owner";
+    const saved = await store.saveOrder(order);
+    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+  }
+
+  if (action === "stage") {
+    if (!owner) return U.send(res, 403, { ok: false, error: "not_owner" });
+    const id = U.str(body.id, 40);
+    const stage = Number(body.stage);
+    if (!id) return U.send(res, 400, { ok: false, error: "missing_id" });
+    if (!isFinite(stage) || stage < 0 || stage > 3 || Math.floor(stage) !== stage) {
+      return U.send(res, 400, { ok: false, error: "bad_stage" });
+    }
+    const order = await store.getOrder(id);
+    if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
+    order.stage = stage;
+    order.stageAt = new Date().toISOString();
     const saved = await store.saveOrder(order);
     return U.send(res, 200, { ok: true, order: U.decorate(saved) });
   }
