@@ -16,6 +16,8 @@ const INDEX = "egytech:orders";
 const OP = "egytech:order:";
 const PP = "egytech:pay:";
 const REQ = "egytech:req:";
+const PAY = "egytech:payouts";
+const USERS = "egytech:users";
 const ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 function configured() { return !!(BASE && TOKEN); }
@@ -121,6 +123,41 @@ async function setRequest(key, value, ttlSeconds) {
   return true;
 }
 
+/* لوج الدفعات التجريبية (A2U) */
+async function addPayout(rec) {
+  await cmd(["LPUSH", PAY, JSON.stringify(rec)]);
+  await cmd(["LTRIM", PAY, "0", "199"]);
+  return rec;
+}
+
+async function listPayouts(limit) {
+  const n = Math.max(1, Math.min(200, Number(limit) || 20));
+  const raw = await cmd(["LRANGE", PAY, "0", String(n - 1)]);
+  const out = [];
+  (raw || []).forEach(function (r) { try { out.push(JSON.parse(r)); } catch (e) {} });
+  return out;
+}
+
+/* المستخدمين اللي سجلوا دخول — عشان المالك يختار uid من غير ما يكتبه */
+async function recordUser(uid, username) {
+  if (!uid) return false;
+  await cmd(["HSET", USERS, uid, JSON.stringify({ uid: uid, username: username || "", at: new Date().toISOString() })]);
+  return true;
+}
+
+async function listUsers(limit) {
+  const n = Math.max(1, Math.min(200, Number(limit) || 20));
+  const raw = await cmd(["HGETALL", USERS]);
+  const out = [];
+  if (Array.isArray(raw)) {
+    for (let i = 0; i < raw.length; i += 2) {
+      try { out.push(JSON.parse(raw[i + 1])); } catch (e) {}
+    }
+  }
+  out.sort(function (a, b) { return String(b.at || "").localeCompare(String(a.at || "")); });
+  return out.slice(0, n);
+}
+
 /* true = أول مرة نشوف الدفعة دي، false = اتسجلت قبل كده */
 async function claimPayment(paymentId) {
   if (!paymentId) return false;
@@ -139,6 +176,10 @@ module.exports = {
   getOrder: getOrder,
   saveOrder: saveOrder,
   listOrders: listOrders,
+  addPayout: addPayout,
+  listPayouts: listPayouts,
+  recordUser: recordUser,
+  listUsers: listUsers,
   claimRequest: claimRequest,
   getRequest: getRequest,
   setRequest: setRequest,

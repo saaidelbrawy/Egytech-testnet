@@ -20,7 +20,7 @@ const auth = require("./_auth");
 const U = require("./_util");
 
 /* علامة النسخة: بترجع في ردود السيرفر عشان نتأكد من بره أي نسخة شغالة */
-const BUILD = "egytech-v10-2026-12-22";
+const BUILD = "egytech-v11-2026-12-22";
 
 const MAX_PER_USER = 30;
 const MAX_TOTAL = 100000;
@@ -58,6 +58,8 @@ async function onGet(req, res, user) {
   const owner = auth.isOwner(user);
 
   if (q.action === "session") {
+    /* بنسجل الحسابات اللي بتدخل، عشان المالك يلاقي uid بتاعهم في شاشة تجربة الدفع */
+    try { await store.recordUser(user.uid, user.username); } catch (e) {}
     return U.send(res, 200, { ok: true, signedIn: true, uid: user.uid, username: user.username || "", owner: owner, build: BUILD });
   }
 
