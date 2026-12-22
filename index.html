@@ -533,6 +533,8 @@ a{color:inherit;text-decoration:none}
 .own-price{display:flex;align-items:center;gap:8px;margin-top:12px}
 .own-price .input{flex:1 1 auto;min-width:0}
 .own-price .btn-primary{flex:0 0 auto;padding:11px 14px;font-size:12.5px}
+.own-head-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.own-arch{opacity:.82}
 .own-refresh{padding:9px 12px;border-radius:var(--r-md);border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--text);font-size:11.5px;font-weight:800}
 .state.new{background:var(--gold-soft);color:var(--gold2);border-color:var(--gold-line)}
 .state.wait{background:var(--violet-soft);color:var(--violet2);border-color:var(--violet-line)}
@@ -1212,7 +1214,7 @@ html[lang="ar"] .legal[data-lang="en"], html[lang="en"] .legal[data-lang="ar"]{d
         <div class="page-sub"><svg class="ic"><use href="#i-shield"/></svg><span data-i18n="ownSub">لوحة المالك</span></div>
         <h2 class="page-title" data-i18n="ownTitle">الطلبات الواردة</h2>
       </div>
-      <button class="own-refresh" type="button" id="ownRefresh" data-i18n="ownRefresh">تحديث</button>
+      <div class="own-head-btns"><button class="own-refresh" type="button" id="ownArchToggle"><span id="ownArchLabel" data-i18n="ownArchToggle">عرض المؤرشفة</span></button><button class="own-refresh" type="button" id="ownRefresh" data-i18n="ownRefresh">تحديث</button></div>
     </div>
     <div id="ownerList"></div>
     <p class="fine"><svg class="ic"><use href="#i-info"/></svg><span data-i18n="ownFine">الشاشة دي بتظهر لحساب المالك بس، والسيرفر هو اللي بيتأكد من الحساب.</span></p>
@@ -1724,6 +1726,11 @@ ar:{
   custCancel:"إلغاء الطلب", custCancelSure:"متأكد؟ اضغط تاني", custCancelled:"الطلب اتلغي.",
   custRemoveLocal:"حذف من جهازي", localRemoved:"اتحذف من جهازك.",
   ownDelete:"حذف الطلب", ownDeleteSure:"تأكيد الحذف؟", ownDeleted:"الطلب اتحذف.",
+  ownArchive:"أرشفة", ownUnarchive:"إرجاع", ownArchivedTag:"مؤرشف",
+  ownArchivedMsg:"الطلب اتأرشف. اختفى من لوحة المالك، والعميل لسه شايفه في «طلباتك».",
+  ownUnarchivedMsg:"الطلب رجع للوحة المالك.",
+  ownArchToggle:"عرض المؤرشفة", ownArchHide:"إخفاء المؤرشفة", ownArchSection:"المؤرشفة",
+  ownArchEmpty:"مفيش طلبات مؤرشفة.",
   srvCancelled:"ملغي", cancelDelivered:"الطلب اتسلّم خلاص، مينفعش يتلغي.",
   ownPayLog:"سجل الدفعات", ownNoPayments:"مفيش دفعات متسجلة لسه.",
   payCountLine:"عدد الدفعات المسجلة: {n}",
@@ -1919,6 +1926,11 @@ en:{
   custCancel:"Cancel order", custCancelSure:"Sure? Tap again", custCancelled:"Order cancelled.",
   custRemoveLocal:"Remove from my device", localRemoved:"Removed from your device.",
   ownDelete:"Delete order", ownDeleteSure:"Confirm delete?", ownDeleted:"Order deleted.",
+  ownArchive:"Archive", ownUnarchive:"Restore", ownArchivedTag:"Archived",
+  ownArchivedMsg:"Order archived. It is hidden from the owner panel; the customer still sees it in Orders.",
+  ownUnarchivedMsg:"Order is back in the owner panel.",
+  ownArchToggle:"Show archived", ownArchHide:"Hide archived", ownArchSection:"Archived",
+  ownArchEmpty:"No archived orders.",
   srvCancelled:"Cancelled", cancelDelivered:"This order was already delivered, so it cannot be cancelled.",
   ownPayLog:"Payment log", ownNoPayments:"No payments recorded yet.",
   payCountLine:"Payments recorded: {n}",
@@ -2691,7 +2703,38 @@ function paymentLogHtml(o){
   }).join("");
   return '<div class="own-paylog"><div class="own-paylog-h">' + esc(t("ownPayLog")) + '</div>' + rows + '</div>';
 }
+function ownArchCardHtml(o){
+  var id = esc(o.id);
+  var total = Number(o.totalPi) || 0, paid = Number(o.paidPi) || 0;
+  var rem = total > 0 ? Math.max(0, Math.round((total - paid) * 100) / 100) : 0;
+  var h = '<div class="own-card own-arch" data-own="' + id + '">';
+  h += '<div class="own-top"><div>'
+     +   '<div class="ticket-id"><svg class="ic"><use href="#i-tag"/></svg><span class="latin">#' + id + '</span></div>'
+     +   '<div class="ticket-dev">' + esc(o.device || "—") + '</div>'
+     +   '<div class="ticket-fault">' + esc(o.service || "") + (o.fault ? " — " + esc(o.fault) : "") + '</div>'
+     + '</div><span class="state new"><span class="dot"></span>' + esc(t("ownArchivedTag")) + '</span></div>';
+  h += '<div class="own-meta">'
+     + '<div><span>' + esc(t("ownCustomer")) + ':</span> <b>' + esc(o.name || "—") + '</b></div>'
+     + '<div><span>' + esc(t("ownWhen")) + ':</span> <b class="latin" dir="ltr">' + esc(ownDate(o.createdAt)) + '</b></div>'
+     + '</div>';
+  if(o.review === "accepted"){
+    h += '<div class="own-bal">'
+       + '<div class="payrow"><span>' + esc(t("payTotal")) + '</span><b dir="ltr">' + (total > 0 ? esc(piFmt(total) + " Pi") : esc(t("ownNoPrice"))) + '</b></div>'
+       + '<div class="payrow"><span>' + esc(t("payPaid")) + '</span><b dir="ltr">' + esc(piFmt(paid) + " Pi") + '</b></div>'
+       + '<div class="payrow"><span>' + esc(t("payRemain")) + '</span><b dir="ltr">' + (total > 0 ? esc(piFmt(rem) + " Pi") : "—") + '</b></div>'
+       + '</div>';
+    h += paymentLogHtml(o);
+  }
+  h += '<div class="own-actions">'
+     + '<button class="btn-ghost" type="button" data-ownarchive="' + id + '" data-want="0">' + esc(t("ownUnarchive")) + '</button>'
+     + '<button class="btn-ghost danger" type="button" data-owndelete="' + id + '">' + esc(t("ownDelete")) + '</button>'
+     + '</div>';
+  h += '<p class="paymsg" data-ownmsg="' + id + '" hidden></p>';
+  h += '</div>';
+  return h;
+}
 function ownCardHtml(o){
+  if(o && o.archived) return ownArchCardHtml(o);
   var id = esc(o.id);
   var total = Number(o.totalPi) || 0, paid = Number(o.paidPi) || 0;
   var rem = total > 0 ? Math.max(0, Math.round((total - paid) * 100) / 100) : 0;
@@ -2759,6 +2802,9 @@ function ownCardHtml(o){
   }
   h += '<div class="own-actions">'
      + '<button class="btn-ghost" type="button" data-ownclose="' + id + '" data-open="' + (o.closed ? "1" : "0") + '">' + esc(o.closed ? t("ownUnclose") : t("ownClose")) + '</button>'
+     + '</div>';
+  h += '<div class="own-actions">'
+     + '<button class="btn-ghost" type="button" data-ownarchive="' + id + '" data-want="1">' + esc(t("ownArchive")) + '</button>'
      + '<button class="btn-ghost danger" type="button" data-owndelete="' + id + '">' + esc(t("ownDelete")) + '</button>'
      + '</div>';
   h += '<p class="paymsg" data-ownmsg="' + id + '" hidden></p>';
@@ -2791,13 +2837,27 @@ function renderOwner(){
   var box = el("ownerList");
   if(!box) return;
   if(!SRV.owner){ box.innerHTML = ""; return; }
-  var list = srvList();
+  var list = srvList().filter(function(o){ return !o.archived; });
   var localOnly = localOnlyOrders();
-  if(!list.length && !localOnly.length){
+  var arch = [];
+  if(SRV.arch){
+    for(var k in ARCH){ if(ARCH[k] && ARCH[k].id) arch.push(ARCH[k]); }
+    arch.sort(function(a,b){ return String(b.createdAt||"").localeCompare(String(a.createdAt||"")); });
+  }
+  if(el("ownArchLabel")){
+    var lk = SRV.arch ? "ownArchHide" : "ownArchToggle";
+    el("ownArchLabel").setAttribute("data-i18n", lk);
+    el("ownArchLabel").textContent = t(lk);
+  }
+  if(!list.length && !localOnly.length && !arch.length){
     box.innerHTML = '<div class="ord-empty"><svg class="ic"><use href="#i-shield"/></svg><b>' + esc(t("ownEmptyT")) + '</b><span>' + esc(t("ownEmptyS")) + '</span></div>';
     return;
   }
   var html = list.map(ownCardHtml).join("");
+  if(SRV.arch){
+    html += '<div class="own-section">' + esc(t("ownArchSection")) + '</div>'
+         + (arch.length ? arch.map(ownCardHtml).join("") : '<p class="paymsg">' + esc(t("ownArchEmpty")) + '</p>');
+  }
   if(localOnly.length){
     html += '<div class="own-section">' + esc(t("localOnlyTitle")) + '</div>' + localOnly.map(localOnlyCardHtml).join("");
   }
@@ -3662,7 +3722,8 @@ function setStep(n){
    كل حاجة مهمة (مين المستخدم، مين المالك، السعر، المدفوع، الباقي) بتيجي من
    السيرفر. المتصفح بيعرض بس، ومش هو اللي بيقرر.
    ===================================================================== */
-var SRV = { ready:false, owner:false, user:"", lastErr:"" };
+var SRV = { ready:false, owner:false, user:"", lastErr:"", arch:false };
+var ARCH = {};
 
 function apiUrl(q){ var c = window.EGYTECH_API || {}; return (c.orders || "/api/orders") + (q ? ("?" + q) : ""); }
 function apiToken(){ return String(window.EGYTECH_TOKEN || ""); }
@@ -3759,6 +3820,30 @@ function apiReview(id, decision){
 }
 function apiCancelOrder(id){
   return apiCall("POST", "", { action:"cancel", id:id }).then(function(j){ return j.order || null; });
+}
+function apiArchiveOrder(id, want){
+  return apiCall("POST", "", { action:"archive", id:id, archived: want !== false }).then(function(j){ return j.order || null; });
+}
+function archiveOwnerOrder(id, want){
+  if(!SRV.owner) return;
+  var card = document.querySelector('[data-own="' + id + '"]');
+  var msg = card ? card.querySelector("[data-ownmsg]") : null;
+  apiArchiveOrder(id, want).then(function(order){
+    if(want){
+      delete S.srv[id];
+      if(order) ARCH[id] = order; else ARCH[id] = { id:id, archived:true };
+    } else {
+      delete ARCH[id];
+      if(order) srvPut(order);
+    }
+    saveState();
+    renderOwner(); renderStatus(); renderPayBox();
+    var c2 = document.querySelector('[data-own="' + id + '"]');
+    setMsg(c2 ? c2.querySelector("[data-ownmsg]") : null, want ? t("ownArchivedMsg") : t("ownUnarchivedMsg"), "ok");
+  }).catch(function(e){
+    var code = (e && e.error) || "fail";
+    setMsg(msg, (code === "not_owner" || code === "not_signed_in") ? t("ownErrAuth") : t("ownErr"), "bad");
+  });
 }
 function apiDeleteOrder(id){
   return apiCall("POST", "", { action:"delete", id:id }).then(function(j){ return j; });
@@ -4287,6 +4372,8 @@ function bindAll(){
     if(b){ e.preventDefault(); doPay(b.closest(".paybox")); return; }
     var sv = e.target.closest("[data-ownsave]");
     if(sv){ e.preventDefault(); saveOwnerPrice(sv.closest(".own-card"), sv.getAttribute("data-ownsave")); return; }
+    var arc = e.target.closest("[data-ownarchive]");
+    if(arc){ e.preventDefault(); archiveOwnerOrder(arc.getAttribute("data-ownarchive"), arc.getAttribute("data-want") !== "0"); return; }
     var del = e.target.closest("[data-owndelete]");
     if(del){ e.preventDefault(); deleteOwnerOrder(del.getAttribute("data-owndelete"), del); return; }
     var cc = e.target.closest("[data-cancel]");
@@ -4305,6 +4392,16 @@ function bindAll(){
   if(el("acctOwn")) el("acctOwn").addEventListener("click", function(){
     el("acctSheet").hidden = true;
     go("owner");
+  });
+  if(el("ownArchToggle")) el("ownArchToggle").addEventListener("click", function(){
+    if(!SRV.owner) return;
+    SRV.arch = !SRV.arch;
+    if(!SRV.arch){ renderOwner(); return; }
+    apiCall("GET", "scope=all&archived=1").then(function(j){
+      ARCH = {};
+      (j.orders || []).forEach(function(o){ if(o && o.id) ARCH[o.id] = o; });
+      renderOwner();
+    }).catch(function(){ renderOwner(); });
   });
   if(el("ownRefresh")) el("ownRefresh").addEventListener("click", function(){
     if(!SRV.owner) return;
