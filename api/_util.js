@@ -41,6 +41,8 @@ function statusOf(o) {
   if (review === "rejected") return "rejected";
   if (review !== "accepted") return "new";
   if (!(total > 0)) return "accepted";
+  /* السعر بيتعرض للعميل لحد ما يوافق عليه — والحالة دي بتظهر طول ما مفيش دفع */
+  if (o && o.approval && o.approval.status === "pending" && paid <= 0) return "awaiting_approval";
   if (paid <= 0) return "priced";
   if (paid + 1e-9 < total) return "partial";
   return "paid";
@@ -64,7 +66,22 @@ function decorate(o) {
   out.cancelled = !!(o && o.cancelled);
   out.canPrice = out.review === "accepted" && paid <= total;
   out.canPay = !out.closed && !out.cancelled && out.review === "accepted" && total > 0 && paid + 1e-9 < total;
-  out.canCancel = !out.cancelled && !out.closed && out.stage < 3 && paid <= 0;
+  /* موافقة العميل على السعر: الطلبات القديمة اللي اتسعرت قبل القاعدة دي بتتحسب موافق عليها */
+  out.approval = (o && o.approval) || null;
+  out.awaitingApproval = !!(out.approval && out.approval.status === "pending");
+  out.priceApproved = !out.awaitingApproval && (!!(out.approval && out.approval.status === "approved") || (!out.approval && total > 0));
+  out.canApprove = !!(out.awaitingApproval && total > 0 && !out.cancelled);
+  /* الإلغاء متاح لحد ما العميل يوافق على السعر (وقبل أي دفع) */
+  out.canCancel = !out.cancelled && !out.closed && paid <= 0 && !out.priceApproved;
+  out.deliveredAt = (o && o.deliveredAt) || null;
+  out.customerHidden = !!(o && o.customerHidden);
+  out.complaint = (o && o.complaint) || null;
+  var dms = out.deliveredAt ? Date.parse(out.deliveredAt) : 0;
+  out.complaintWindowOpen = !!(dms && (Date.now() - dms) < 48 * 60 * 60 * 1000);
+  out.canComplain = !!(out.closed && out.complaintWindowOpen && !out.complaint && !out.customerHidden);
+  out.canHide = !!(out.closed && !out.customerHidden);
+  /* العميل مالوش أي زرار بعد ما الجهاز يتستلم، لحد ما الطلب يخلص */
+  out.customerHasActions = !!(out.canCancel || out.canApprove);
   out.overpaid = total > 0 && paid > total + 1e-9;
   return out;
 }

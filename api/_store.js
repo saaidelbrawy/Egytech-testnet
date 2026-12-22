@@ -15,6 +15,7 @@ const TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TO
 const INDEX = "egytech:orders";
 const OP = "egytech:order:";
 const PP = "egytech:pay:";
+const REQ = "egytech:req:";
 const ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 function configured() { return !!(BASE && TOKEN); }
@@ -105,6 +106,21 @@ async function deleteOrder(id) {
   return true;
 }
 
+/* مفاتيح منع تكرار الطلب: egytech:req:<uid>:<token> */
+async function claimRequest(key, ttlSeconds) {
+  const r = await cmd(["SET", REQ + key, "pending", "NX", "EX", String(ttlSeconds || 600)]);
+  return r === "OK";
+}
+
+async function getRequest(key) {
+  return await cmd(["GET", REQ + key]);
+}
+
+async function setRequest(key, value, ttlSeconds) {
+  await cmd(["SET", REQ + key, String(value), "EX", String(ttlSeconds || 600)]);
+  return true;
+}
+
 /* true = أول مرة نشوف الدفعة دي، false = اتسجلت قبل كده */
 async function claimPayment(paymentId) {
   if (!paymentId) return false;
@@ -123,6 +139,9 @@ module.exports = {
   getOrder: getOrder,
   saveOrder: saveOrder,
   listOrders: listOrders,
+  claimRequest: claimRequest,
+  getRequest: getRequest,
+  setRequest: setRequest,
   claimPayment: claimPayment,
   releasePayment: releasePayment,
   deleteOrder: deleteOrder

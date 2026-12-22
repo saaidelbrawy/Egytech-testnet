@@ -4,10 +4,13 @@
    GET  /api/orders?scope=mine          طلبات المستخدم الحالي
    GET  /api/orders?scope=all           كل الطلبات — للمالك بس
    GET  /api/orders?id=EG-XXXXXX        طلب واحد (صاحبه أو المالك)
-   POST /api/orders  {action:"create", order:{...}}     إنشاء طلب
+   POST /api/orders  {action:"create", order:{...}, reqId}  إنشاء طلب (reqId بيمنع التكرار لو اتبعت مرتين)
    POST /api/orders  {action:"price", id, totalPi}      المالك بيحدد الإجمالي
    POST /api/orders  {action:"archive", id, archived}   المالك بيأرشف الطلب (بيختفي من لوحته بس)
    GET  /api/orders?scope=all&archived=1                الطلبات المؤرشفة (المالك بس)
+   POST /api/orders  {action:"approve", id}             موافقة العميل على السعر
+   POST /api/orders  {action:"hide", id}                العميل بيشيل طلب مكتمل من عنده (على السيرفر)
+   POST /api/orders  {action:"complain", id, text}      شكوى بعد التسليم (٤٨ ساعة من وقت التسليم)
 
    الهوية من سيرفر Pi بالتوكن، والمبلغ المدفوع بيتحسب من دفعات Pi بس،
    ومفيش أي قيمة جاية من المتصفح بتحدد السعر ولا المدفوع. */
@@ -16,23 +19,27 @@ const store = require("./_store");
 const auth = require("./_auth");
 const U = require("./_util");
 
+/* علامة النسخة: بترجع في ردود السيرفر عشان نتأكد من بره أي نسخة شغالة */
+const BUILD = "egytech-v10-2026-12-22";
+
 const MAX_PER_USER = 30;
 const MAX_TOTAL = 100000;
 
 module.exports = async function handler(req, res) {
   if (req.method !== "GET" && req.method !== "POST") {
-    return U.send(res, 405, { ok: false, error: "method_not_allowed" });
+    return U.send(res, 405, { ok: false, error: "method_not_allowed", build: BUILD });
   }
   if (!store.configured()) {
     return U.send(res, 503, {
       ok: false,
       error: "storage_not_configured",
+      build: BUILD,
       message: "Server storage is not set up yet. Add the Upstash Redis integration in Vercel."
     });
   }
 
   const user = await auth.whoami(req);
-  if (!user) return U.send(res, 401, { ok: false, error: "not_signed_in" });
+  if (!user) return U.send(res, 401, { ok: false, error: "not_signed_in", build: BUILD });
 
   try {
     if (req.method === "GET") return await onGet(req, res, user);
@@ -51,7 +58,7 @@ async function onGet(req, res, user) {
   const owner = auth.isOwner(user);
 
   if (q.action === "session") {
-    return U.send(res, 200, { ok: true, signedIn: true, uid: user.uid, username: user.username || "", owner: owner });
+    return U.send(res, 200, { ok: true, signedIn: true, uid: user.uid, username: user.username || "", owner: owner, build: BUILD });
   }
 
   if (q.scope === "all") {
@@ -66,7 +73,8 @@ async function onGet(req, res, user) {
   if (q.scope === "mine") {
     const orders = await store.listOrders(200);
     /* الطلب الملغي بيختفي من قايمة العميل */
-    const mine = orders.filter(function (o) { return o && o.uid === user.uid && !o.cancelled; });
+    /* الملغي وكل اللي العميل شاله من عنده بيختفوا من قايمته */
+    const mine = orders.filter(function (o) { return o && o.uid === user.uid && !o.cancelled && !o.customerHidden; });
     return U.send(res, 200, { ok: true, orders: mine.map(U.decorate) });
   }
 
@@ -87,6 +95,27 @@ async function onPost(req, res, user) {
 
   if (action === "create") {
     const src = (body.order && typeof body.order === "object") ? body.order : {};
+
+    /* نفس الطلب لو اتبعت مرتين بنفس التوكن بيرجع نفس الطلب، مش طلب جديد */
+    const reqId = U.str(body.reqId, 64);
+    const reqKey = reqId ? (user.uid + ":" + reqId) : "";
+    if (reqKey) {
+      const seen = await store.getRequest(reqKey);
+      if (seen && seen !== "pending") {
+        const old = await store.getOrder(seen);
+        if (old) return U.send(res, 200, { ok: true, order: U.decorate(old), deduped: true });
+      }
+      if (seen === "pending") return U.send(res, 409, { ok: false, error: "duplicate_in_flight" });
+      const claimed = await store.claimRequest(reqKey, 600);
+      if (!claimed) {
+        const seen2 = await store.getRequest(reqKey);
+        if (seen2 && seen2 !== "pending") {
+          const old2 = await store.getOrder(seen2);
+          if (old2) return U.send(res, 200, { ok: true, order: U.decorate(old2), deduped: true });
+        }
+        return U.send(res, 409, { ok: false, error: "duplicate_in_flight" });
+      }
+    }
     const all = await store.listOrders(500);
     const mine = all.filter(function (o) { return o && o.uid === user.uid; });
     if (mine.length >= MAX_PER_USER) return U.send(res, 429, { ok: false, error: "too_many_orders" });
@@ -118,6 +147,7 @@ async function onPost(req, res, user) {
     if (!order.name || !order.phone) return U.send(res, 400, { ok: false, error: "missing_contact" });
 
     const saved = await store.createOrder(order);
+    if (reqKey) await store.setRequest(reqKey, saved.id, 600);
     return U.send(res, 200, { ok: true, order: U.decorate(saved) });
   }
 
@@ -138,6 +168,11 @@ async function onPost(req, res, user) {
     }
 
     order.totalPi = total;
+    /* أي سعر جديد (أو تغيير في السعر) بيرجّع الموافقة لانتظار العميل */
+    var prevAppr = order.approval;
+    if (!prevAppr || U.round2(prevAppr.totalPi || 0) !== total) {
+      order.approval = { status: "pending", totalPi: total, at: new Date().toISOString(), by: user.username || "owner" };
+    }
     if (!(Number(order.stage) > 0)) order.stage = 1;
     order.pricedAt = new Date().toISOString();
     order.pricedBy = user.username || "owner";
@@ -153,12 +188,67 @@ async function onPost(req, res, user) {
     if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
     if (order.uid !== user.uid) return U.send(res, 403, { ok: false, error: "not_your_order" });
     if (order.cancelled) return U.send(res, 200, { ok: true, order: U.decorate(order) });
-    if (Number(order.stage) >= 3) return U.send(res, 409, { ok: false, error: "delivered" });
+    /* الإلغاء متاح لحد ما العميل يوافق على السعر */
+    if (U.decorate(order).priceApproved) return U.send(res, 409, { ok: false, error: "price_approved" });
     if (order.closed) return U.send(res, 409, { ok: false, error: "order_closed" });
     if (U.round2(order.paidPi || 0) > 0) return U.send(res, 409, { ok: false, error: "has_payments" });
     order.cancelled = true;
     order.cancelledAt = new Date().toISOString();
     order.cancelledBy = "customer";
+    const saved = await store.saveOrder(order);
+    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+  }
+
+  /* موافقة العميل على السعر */
+  if (action === "approve") {
+    const id = U.str(body.id, 40);
+    if (!id) return U.send(res, 400, { ok: false, error: "missing_id" });
+    const order = await store.getOrder(id);
+    if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
+    if (order.uid !== user.uid) return U.send(res, 403, { ok: false, error: "not_your_order" });
+    if (order.cancelled) return U.send(res, 409, { ok: false, error: "cancelled" });
+    if (!order.approval || order.approval.status !== "pending") {
+      return U.send(res, 409, { ok: false, error: "not_pending" });
+    }
+    order.approval = {
+      status: "approved",
+      totalPi: U.round2(order.totalPi),
+      requestedAt: order.approval.at || null,
+      at: new Date().toISOString(),
+      by: user.username || ""
+    };
+    const saved = await store.saveOrder(order);
+    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+  }
+
+  /* العميل بيشيل طلب مكتمل من عنده — على السيرفر، مش على الجهاز */
+  if (action === "hide") {
+    const id = U.str(body.id, 40);
+    if (!id) return U.send(res, 400, { ok: false, error: "missing_id" });
+    const order = await store.getOrder(id);
+    if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
+    if (order.uid !== user.uid) return U.send(res, 403, { ok: false, error: "not_your_order" });
+    if (!U.decorate(order).closed) return U.send(res, 409, { ok: false, error: "not_completed" });
+    order.customerHidden = true;
+    order.customerHiddenAt = new Date().toISOString();
+    const saved = await store.saveOrder(order);
+    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+  }
+
+  /* شكوى بعد التسليم — العميل، وفي أول ٤٨ ساعة من وقت التسليم بس */
+  if (action === "complain") {
+    const id = U.str(body.id, 40);
+    const text = U.str(body.text, 600);
+    if (!id) return U.send(res, 400, { ok: false, error: "missing_id" });
+    if (!text) return U.send(res, 400, { ok: false, error: "missing_text" });
+    const order = await store.getOrder(id);
+    if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
+    if (order.uid !== user.uid) return U.send(res, 403, { ok: false, error: "not_your_order" });
+    const d = U.decorate(order);
+    if (!d.closed) return U.send(res, 409, { ok: false, error: "not_completed" });
+    if (!d.complaintWindowOpen) return U.send(res, 409, { ok: false, error: "window_closed" });
+    if (order.complaint) return U.send(res, 200, { ok: true, order: d });
+    order.complaint = { text: text, at: new Date().toISOString(), by: user.username || "" };
     const saved = await store.saveOrder(order);
     return U.send(res, 200, { ok: true, order: U.decorate(saved) });
   }
@@ -250,6 +340,12 @@ async function onPost(req, res, user) {
     if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
     order.stage = stage;
     order.stageAt = new Date().toISOString();
+    /* وقت التسليم بيتسجل على السيرفر، ومنه بتتحسب الـ٤٨ ساعة */
+    if (stage === 3) {
+      if (!order.deliveredAt) order.deliveredAt = order.stageAt;
+    } else {
+      order.deliveredAt = null;
+    }
     const saved = await store.saveOrder(order);
     return U.send(res, 200, { ok: true, order: U.decorate(saved) });
   }
