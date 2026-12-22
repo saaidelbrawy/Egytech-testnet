@@ -13,7 +13,7 @@ const store = require("./_store");
 const auth = require("./_auth");
 const U = require("./_util");
 
-const BUILD = "egytech-v11b-2026-12-23";
+const BUILD = "egytech-v11c-2026-12-23";
 const MAX_AMOUNT = 100;
 const TESTNET_NAME = "Pi Testnet";
 const MAINNET_HOST = /(mainnet|\.pinet\.com$|^pinet\.com$)/i;
@@ -73,8 +73,14 @@ function getPi() {
 function safeMsg(e) {
   /* من غير أي تفاصيل ممكن تحتوي على الـ seed */
   const m = String((e && e.message) || e || "");
-  if (/^S[A-Z0-9]{55}$/.test(m)) return "sdk_error";
-  return m.replace(/S[A-Z0-9]{55}/g, "[seed]").slice(0, 200);
+  let extra = "";
+  try {
+    const d = e && e.response && e.response.data;
+    if (d) extra = typeof d === "string" ? d : JSON.stringify(d);
+  } catch (e2) {}
+  const out = (m + (extra ? " | " + extra : "")).slice(0, 400);
+  if (/^S[A-Z0-9]{55}$/.test(out)) return "sdk_error";
+  return out.replace(/S[A-Z0-9]{55}/g, "[seed]");
 }
 
 async function walletInfo(pi, StellarSdk) {
