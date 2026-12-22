@@ -1,0 +1,160 @@
+/* Egytech — طلبات العملاء (Vercel Serverless Function)
+
+   GET  /api/orders?action=session      مين المستخدم الحالي، وهل هو المالك
+   GET  /api/orders?scope=mine          طلبات المستخدم الحالي
+   GET  /api/orders?scope=all           كل الطلبات — للمالك بس
+   GET  /api/orders?id=EG-XXXXXX        طلب واحد (صاحبه أو المالك)
+   POST /api/orders  {action:"create", order:{...}}     إنشاء طلب
+   POST /api/orders  {action:"price", id, totalPi}      المالك بيحدد الإجمالي
+
+   الهوية من سيرفر Pi بالتوكن، والمبلغ المدفوع بيتحسب من دفعات Pi بس،
+   ومفيش أي قيمة جاية من المتصفح بتحدد السعر ولا المدفوع. */
+
+const store = require("./_store");
+const auth = require("./_auth");
+const U = require("./_util");
+
+const MAX_PER_USER = 30;
+const MAX_TOTAL = 100000;
+
+module.exports = async function handler(req, res) {
+  if (req.method !== "GET" && req.method !== "POST") {
+    return U.send(res, 405, { ok: false, error: "method_not_allowed" });
+  }
+  if (!store.configured()) {
+    return U.send(res, 503, {
+      ok: false,
+      error: "storage_not_configured",
+      message: "Server storage is not set up yet. Add the Upstash Redis integration in Vercel."
+    });
+  }
+
+  const user = await auth.whoami(req);
+  if (!user) return U.send(res, 401, { ok: false, error: "not_signed_in" });
+
+  try {
+    if (req.method === "GET") return await onGet(req, res, user);
+    return await onPost(req, res, user);
+  } catch (e) {
+    return U.send(res, 500, {
+      ok: false,
+      error: "server_error",
+      message: String((e && e.message) || e).slice(0, 200)
+    });
+  }
+};
+
+async function onGet(req, res, user) {
+  const q = req.query || {};
+  const owner = auth.isOwner(user);
+
+  if (q.action === "session") {
+    return U.send(res, 200, { ok: true, signedIn: true, uid: user.uid, username: user.username || "", owner: owner });
+  }
+
+  if (q.scope === "all") {
+    if (!owner) return U.send(res, 403, { ok: false, error: "not_owner" });
+    const orders = await store.listOrders(200);
+    return U.send(res, 200, { ok: true, orders: orders.map(U.decorate) });
+  }
+
+  if (q.scope === "mine") {
+    const orders = await store.listOrders(200);
+    const mine = orders.filter(function (o) { return o && o.uid === user.uid; });
+    return U.send(res, 200, { ok: true, orders: mine.map(U.decorate) });
+  }
+
+  if (q.id) {
+    const order = await store.getOrder(U.str(q.id, 40));
+    if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
+    if (!owner && order.uid !== user.uid) return U.send(res, 403, { ok: false, error: "not_your_order" });
+    return U.send(res, 200, { ok: true, order: U.decorate(order) });
+  }
+
+  return U.send(res, 400, { ok: false, error: "bad_request" });
+}
+
+async function onPost(req, res, user) {
+  const body = U.readBody(req);
+  const action = U.str(body.action, 20);
+  const owner = auth.isOwner(user);
+
+  if (action === "create") {
+    const src = (body.order && typeof body.order === "object") ? body.order : {};
+    const all = await store.listOrders(500);
+    const mine = all.filter(function (o) { return o && o.uid === user.uid; });
+    if (mine.length >= MAX_PER_USER) return U.send(res, 429, { ok: false, error: "too_many_orders" });
+
+    const order = {
+      uid: user.uid,
+      username: user.username || "",
+      name: U.str(src.name, 80),
+      phone: U.str(src.phone, 30),
+      device: U.str(src.device, 120),
+      service: U.str(src.service, 80),
+      fault: U.str(src.fault, 400),
+      delivery: U.str(src.delivery, 40),
+      address: U.str(src.address, 200),
+      note: U.str(src.note, 300),
+      lang: U.str(src.lang, 2) === "en" ? "en" : "ar",
+      review: "new",
+      reviewedAt: null,
+      reviewedBy: null,
+      totalPi: null,
+      paidPi: 0,
+      payments: []
+    };
+    if (!order.name || !order.phone) return U.send(res, 400, { ok: false, error: "missing_contact" });
+
+    const saved = await store.createOrder(order);
+    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+  }
+
+  if (action === "price") {
+    if (!owner) return U.send(res, 403, { ok: false, error: "not_owner" });
+    const id = U.str(body.id, 40);
+    const total = U.round2(body.totalPi);
+    if (!id) return U.send(res, 400, { ok: false, error: "missing_id" });
+    if (!(total > 0) || total > MAX_TOTAL) return U.send(res, 400, { ok: false, error: "bad_price" });
+
+    const order = await store.getOrder(id);
+    if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
+    if (order.review === "rejected") return U.send(res, 409, { ok: false, error: "order_rejected" });
+    if (order.review !== "accepted") return U.send(res, 409, { ok: false, error: "not_accepted" });
+    const paid = U.round2(order.paidPi || 0);
+    if (paid > total + 1e-9) {
+      return U.send(res, 409, { ok: false, error: "price_below_paid", paidPi: paid });
+    }
+
+    order.totalPi = total;
+    order.pricedAt = new Date().toISOString();
+    order.pricedBy = user.username || "owner";
+    const saved = await store.saveOrder(order);
+    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+  }
+
+  if (action === "review") {
+    if (!owner) return U.send(res, 403, { ok: false, error: "not_owner" });
+    const id = U.str(body.id, 40);
+    const decision = U.str(body.decision, 20).toLowerCase();
+    if (!id) return U.send(res, 400, { ok: false, error: "missing_id" });
+    if (decision !== "accept" && decision !== "reject") return U.send(res, 400, { ok: false, error: "bad_decision" });
+
+    const order = await store.getOrder(id);
+    if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
+
+    const paid = U.round2(order.paidPi || 0);
+    if (decision === "reject" && paid > 0) {
+      return U.send(res, 409, { ok: false, error: "has_payments", paidPi: paid });
+    }
+
+    order.review = decision === "accept" ? "accepted" : "rejected";
+    order.reviewedAt = new Date().toISOString();
+    order.reviewedBy = user.username || "owner";
+    if (decision === "reject") order.totalPi = null;
+    const saved = await store.saveOrder(order);
+    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+  }
+
+  return U.send(res, 400, { ok: false, error: "bad_action" });
+}
