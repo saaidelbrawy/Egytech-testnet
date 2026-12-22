@@ -534,6 +534,21 @@ a{color:inherit;text-decoration:none}
 .own-price .input{flex:1 1 auto;min-width:0}
 .own-price .btn-primary{flex:0 0 auto;padding:11px 14px;font-size:12.5px}
 .own-head-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.payout-card{margin:14px 0 6px;padding:14px;border-radius:var(--r-md);border:1px dashed var(--line2);background:rgba(255,255,255,.02)}
+.payout-h{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;color:var(--text);margin-bottom:10px}
+.payout-row{display:flex;gap:8px}
+.payout-row .input{flex:1 1 0;min-width:0}
+.payout-labels{display:flex;gap:8px;margin:6px 0 10px;font-size:10.5px;color:var(--muted)}
+.payout-labels span{flex:1 1 0}
+.payout-sub{margin:12px 0 6px;font-size:11px;font-weight:800;color:var(--muted)}
+.payout-users{display:flex;flex-wrap:wrap;gap:6px}
+.payout-chip{font-size:11px;padding:5px 9px;border-radius:999px;border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--text)}
+.payout-chip b{font-weight:700}
+.payout-list{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.payout-item{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;padding:6px 9px;border-radius:var(--r-sm,10px);background:rgba(255,255,255,.03)}
+.payout-item .st{font-weight:800}
+.payout-item .st.ok{color:#35c48f}
+.payout-item .st.bad{color:#f08a8a}
 .done-head{width:100%;display:flex;align-items:center;gap:8px;margin:16px 0 8px;padding:11px 14px;border-radius:var(--r-md);border:1px solid var(--line2);background:rgba(255,255,255,.03);color:var(--muted);font-size:12px;font-weight:800}
 .done-head .ic{transform:rotate(-90deg)}
 .done-head.open .ic{transform:rotate(0)}
@@ -1227,6 +1242,21 @@ html[lang="ar"] .legal[data-lang="en"], html[lang="en"] .legal[data-lang="ar"]{d
       </div>
       <div class="own-head-btns"><button class="own-refresh" type="button" id="ownArchToggle"><span id="ownArchLabel" data-i18n="ownArchToggle">عرض المؤرشفة</span></button><button class="own-refresh" type="button" id="ownRefresh" data-i18n="ownRefresh">تحديث</button></div>
     </div>
+    <div class="payout-card" id="payoutCard" hidden>
+      <div class="payout-h"><svg class="ic ic-sm"><use href="#i-wallet"/></svg><span id="payoutTitle"></span></div>
+      <div class="payout-row">
+        <input class="input latin" type="text" dir="ltr" autocomplete="off" id="payoutUid">
+        <input class="input latin" type="text" inputmode="decimal" dir="ltr" autocomplete="off" id="payoutAmt" value="0.1">
+      </div>
+      <div class="payout-labels"><span id="payoutUidLbl"></span><span id="payoutAmtLbl"></span></div>
+      <button class="btn-primary wide" type="button" id="payoutSend"></button>
+      <p class="paymsg" id="payoutMsg" hidden></p>
+      <p class="paymsg" id="payoutWallet" hidden></p>
+      <div class="payout-sub" id="payoutUsersH" hidden></div>
+      <div class="payout-users" id="payoutUsers"></div>
+      <div class="payout-sub" id="payoutListH" hidden></div>
+      <div class="payout-list" id="payoutList"></div>
+    </div>
     <div id="ownerList"></div>
     <p class="fine"><svg class="ic"><use href="#i-info"/></svg><span data-i18n="ownFine">الشاشة دي بتظهر لحساب المالك بس، والسيرفر هو اللي بيتأكد من الحساب.</span></p>
   </main>
@@ -1744,6 +1774,12 @@ ar:{
   complainSent:"وصلتنا شكوتك. الفريق هيتواصل معاك.", complainMine:"شكوتك:",
   complainErrWindow:"مدة الإبلاغ عن مشكلة انتهت.", complainErr:"مش عارفين نسجل الشكوى دلوقتي. جرب تاني.",
   ownComplaintBadge:"شكوى بعد التسليم", ownComplaintFrom:"شكوى العميل:",
+  payTestTitle:"تجربة دفع (TestNet)", payTestUid:"حساب المستخدم (uid)", payTestAmt:"المبلغ (Pi)",
+  payTestSend:"ابعت الدفعة", payTestUsers:"حسابات سجلت دخول", payTestPayouts:"آخر الدفعات",
+  payTestEmpty:"مفيش دفعات لسه.", payTestOff:"تجربة الدفع شغالة على TestNet بس.",
+  payTestWallet:"رصيد محفظة التطبيق: {n} Pi", payTestSending:"جاري الإرسال…",
+  payTestOk:"الدفعة تمت. txid: {t}", payTestFail:"الدفعة ما تمتش: {m}",
+  payTestNoUid:"اكتب uid أو اختار حساب من القايمة.", payTestNoAmt:"اكتب مبلغ صحيح.",
   custRemoveLocal:"حذف من جهازي", localRemoved:"اتحذف من جهازك.",
   ownDelete:"حذف الطلب", ownDeleteSure:"تأكيد الحذف؟", ownDeleted:"الطلب اتحذف.",
   ownArchive:"أرشفة", ownUnarchive:"إرجاع", ownArchivedTag:"مؤرشف",
@@ -1953,6 +1989,12 @@ en:{
   complainSent:"We received your complaint. The team will contact you.", complainMine:"Your complaint:",
   complainErrWindow:"The reporting window for this order has ended.", complainErr:"We could not save the complaint. Try again.",
   ownComplaintBadge:"Post-delivery complaint", ownComplaintFrom:"Customer complaint:",
+  payTestTitle:"Test payout (TestNet)", payTestUid:"User account (uid)", payTestAmt:"Amount (Pi)",
+  payTestSend:"Send payout", payTestUsers:"Accounts that signed in", payTestPayouts:"Latest payouts",
+  payTestEmpty:"No payouts yet.", payTestOff:"Test payouts run on TestNet only.",
+  payTestWallet:"App wallet balance: {n} Pi", payTestSending:"Sending…",
+  payTestOk:"Payout done. txid: {t}", payTestFail:"Payout failed: {m}",
+  payTestNoUid:"Type a uid or pick an account below.", payTestNoAmt:"Enter a valid amount.",
   custRemoveLocal:"Remove from my device", localRemoved:"Removed from your device.",
   ownDelete:"Delete order", ownDeleteSure:"Confirm delete?", ownDeleted:"Order deleted.",
   ownArchive:"Archive", ownUnarchive:"Restore", ownArchivedTag:"Archived",
@@ -3988,6 +4030,91 @@ function hideCustomerOrder(id, btn){
     if(btn){ btn.disabled = false; btn.setAttribute("data-armed", ""); btn.textContent = t("custHideOrder"); }
   });
 }
+/* ---------- تجربة الدفع (TestNet بس، والسيرفر بيرفض أي هوست مين نت) ---------- */
+function payoutUrl(q){ return "/api/payout" + (q ? ("?" + q) : ""); }
+function payoutCall(method, q, body){
+  var h = { "Content-Type": "application/json" };
+  var tk = apiToken(); if(tk) h.Authorization = "Bearer " + tk;
+  return fetch(payoutUrl(q), { method:method, headers:h, body: body ? JSON.stringify(body) : undefined, cache:"no-store" })
+    .then(function(r){
+      return r.json().catch(function(){ return {}; }).then(function(j){
+        j = j || {}; j.__status = r.status;
+        if(!r.ok || j.ok === false) throw j;
+        return j;
+      });
+    });
+}
+function renderPayouts(d){
+  var card = el("payoutCard");
+  if(!card) return;
+  card.hidden = false;
+  el("payoutTitle").textContent = t("payTestTitle");
+  el("payoutUidLbl").textContent = t("payTestUid");
+  el("payoutAmtLbl").textContent = t("payTestAmt");
+  el("payoutSend").textContent = t("payTestSend");
+  if(!el("payoutUid").placeholder) el("payoutUid").placeholder = "uid";
+  var wallet = el("payoutWallet");
+  if(d && d.wallet && d.wallet.ok){
+    wallet.hidden = false;
+    wallet.className = "paymsg";
+    wallet.textContent = t("payTestWallet", { n: piFmt(d.wallet.balance) });
+  } else {
+    wallet.hidden = true;
+  }
+  var users = (d && d.users) || [];
+  var ub = el("payoutUsers");
+  el("payoutUsersH").hidden = !users.length;
+  el("payoutUsersH").textContent = t("payTestUsers");
+  ub.innerHTML = users.map(function(u){
+    return '<button class="payout-chip" type="button" data-payoutuid="' + esc(u.uid) + '"><b class="latin" dir="ltr">@' + esc(u.username || "?") + '</b></button>';
+  }).join("");
+  var list = (d && d.payouts) || [];
+  el("payoutListH").hidden = !list.length;
+  el("payoutListH").textContent = t("payTestPayouts");
+  el("payoutList").innerHTML = list.length ? list.map(function(x){
+    var ok = x.status === "verified";
+    return '<div class="payout-item"><span class="latin" dir="ltr">' + esc(piFmt(x.amount) + " Pi → " + String(x.uid).slice(0, 8) + "…") + '</span>'
+         + '<span class="st ' + (ok ? "ok" : "bad") + '">' + esc(ok ? "OK" : (x.status || "failed")) + '</span></div>';
+  }).join("") : '<p class="paymsg">' + esc(t("payTestEmpty")) + '</p>';
+}
+function loadPayouts(){
+  if(!SRV.owner) return;
+  payoutCall("GET", "action=list").then(renderPayouts).catch(function(e){
+    var card = el("payoutCard");
+    if(!card) return;
+    if(e && (e.error === "not_testnet_project" || e.error === "mainnet_blocked")){
+      card.hidden = false;
+      el("payoutTitle").textContent = t("payTestTitle");
+      var m = el("payoutMsg");
+      m.hidden = false; m.className = "paymsg"; m.textContent = t("payTestOff");
+    } else {
+      card.hidden = true;
+    }
+  });
+}
+function sendPayout(){
+  if(!SRV.owner) return;
+  var uid = String((el("payoutUid") || {}).value || "").trim();
+  var amt = parseAmt((el("payoutAmt") || {}).value || "");
+  var msg = el("payoutMsg");
+  var btn = el("payoutSend");
+  if(!uid){ msg.hidden = false; msg.className = "paymsg bad"; msg.textContent = t("payTestNoUid"); return; }
+  if(!(amt > 0)){ msg.hidden = false; msg.className = "paymsg bad"; msg.textContent = t("payTestNoAmt"); return; }
+  if(btn) btn.disabled = true;
+  msg.hidden = false; msg.className = "paymsg"; msg.textContent = t("payTestSending");
+  payoutCall("POST", "", { uid: uid, amount: amt }).then(function(j){
+    if(btn) btn.disabled = false;
+    msg.className = "paymsg ok";
+    msg.textContent = t("payTestOk", { t: String(j.txid || "").slice(0, 12) + "…" });
+    loadPayouts();
+  }).catch(function(e){
+    if(btn) btn.disabled = false;
+    msg.className = "paymsg bad";
+    var code = (e && (e.message || e.error)) || "fail";
+    msg.textContent = t("payTestFail", { m: String(code).slice(0, 80) });
+    loadPayouts();
+  });
+}
 function apiArchiveOrder(id, want){
   return apiCall("POST", "", { action:"archive", id:id, archived: want !== false }).then(function(j){ return j.order || null; });
 }
@@ -4590,6 +4717,7 @@ function bindAll(){
   if(el("acctOwn")) el("acctOwn").addEventListener("click", function(){
     el("acctSheet").hidden = true;
     go("owner");
+    loadPayouts();
   });
   if(el("ownArchToggle")) el("ownArchToggle").addEventListener("click", function(){
     if(!SRV.owner) return;
@@ -4603,6 +4731,11 @@ function bindAll(){
       }
       renderOwner();
     }).catch(function(){ renderOwner(); });
+  });
+  if(el("payoutSend")) el("payoutSend").addEventListener("click", sendPayout);
+  if(el("payoutUsers")) el("payoutUsers").addEventListener("click", function(e){
+    var b = e.target.closest("[data-payoutuid]");
+    if(b){ e.preventDefault(); el("payoutUid").value = b.getAttribute("data-payoutuid"); }
   });
   if(el("ownRefresh")) el("ownRefresh").addEventListener("click", function(){
     if(!SRV.owner) return;

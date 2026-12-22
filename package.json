@@ -1,0 +1,13 @@
+{
+  "name": "egytech-app",
+  "version": "11.0.0",
+  "private": true,
+  "description": "Egytech Pi app — static front end + serverless functions",
+  "engines": {
+    "node": "20.x"
+  },
+  "dependencies": {
+    "pi-backend": "0.1.3",
+    "stellar-sdk": "10.4.1"
+  }
+}
