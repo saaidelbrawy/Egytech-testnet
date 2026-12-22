@@ -540,6 +540,11 @@ a{color:inherit;text-decoration:none}
 .ord-actions{display:flex;gap:8px;margin-top:10px}
 .ord-actions .btn-ghost{flex:1 1 0;padding:10px 12px;font-size:12px}
 .btn-ghost.danger{border-color:rgba(248,113,113,.4);color:#FCA5A5}
+.own-paylog{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.own-paylog-h{font-size:11px;font-weight:800;color:var(--muted);margin-bottom:6px}
+.paylog-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;padding:3px 0}
+.paylog-row b{color:var(--text);font-weight:800}
+.paylog-row span{color:var(--muted);font-size:11px}
 .own-section{margin:18px 0 10px;font-size:11.5px;font-weight:800;color:var(--muted)}
 .own-local{opacity:.92}
 .own-pay{margin-top:12px;padding:12px;border-radius:var(--r-md);border:1px dashed var(--line2);background:rgba(255,255,255,.03)}
@@ -1720,6 +1725,8 @@ ar:{
   custRemoveLocal:"حذف من جهازي", localRemoved:"اتحذف من جهازك.",
   ownDelete:"حذف الطلب", ownDeleteSure:"تأكيد الحذف؟", ownDeleted:"الطلب اتحذف.",
   srvCancelled:"ملغي", cancelDelivered:"الطلب اتسلّم خلاص، مينفعش يتلغي.",
+  ownPayLog:"سجل الدفعات", ownNoPayments:"مفيش دفعات متسجلة لسه.",
+  payCountLine:"عدد الدفعات المسجلة: {n}",
   cancelClosed:"الطلب مقفول، مينفعش يتلغي.", cancelPaid:"الطلب فيه دفعات متسجلة، كلّمنا على واتساب."
 },
 en:{
@@ -1913,6 +1920,8 @@ en:{
   custRemoveLocal:"Remove from my device", localRemoved:"Removed from your device.",
   ownDelete:"Delete order", ownDeleteSure:"Confirm delete?", ownDeleted:"Order deleted.",
   srvCancelled:"Cancelled", cancelDelivered:"This order was already delivered, so it cannot be cancelled.",
+  ownPayLog:"Payment log", ownNoPayments:"No payments recorded yet.",
+  payCountLine:"Payments recorded: {n}",
   cancelClosed:"This order is closed, so it cannot be cancelled.", cancelPaid:"This order has payments recorded. Message us on WhatsApp."
 }
 };
@@ -2624,11 +2633,16 @@ function payBlockHtml(o){
     return '<div class="paybox"><p class="paymsg">' + esc(t("payWaitReview")) + '</p></div>';
   }
   if(o.closed){
-    return '<div class="paybox">' + payRowsHtml(o) + '<p class="paymsg ok">' + esc(t("payClosedNote")) + '</p></div>';
+    var nPayC = (o.payments && o.payments.length) ? o.payments.length : 0;
+    return '<div class="paybox">' + payRowsHtml(o)
+      + (nPayC > 0 ? '<p class="paymsg">' + esc(t("payCountLine", { n: nPayC })) + '</p>' : '')
+      + '<p class="paymsg ok">' + esc(t("payClosedNote")) + '</p></div>';
   }
   var h = '<div class="paybox">'
     + '<h4><svg class="ic"><use href="#i-wallet"/></svg><span>' + esc(t("payTitle")) + '</span></h4>'
     + payRowsHtml(o);
+  var nPay = (o.payments && o.payments.length) ? o.payments.length : 0;
+  if(nPay > 0){ h += '<p class="paymsg">' + esc(t("payCountLine", { n: nPay })) + '</p>'; }
   if(!total){ h += '<p class="paymsg">' + esc(t("payWaitPrice")) + '</p>'; }
   else if(rem <= 0){ h += '<p class="paymsg ok">' + esc(t("payComplete")) + '</p>'; }
   else if(!payReady()){ h += '<p class="paymsg">' + esc(t("payNeedPi")) + '</p>'; }
@@ -2667,6 +2681,16 @@ function stageChips(o){
     return '<button class="stage-chip' + (i === idx ? " on" : "") + '" type="button" data-ownstage="' + i + '" data-ownid="' + esc(o.id) + '">' + esc(nm) + '</button>';
   }).join("");
 }
+function paymentLogHtml(o){
+  var list = (o && o.payments && o.payments.length) ? o.payments.slice() : [];
+  list.sort(function(a, b){ return String(b && b.at || "").localeCompare(String(a && a.at || "")); });
+  if(!list.length) return '';
+  var rows = list.map(function(p){
+    return '<div class="paylog-row"><b dir="ltr">' + esc(piFmt(p && p.amount) + " Pi") + '</b>'
+         + '<span class="latin" dir="ltr">' + esc(ownDate(p && p.at)) + '</span></div>';
+  }).join("");
+  return '<div class="own-paylog"><div class="own-paylog-h">' + esc(t("ownPayLog")) + '</div>' + rows + '</div>';
+}
 function ownCardHtml(o){
   var id = esc(o.id);
   var total = Number(o.totalPi) || 0, paid = Number(o.paidPi) || 0;
@@ -2698,6 +2722,7 @@ function ownCardHtml(o){
        + '<div class="payrow"><span>' + esc(t("payPaid")) + '</span><b dir="ltr">' + esc(piFmt(paid) + " Pi") + '</b></div>'
        + '<div class="payrow"><span>' + esc(t("payRemain")) + '</span><b dir="ltr">' + (total > 0 ? esc(piFmt(rem) + " Pi") : "—") + '</b></div>'
        + '</div>';
+    h += paymentLogHtml(o);
     h += '<div class="own-price">'
        + '<input class="input latin" type="text" inputmode="decimal" dir="ltr" autocomplete="off" data-ownprice="' + id + '" value="' + (total > 0 ? esc(piFmt(total)) : "") + '" placeholder="0.00">'
        + '<span class="payunit">Pi</span>'
