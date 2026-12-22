@@ -1777,7 +1777,7 @@ ar:{
   payTestTitle:"تجربة دفع (TestNet)", payTestUid:"حساب المستخدم (uid)", payTestAmt:"المبلغ (Pi)",
   payTestSend:"ابعت الدفعة", payTestUsers:"حسابات سجلت دخول", payTestPayouts:"آخر الدفعات",
   payTestEmpty:"مفيش دفعات لسه.", payTestOff:"تجربة الدفع شغالة على TestNet بس.",
-  payTestWallet:"رصيد محفظة التطبيق: {n} Pi", payTestSending:"جاري الإرسال…",
+  payTestWallet:"رصيد محفظة التطبيق: {n} Pi", payTestAddr:"محفظة التطبيق: {a}", payTestSending:"جاري الإرسال…",
   payTestOk:"الدفعة تمت. txid: {t}", payTestFail:"الدفعة ما تمتش: {m}",
   payTestNoUid:"اكتب uid أو اختار حساب من القايمة.", payTestNoAmt:"اكتب مبلغ صحيح.",
   custRemoveLocal:"حذف من جهازي", localRemoved:"اتحذف من جهازك.",
@@ -1992,7 +1992,7 @@ en:{
   payTestTitle:"Test payout (TestNet)", payTestUid:"User account (uid)", payTestAmt:"Amount (Pi)",
   payTestSend:"Send payout", payTestUsers:"Accounts that signed in", payTestPayouts:"Latest payouts",
   payTestEmpty:"No payouts yet.", payTestOff:"Test payouts run on TestNet only.",
-  payTestWallet:"App wallet balance: {n} Pi", payTestSending:"Sending…",
+  payTestWallet:"App wallet balance: {n} Pi", payTestAddr:"App wallet: {a}", payTestSending:"Sending…",
   payTestOk:"Payout done. txid: {t}", payTestFail:"Payout failed: {m}",
   payTestNoUid:"Type a uid or pick an account below.", payTestNoAmt:"Enter a valid amount.",
   custRemoveLocal:"Remove from my device", localRemoved:"Removed from your device.",
@@ -4054,10 +4054,11 @@ function renderPayouts(d){
   el("payoutSend").textContent = t("payTestSend");
   if(!el("payoutUid").placeholder) el("payoutUid").placeholder = "uid";
   var wallet = el("payoutWallet");
-  if(d && d.wallet && d.wallet.ok){
+  if(d && d.wallet && d.wallet.publicKey){
     wallet.hidden = false;
     wallet.className = "paymsg";
-    wallet.textContent = t("payTestWallet", { n: piFmt(d.wallet.balance) });
+    var balLine = (d.wallet.ok ? esc(t("payTestWallet", { n: piFmt(d.wallet.balance) })) + "<br>" : "");
+    wallet.innerHTML = balLine + esc(t("payTestAddr", { a: d.wallet.publicKey }));
   } else {
     wallet.hidden = true;
   }
