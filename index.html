@@ -564,6 +564,12 @@ a{color:inherit;text-decoration:none}
 .own-refresh{padding:9px 12px;border-radius:var(--r-md);border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--text);font-size:11.5px;font-weight:800}
 .tg-send{display:inline-flex;align-items:center;justify-content:center;gap:5px;margin-inline-start:6px;padding:5px 11px;font-size:11.5px;font-weight:600;line-height:1.7;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.03);color:var(--muted);vertical-align:middle}
 .tg-send:hover{color:var(--text)}
+.tg-cap{margin:6px 0 0;font-size:10.5px;line-height:1.7;color:var(--muted)}
+.own-cmp{margin-bottom:10px}
+.own-cmp-h{display:flex;align-items:center;gap:8px}
+.own-cmp-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:rgba(240,110,110,.18);color:#f08a8a;font-size:11px}
+.own-title-row{display:flex;align-items:center;gap:8px}
+.own-cmp-badge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;margin-inline-start:8px;border-radius:999px;background:rgba(240,110,110,.18);color:#f08a8a;font-size:11px;font-weight:800;vertical-align:middle}
 .own-refresh[disabled]{opacity:.65;cursor:default}
 .own-spin{display:inline-block;width:11px;height:11px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-1px;margin-inline-end:6px;animation:ownSpin .7s linear infinite}
 @keyframes ownSpin{to{transform:rotate(360deg)}}
@@ -1248,7 +1254,7 @@ html[lang="ar"] .legal[data-lang="en"], html[lang="en"] .legal[data-lang="ar"]{d
     <div class="page-head">
       <div>
         <div class="page-sub"><svg class="ic"><use href="#i-shield"/></svg><span data-i18n="ownSub">لوحة المالك</span></div>
-        <h2 class="page-title" data-i18n="ownTitle">الطلبات الواردة</h2>
+        <div class="own-title-row"><h2 class="page-title" data-i18n="ownTitle">الطلبات الواردة</h2><span class="own-cmp-badge" id="ownCmpBadge" hidden></span></div>
       </div>
       <div class="own-head-btns"><button class="own-refresh" type="button" id="ownArchToggle"><span id="ownArchLabel" data-i18n="ownArchToggle">عرض المؤرشفة</span></button><button class="own-refresh" type="button" id="ownRefresh" data-i18n="ownRefresh">تحديث</button></div>
     </div>
@@ -1785,6 +1791,7 @@ ar:{
   complainSent:"وصلتنا شكوتك. الفريق هيتواصل معاك.", complainMine:"شكوتك:",
   complainErrWindow:"مدة الإبلاغ عن مشكلة انتهت.", complainErr:"مش عارفين نسجل الشكوى دلوقتي. جرب تاني.",
   ownComplaintBadge:"شكوى بعد التسليم", ownComplaintFrom:"شكوى العميل:",
+  ownCmpTitle:"شكاوى", ownCmpFlag:"محتاج مراجعة", ownCmpTake:"استلام الجهاز تاني", ownCmpPrice:"سعر جديد", ownCmpClose:"إغلاق الشكوى", ownCmpErr:"مش عارفين نعمل ده دلوقتي. جرب تاني.", tgNote:"طلبك وصلنا وموجود في طلباتك. الزرار ده لو مستعجل عايزنا نعرف بسرعة.",
   payTestTitle:"تجربة دفع (TestNet)", payTestUid:"حساب المستخدم (uid)", payTestAmt:"المبلغ (Pi)",
   payTestSend:"ابعت الدفعة", payTestUsers:"حسابات سجلت دخول", payTestPayouts:"آخر الدفعات",
   payTestEmpty:"مفيش دفعات لسه.", payTestOff:"تجربة الدفع شغالة على TestNet بس.",
@@ -2001,6 +2008,7 @@ en:{
   complainSent:"We received your complaint. The team will contact you.", complainMine:"Your complaint:",
   complainErrWindow:"The reporting window for this order has ended.", complainErr:"We could not save the complaint. Try again.",
   ownComplaintBadge:"Post-delivery complaint", ownComplaintFrom:"Customer complaint:",
+  ownCmpTitle:"Complaints", ownCmpFlag:"Needs review", ownCmpTake:"Receive the device again", ownCmpPrice:"New price", ownCmpClose:"Close complaint", ownCmpErr:"We could not do that right now. Try again.", tgNote:"Your order reached us and is in your orders. Use this button only if you are in a hurry and want us to know quickly.",
   payTestTitle:"Test payout (TestNet)", payTestUid:"User account (uid)", payTestAmt:"Amount (Pi)",
   payTestSend:"Send payout", payTestUsers:"Accounts that signed in", payTestPayouts:"Latest payouts",
   payTestEmpty:"No payouts yet.", payTestOff:"Test payouts run on TestNet only.",
@@ -2615,6 +2623,13 @@ function go(name, opts){
   /* شاشة المالك: السيرفر بس هو اللي بيقول إن الحساب مالك، مش المتصفح */
   if(name==="owner" && !SRV.owner) return;
   opts = opts || {};
+  /* فورم الطلب بيبدأ طلب جديد: أي حالة دفع لطلب قديم متظهرش فيه */
+  if(name === "order"){
+    if(S.order){ S.order = null; saveState(); }
+    PENDING_REQ = "";
+    resetOrderForm();
+    renderPayBox();
+  }
   S.screen = name;
   SCREENS.forEach(function(k){ var s = el("screen-"+k); if(s) s.classList.toggle("is-active", k===name); });
   Array.prototype.forEach.call(document.querySelectorAll(".nav-btn"), function(b){
@@ -2761,6 +2776,10 @@ function stateCls(o){
   return "state";
 }
 function stateChip(o){
+  /* شكوى مفتوحة: الطلب بيفضل «محتاج مراجعة» لحد ما المالك يقفلها */
+  if(o && o.complaint && !o.complaint.resolved){
+    return '<span class="state new"><span class="dot"></span>' + esc(t("ownCmpFlag")) + '</span>';
+  }
   return '<span class="' + stateCls(o) + '"><span class="dot"></span>' + esc(t(srvStatusKey(o))) + '</span>';
 }
 function ownDate(iso){
@@ -2777,6 +2796,61 @@ function stageChips(o){
   return names.map(function(nm, i){
     return '<button class="stage-chip' + (i === idx ? " on" : "") + '" type="button" data-ownstage="' + i + '" data-ownid="' + esc(o.id) + '">' + esc(nm) + '</button>';
   }).join("");
+}
+/* شكاوى العملا اللي لسه مفتوحة — بتظهر للمالك في أول شاشة الطلبات الواردة */
+function openComplaints(){
+  return srvList().filter(function(o){ return o && o.complaint && !o.complaint.resolved; });
+}
+function cmpSectionHtml(list){
+  if(!list.length) return "";
+  var h = '<div class="own-section own-cmp-h"><span>' + esc(t("ownCmpTitle")) + '</span><b class="own-cmp-count">' + list.length + '</b></div>';
+  h += list.map(function(o){
+    var id = esc(o.id);
+    return '<div class="own-card own-cmp" data-cmp="' + id + '">'
+      + '<div class="own-top"><div>'
+      +   '<div class="ticket-id"><svg class="ic"><use href="#i-tag"/></svg><span class="latin">#' + id + '</span></div>'
+      +   '<div class="ticket-dev">' + esc(o.device || "—") + '</div>'
+      +   '<div class="ticket-fault">' + esc(o.service || "") + (o.fault ? " — " + esc(o.fault) : "") + '</div>'
+      + '</div><span class="state new"><span class="dot"></span>' + esc(t("ownCmpFlag")) + '</span></div>'
+      + '<div class="complaint-badge"><b>' + esc(t("ownComplaintBadge")) + '</b><p>' + esc(t("ownComplaintFrom")) + ' ' + esc(o.complaint.text || "") + '</p></div>'
+      + '<div class="own-actions">'
+      +   '<button class="btn-ghost" type="button" data-cmptake="' + id + '">' + esc(t("ownCmpTake")) + '</button>'
+      +   '<button class="btn-ghost" type="button" data-cmpprice="' + id + '">' + esc(t("ownCmpPrice")) + '</button>'
+      +   '<button class="btn-primary" type="button" data-cmpclose="' + id + '">' + esc(t("ownCmpClose")) + '</button>'
+      + '</div>'
+      + '<div class="own-price" data-cmppricebox="' + id + '" hidden>'
+      +   '<input class="input latin" type="text" inputmode="decimal" dir="ltr" autocomplete="off" data-cmppricev="' + id + '" value="' + (Number(o.totalPi) > 0 ? esc(piFmt(o.totalPi)) : "") + '" placeholder="0.00">'
+      +   '<span class="payunit">Pi</span>'
+      +   '<button class="btn-primary" type="button" data-cmppricesave="' + id + '">' + esc(t("ownSave")) + '</button>'
+      + '</div>'
+      + '<p class="paymsg" data-cmpmsg="' + id + '" hidden></p>'
+      + '</div>';
+  }).join("");
+  return h;
+}
+function saveCmpPrice(id){
+  if(!SRV.owner) return;
+  var o = srvGet(id); if(!o) return;
+  var inp = document.querySelector('[data-cmppricev="' + id + '"]');
+  var msg = document.querySelector('[data-cmpmsg="' + id + '"]');
+  var v = parseAmt(inp ? inp.value : "");
+  var paid = Number(o.paidPi) || 0;
+  if(isNaN(v) || !(v > 0)){ setMsg(msg, t("ownErrPrice"), "bad"); return; }
+  if(v + 1e-9 < paid){ setMsg(msg, t("ownErrPaid", { n: piAmt(paid) }), "bad"); return; }
+  setMsg(msg, t("orderSaving"), "");
+  apiPrice(id, v).then(function(order){
+    if(order) srvPut(order);
+    renderOwner(); renderStatus(); renderPayBox();
+  }).catch(function(){ setMsg(document.querySelector('[data-cmpmsg="' + id + '"]'), t("ownCmpErr"), "bad"); });
+}
+function closeComplaint(id){
+  if(!SRV.owner) return;
+  var msg = document.querySelector('[data-cmpmsg="' + id + '"]');
+  setMsg(msg, t("orderSaving"), "");
+  apiCall("POST", "", { action:"resolveComplaint", id:id }).then(function(j){
+    if(j && j.order) srvPut(j.order);
+    renderOwner(); renderStatus(); renderPayBox();
+  }).catch(function(){ setMsg(document.querySelector('[data-cmpmsg="' + id + '"]'), t("ownCmpErr"), "bad"); });
 }
 function paymentLogHtml(o){
   var list = (o && o.payments && o.payments.length) ? o.payments.slice() : [];
@@ -2964,7 +3038,9 @@ function renderOwner(){
     box.innerHTML = '<div class="ord-empty"><svg class="ic"><use href="#i-shield"/></svg><b>' + esc(t("ownEmptyT")) + '</b><span>' + esc(t("ownEmptyS")) + '</span></div>';
     return;
   }
-  var html = list.map(ownCardHtml).join("");
+  var cmps = openComplaints();
+  if(el("ownCmpBadge")){ el("ownCmpBadge").textContent = cmps.length ? String(cmps.length) : ""; el("ownCmpBadge").hidden = !cmps.length; }
+  var html = cmpSectionHtml(cmps) + list.map(ownCardHtml).join("");
   if(doneList.length) html += doneSectionHtml(doneList, "owner");
   if(SRV.arch){
     html += '<div class="own-section">' + esc(t("ownArchSection")) + '</div>'
@@ -3242,14 +3318,14 @@ function renderStatus(){
     } else if(o.canCancel){
       act = '<div class="ord-actions"><button class="btn-ghost" type="button" data-cancel="' + esc(o.id) + '">' + esc(t("custCancel")) + '</button></div>';
     }
-    var tgAct = tgReady() ? '<div class="ord-actions"><button class="btn-ghost tg-send" type="button" data-tgid="' + esc(o.id) + '">' + esc(t("tgSend")) + '</button></div>' : '';
+    var tgAct = tgReady() ? '<div class="ord-actions"><button class="btn-ghost tg-send" type="button" data-tgid="' + esc(o.id) + '">' + esc(t("tgSend")) + '</button></div><p class="tg-cap">' + esc(t("tgNote")) + '</p>' : '';
     html += '<div class="ord-ticket">' + (view ? ticketHtml(view) : srvTicketHtml(o)) + payBlockHtml(o) + act + tgAct + '</div>';
   });
   local.forEach(function(o){
     if(seen[o.id]) return;
     html += '<div class="ord-ticket">' + ticketHtml(o)
       + '<p class="paymsg">' + esc(t("localOnlyCust")) + '</p>'
-      + (tgReady() ? '<div class="ord-actions"><button class="btn-ghost tg-send" type="button" data-tgid="' + esc(o.id) + '">' + esc(t("tgSend")) + '</button></div>' : '')
+      + (tgReady() ? '<div class="ord-actions"><button class="btn-ghost tg-send" type="button" data-tgid="' + esc(o.id) + '">' + esc(t("tgSend")) + '</button></div><p class="tg-cap">' + esc(t("tgNote")) + '</p>' : '')
       + '<div class="ord-actions"><button class="btn-ghost" type="button" data-localdel="' + esc(o.id) + '">' + esc(t("custRemoveLocal")) + '</button></div>'
       + '</div>';
   });
@@ -3262,7 +3338,7 @@ function renderStatus(){
     box.innerHTML = html;
   }
   var dot = el("ordDot");
-  if(dot) dot.hidden = !(local.length || srv.length);
+  if(dot) dot.hidden = !(local.length || srv.length || (SRV.owner && openComplaints().length));
 }
 
 /* ---------- المواصفات الكاملة ----------
@@ -4384,6 +4460,10 @@ function openTop(url){
   return false;
 }
 function submitOrder(){
+  /* مش بنستقبل إرسال غير من شاشة الطلب نفسها، ومش والزرار مشغول */
+  if(S.screen !== "order") return;
+  var btnNow = el("orderSubmit");
+  if(btnNow && btnNow.disabled) return;
   var note = el("orderNote");
   var name = el("orderName").value.trim();
   var phone = el("orderPhone").value.trim();
@@ -4417,14 +4497,16 @@ function submitOrder(){
   if(!PENDING_REQ) PENDING_REQ = newReqId();
   var reqId = PENDING_REQ;
   function done(o){
-    if(btn) btn.disabled = false;
-    PENDING_REQ = "";
     if(o) srvPut(o);
+    /* finishOrder بيسجّل الطلب وبينقل على «طلباتك» */
     finishOrder((o && o.id) ? o.id : "", draft, isSell, ask, who, note);
+    /* التوكن بيتشال بعد ما التطبيق اتنقل، والزرار مش بيرجع يتفتح غير بعد كده */
+    PENDING_REQ = "";
+    if(btn) btn.disabled = false;
   }
   function failed(){
-    if(btn) btn.disabled = false;
     finishOrder("", draft, isSell, ask, who, note);
+    if(btn) btn.disabled = false;
   }
   apiOrderCreate(draft, reqId).then(done).catch(function(e){
     if(e && e.error === "duplicate_in_flight"){
@@ -4460,6 +4542,8 @@ function finishOrder(srvId, draft, isSell, ask, who, note){
   saveState(); renderStatus(); renderPayBox();
   note.style.color = "";
   note.textContent = (srvId ? "" : (t("orderOffline") + " ")) + t("orderSaved");
+  /* بعد الإرسال: الطلب بيظهر في «طلباتك» على طول */
+  go("orders");
 }
 /* تيليجرام اختياري: بنجهّز الرسالة بس، والفتح بيحصل لما حد يدوس الزرار */
 function tgReady(){ return !!(telegramUser() || telegramPhone()); }
@@ -4602,6 +4686,24 @@ function activate(group, btn){
   if(!group || !btn) return;
   Array.prototype.forEach.call(group.children, function(x){ x.classList.remove("on"); });
   btn.classList.add("on");
+}
+/* طلب جديد: الفورم بيرجع لحالته الأولى زي أول ما التطبيق يفتح */
+function resetOrderForm(){
+  ["pick-service","segType","pick-fault"].forEach(function(g){
+    var host = el(g); if(!host) return;
+    var def = g === "pick-service" ? "phone" : (g === "segType" ? "phone" : "screen");
+    var b = host.querySelector('[data-v="' + def + '"]');
+    if(b) activate(host, b);
+  });
+  ["orderBrand","orderModel","orderAddress","orderName","orderPhone","orderIssue","orderSell","orderPrice"].forEach(function(k){
+    var n = el(k); if(n) n.value = "";
+  });
+  ORDER.step = 1;
+  setStep(1);
+  fillSelects();
+  updateOrderTitle();
+  updateOrderForm();
+  updateSummary();
 }
 function setService(id){
   var map = {laptophw:"laptop", check:"check", trade:"trade", swap:"trade"};
@@ -4752,6 +4854,14 @@ function bindAll(){
     if(b){ e.preventDefault(); doPay(b.closest(".paybox")); return; }
     var sv = e.target.closest("[data-ownsave]");
     if(sv){ e.preventDefault(); saveOwnerPrice(sv.closest(".own-card"), sv.getAttribute("data-ownsave")); return; }
+    var ct = e.target.closest("[data-cmptake]");
+    if(ct){ e.preventDefault(); saveOwnerStage(ct.getAttribute("data-cmptake"), 0); return; }
+    var cpz = e.target.closest("[data-cmpprice]");
+    if(cpz){ e.preventDefault(); var pb = document.querySelector('[data-cmppricebox="' + cpz.getAttribute("data-cmpprice") + '"]'); if(pb) pb.hidden = !pb.hidden; return; }
+    var cps = e.target.closest("[data-cmppricesave]");
+    if(cps){ e.preventDefault(); saveCmpPrice(cps.getAttribute("data-cmppricesave")); return; }
+    var ccl = e.target.closest("[data-cmpclose]");
+    if(ccl){ e.preventDefault(); closeComplaint(ccl.getAttribute("data-cmpclose")); return; }
     var arc = e.target.closest("[data-ownarchive]");
     if(arc){ e.preventDefault(); archiveOwnerOrder(arc.getAttribute("data-ownarchive"), arc.getAttribute("data-want") !== "0"); return; }
     var del = e.target.closest("[data-owndelete]");
