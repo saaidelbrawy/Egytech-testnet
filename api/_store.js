@@ -12,12 +12,16 @@ const crypto = require("crypto");
 const BASE = (process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || "").replace(/\/+$/, "");
 const TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || "";
 
-const INDEX = "egytech:orders";
-const OP = "egytech:order:";
-const PP = "egytech:pay:";
-const REQ = "egytech:req:";
-const PAY = "egytech:payouts";
-const USERS = "egytech:users";
+/* اسم الشبكة: المين نت والتيست بيتشاركوا نفس قاعدة Upstash، فكل واحد بيكتب
+   في مفاتيحه هو عشان طلبات التيست متظهرش عند عميل حقيقي.
+   بيتعرف لوحده من اسم مشروع فيرسيل — مش محتاج أي متغير بيئة. */
+const HOST = String(process.env.VERCEL_URL || process.env.VERCEL_PROJECT_PRODUCTION_URL || "");
+const NS = /testnet/i.test(HOST) ? "test" : "live";
+
+const INDEX = "egytech:" + NS + ":orders";
+const OP = "egytech:" + NS + ":order:";
+const PP = "egytech:" + NS + ":pay:";
+const REQ = "egytech:" + NS + ":req:";
 const ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 function configured() { return !!(BASE && TOKEN); }
@@ -123,41 +127,6 @@ async function setRequest(key, value, ttlSeconds) {
   return true;
 }
 
-/* لوج الدفعات التجريبية (A2U) */
-async function addPayout(rec) {
-  await cmd(["LPUSH", PAY, JSON.stringify(rec)]);
-  await cmd(["LTRIM", PAY, "0", "199"]);
-  return rec;
-}
-
-async function listPayouts(limit) {
-  const n = Math.max(1, Math.min(200, Number(limit) || 20));
-  const raw = await cmd(["LRANGE", PAY, "0", String(n - 1)]);
-  const out = [];
-  (raw || []).forEach(function (r) { try { out.push(JSON.parse(r)); } catch (e) {} });
-  return out;
-}
-
-/* المستخدمين اللي سجلوا دخول — عشان المالك يختار uid من غير ما يكتبه */
-async function recordUser(uid, username) {
-  if (!uid) return false;
-  await cmd(["HSET", USERS, uid, JSON.stringify({ uid: uid, username: username || "", at: new Date().toISOString() })]);
-  return true;
-}
-
-async function listUsers(limit) {
-  const n = Math.max(1, Math.min(200, Number(limit) || 20));
-  const raw = await cmd(["HGETALL", USERS]);
-  const out = [];
-  if (Array.isArray(raw)) {
-    for (let i = 0; i < raw.length; i += 2) {
-      try { out.push(JSON.parse(raw[i + 1])); } catch (e) {}
-    }
-  }
-  out.sort(function (a, b) { return String(b.at || "").localeCompare(String(a.at || "")); });
-  return out.slice(0, n);
-}
-
 /* true = أول مرة نشوف الدفعة دي، false = اتسجلت قبل كده */
 async function claimPayment(paymentId) {
   if (!paymentId) return false;
@@ -176,10 +145,6 @@ module.exports = {
   getOrder: getOrder,
   saveOrder: saveOrder,
   listOrders: listOrders,
-  addPayout: addPayout,
-  listPayouts: listPayouts,
-  recordUser: recordUser,
-  listUsers: listUsers,
   claimRequest: claimRequest,
   getRequest: getRequest,
   setRequest: setRequest,
