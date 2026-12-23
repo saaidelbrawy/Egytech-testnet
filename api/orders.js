@@ -249,8 +249,185 @@ async function onPost(req, res, user) {
     const d = U.decorate(order);
     if (!d.closed) return U.send(res, 409, { ok: false, error: "not_completed" });
     if (!d.complaintWindowOpen) return U.send(res, 409, { ok: false, error: "window_closed" });
-    if (order.complaint) return U.send(res, 200, { ok: true, order: d });
-    order.complaint = { text: text, at: new Date().toISOString(), by: user.username || "" };
+    /* شكوى قديمة مفتوحة: بنرجّعها زي ما هي. مقفولة: بتتحفظ في التاريخ وبتتفتح شكوى جديدة */
+    if (order.complaint && !order.complaint.resolved) return U.send(res, 200, { ok: true, order: d });
+    if (order.complaint && order.complaint.resolved) {
+      order.complaints = Array.isArray(order.complaints) ? order.complaints : [];
+      order.complaints.push(order.complaint);
+    }
+    order.complaint = { text: text, at: new Date().toISOString(), by: user.username || "", deliveryAt: order.deliveredAt || null };
+    const saved = await store.saveOrder(order);
+    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+  }
+
+  /* تكلفة الإصلاح الجديد في الشكوى — المالك بس. رقم مستقل عن حساب الطلب */
+  if (action === "complaintPrice") {
+    if (!owner) return U.send(res, 403, { ok: false, error: "not_owner" });
+    const id = U.str(body.id, 40);
+    const total = U.round2(body.totalPi);
+    if (!id) return U.send(res, 400, { ok: false, error: "missing_id" });
+    if (!(total > 0) || total > MAX_TOTAL) return U.send(res, 400, { ok: false, error: "bad_price" });
+    const order = await store.getOrder(id);
+    if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
+    if (!order.complaint) return U.send(res, 409, { ok: false, error: "no_complaint" });
+    order.complaint.price = total;
+    order.complaint.free = false;
+    order.complaint.pricedAt = new Date().toISOString();
+    order.complaint.pricedBy = user.username || "owner";
+    const saved = await store.saveOrder(order);
+    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+  }
+
+  /* عرض على العميل في الطلب: رسالة مكتوبة + السعر — المالك بس */
+  if (action === "offer") {
+    if (!owner) return U.send(res, 403, { ok: false, error: "not_owner" });
+    const id = U.str(body.id, 40);
+    const text = U.str(body.text, 600);
+    const total = U.round2(body.totalPi);
+    if (!id) return U.send(res, 400, { ok: false, error: "missing_id" });
+    if (!text) return U.send(res, 400, { ok: false, error: "missing_text" });
+    if (!(total > 0) || total > MAX_TOTAL) return U.send(res, 400, { ok: false, error: "bad_price" });
+    const order = await store.getOrder(id);
+    if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
+    if (order.review !== "accepted") return U.send(res, 409, { ok: false, error: "not_accepted" });
+    if (order.cancelled) return U.send(res, 409, { ok: false, error: "cancelled" });
+    const paidNow = U.round2(order.paidPi || 0);
+    if (paidNow > total + 1e-9) return U.send(res, 409, { ok: false, error: "price_below_paid", paidPi: paidNow });
+    order.totalPi = total;
+    order.approval = { status: "pending", totalPi: total, at: new Date().toISOString(), by: user.username || "owner" };
+    if (!(Number(order.stage) > 0)) order.stage = 1;
+    order.pricedAt = new Date().toISOString();
+    order.pricedBy = user.username || "owner";
+    order.thread = Array.isArray(order.thread) ? order.thread : [];
+    order.thread.push({ by: "owner", text: text, at: new Date().toISOString(), price: total });
+    const saved = await store.saveOrder(order);
+    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+  }
+
+  /* رد العميل على عرض الطلب: موافقة أو رفض */
+  if (action === "answer") {
+    const id = U.str(body.id, 40);
+    const decision = U.str(body.decision, 20).toLowerCase();
+    if (!id) return U.send(res, 400, { ok: false, error: "missing_id" });
+    if (decision !== "accept" && decision !== "reject") return U.send(res, 400, { ok: false, error: "bad_decision" });
+    const order = await store.getOrder(id);
+    if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
+    if (order.uid !== user.uid) return U.send(res, 403, { ok: false, error: "not_your_order" });
+    if (!order.approval || order.approval.status !== "pending") return U.send(res, 409, { ok: false, error: "not_pending" });
+    const at = new Date().toISOString();
+    order.thread = Array.isArray(order.thread) ? order.thread : [];
+    if (decision === "accept") {
+      order.approval = { status: "approved", totalPi: U.round2(order.totalPi), requestedAt: order.approval.at || null, at: at, by: user.username || "" };
+      order.thread.push({ by: "customer", text: "موافق على السعر", at: at });
+    } else {
+      order.approval = { status: "rejected", totalPi: U.round2(order.totalPi), requestedAt: order.approval.at || null, at: at, by: user.username || "" };
+      order.thread.push({ by: "customer", text: "رافض السعر", at: at });
+    }
+    const saved = await store.saveOrder(order);
+    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+  }
+
+  /* عرض على العميل في الشكوى: رسالة مكتوبة + تكلفة الإصلاح الجديد — المالك بس */
+  if (action === "complaintOffer") {
+    if (!owner) return U.send(res, 403, { ok: false, error: "not_owner" });
+    const id = U.str(body.id, 40);
+    const text = U.str(body.text, 600);
+    const total = U.round2(body.totalPi);
+    if (!id) return U.send(res, 400, { ok: false, error: "missing_id" });
+    if (!text) return U.send(res, 400, { ok: false, error: "missing_text" });
+    if (!(total > 0) || total > MAX_TOTAL) return U.send(res, 400, { ok: false, error: "bad_price" });
+    const order = await store.getOrder(id);
+    if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
+    const cp = order.complaint;
+    if (!cp) return U.send(res, 409, { ok: false, error: "no_complaint" });
+    if (U.round2(cp.paid || 0) > 0) return U.send(res, 409, { ok: false, error: "has_payments" });
+    cp.price = total;
+    cp.free = false;
+    cp.state = "awaiting";
+    cp.offeredAt = new Date().toISOString();
+    cp.offeredBy = user.username || "owner";
+    cp.messages = Array.isArray(cp.messages) ? cp.messages : [];
+    cp.messages.push({ by: "owner", text: text, at: cp.offeredAt, price: total });
+    const saved = await store.saveOrder(order);
+    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+  }
+
+  /* رد العميل على عرض الشكوى: موافق أو رافض */
+  if (action === "complaintAnswer") {
+    const id = U.str(body.id, 40);
+    const decision = U.str(body.decision, 20).toLowerCase();
+    if (!id) return U.send(res, 400, { ok: false, error: "missing_id" });
+    if (decision !== "accept" && decision !== "reject") return U.send(res, 400, { ok: false, error: "bad_decision" });
+    const order = await store.getOrder(id);
+    if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
+    if (order.uid !== user.uid) return U.send(res, 403, { ok: false, error: "not_your_order" });
+    const cp = order.complaint;
+    if (!cp) return U.send(res, 409, { ok: false, error: "no_complaint" });
+    if (cp.state !== "awaiting") return U.send(res, 409, { ok: false, error: "not_awaiting" });
+    cp.messages = Array.isArray(cp.messages) ? cp.messages : [];
+    cp.answeredAt = new Date().toISOString();
+    if (decision === "accept") {
+      cp.state = "accepted";
+      cp.messages.push({ by: "customer", text: "موافق على الإصلاح", at: cp.answeredAt });
+    } else {
+      cp.state = "rejected";
+      cp.price = 0;
+      cp.messages.push({ by: "customer", text: "رافض الإصلاح", at: cp.answeredAt });
+      cp.resolved = true;
+      cp.resolvedAt = cp.answeredAt;
+      cp.resolvedBy = "customer";
+    }
+    const saved = await store.saveOrder(order);
+    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+  }
+
+  /* إصلاح مجاني: عيب في الصيانة نفسها — المالك بس */
+  if (action === "complaintFree") {
+    if (!owner) return U.send(res, 403, { ok: false, error: "not_owner" });
+    const id = U.str(body.id, 40);
+    if (!id) return U.send(res, 400, { ok: false, error: "missing_id" });
+    const order = await store.getOrder(id);
+    if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
+    if (!order.complaint) return U.send(res, 409, { ok: false, error: "no_complaint" });
+    if (U.round2(order.complaint.paid || 0) > 0) {
+      return U.send(res, 409, { ok: false, error: "has_payments", paidPi: U.round2(order.complaint.paid || 0) });
+    }
+    order.complaint.free = true;
+    order.complaint.price = 0;
+    order.complaint.state = "free";
+    order.complaint.resolved = true;
+    order.complaint.resolvedAt = new Date().toISOString();
+    order.complaint.resolvedBy = user.username || "owner";
+    order.complaint.freeAt = new Date().toISOString();
+    order.complaint.freeBy = user.username || "owner";
+    const saved = await store.saveOrder(order);
+    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+  }
+
+  /* تسجيل دفعة على تكلفة الإصلاح الجديد — المالك بس */
+  if (action === "complaintPayment") {
+    if (!owner) return U.send(res, 403, { ok: false, error: "not_owner" });
+    const id = U.str(body.id, 40);
+    const amount = U.round2(body.amount);
+    if (!id) return U.send(res, 400, { ok: false, error: "missing_id" });
+    if (!(amount > 0) || amount > MAX_TOTAL) return U.send(res, 400, { ok: false, error: "bad_amount" });
+    const order = await store.getOrder(id);
+    if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
+    const cp = order.complaint;
+    if (!cp) return U.send(res, 409, { ok: false, error: "no_complaint" });
+    if (cp.free) return U.send(res, 409, { ok: false, error: "warranty_free" });
+    if (cp.state && cp.state !== "accepted") return U.send(res, 409, { ok: false, error: "not_accepted" });
+    const total = U.round2(cp.price);
+    if (!(total > 0)) return U.send(res, 409, { ok: false, error: "no_price" });
+    const paid = U.round2(cp.paid || 0);
+    const remaining = U.round2(total - paid);
+    if (!(remaining > 0)) return U.send(res, 409, { ok: false, error: "already_paid", remainingPi: 0 });
+    if (amount > remaining + 1e-9) {
+      return U.send(res, 409, { ok: false, error: "over_balance", remainingPi: remaining });
+    }
+    cp.payments = Array.isArray(cp.payments) ? cp.payments : [];
+    cp.payments.push({ kind: "manual", amount: amount, at: new Date().toISOString(), by: user.username || "owner" });
+    cp.paid = U.round2(paid + amount);
     const saved = await store.saveOrder(order);
     return U.send(res, 200, { ok: true, order: U.decorate(saved) });
   }
@@ -319,6 +496,7 @@ async function onPost(req, res, user) {
     }
 
     order.payments = Array.isArray(order.payments) ? order.payments : [];
+    /* هل الدفعة دي بتتسجل قبل ما العميل يوافق على السعر؟ السيرفر هو اللي بيحدد */
     const beforeApproval = !!(order.approval && order.approval.status === "pending");
     order.payments.push({
       kind: "pi",

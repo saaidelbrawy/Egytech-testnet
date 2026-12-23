@@ -65,20 +65,44 @@ function decorate(o) {
   out.closed = !!(o && o.closed) || (out.stage === 3 && total > 0 && paid + 1e-9 >= total);
   out.cancelled = !!(o && o.cancelled);
   out.canPrice = out.review === "accepted" && paid <= total;
-  out.canPay = !out.closed && !out.cancelled && out.review === "accepted" && total > 0 && paid + 1e-9 < total;
   /* موافقة العميل على السعر: الطلبات القديمة اللي اتسعرت قبل القاعدة دي بتتحسب موافق عليها */
   out.approval = (o && o.approval) || null;
+  out.thread = Array.isArray(o && o.thread) ? o.thread : [];
+  out.approvalRejected = !!(out.approval && out.approval.status === "rejected");
   out.awaitingApproval = !!(out.approval && out.approval.status === "pending");
   out.priceApproved = !out.awaitingApproval && (!!(out.approval && out.approval.status === "approved") || (!out.approval && total > 0));
+  /* مفيش دفع قبل ما العميل يوافق على السعر اللي المالك بعته */
+  out.canPay = !out.closed && !out.cancelled && out.review === "accepted" && total > 0 && paid + 1e-9 < total && out.priceApproved;
   out.canApprove = !!(out.awaitingApproval && total > 0 && !out.cancelled);
   /* الإلغاء متاح لحد ما العميل يوافق على السعر (وقبل أي دفع) */
   out.canCancel = !out.cancelled && !out.closed && paid <= 0 && !out.priceApproved;
   out.deliveredAt = (o && o.deliveredAt) || null;
   out.customerHidden = !!(o && o.customerHidden);
   out.complaint = (o && o.complaint) || null;
+  /* تكلفة الإصلاح الجديد في الشكوى: حساب مستقل تمامًا عن حساب الطلب */
+  if (out.complaint) {
+    var csrc = out.complaint, cp = {};
+    for (var ck in csrc) if (Object.prototype.hasOwnProperty.call(csrc, ck)) cp[ck] = csrc[ck];
+    cp.price = (cp.price === null || cp.price === undefined || cp.price === "") ? null : round2(cp.price);
+    cp.paid = round2(cp.paid || 0);
+    cp.remaining = (cp.price && cp.price > 0) ? Math.max(0, round2(cp.price - cp.paid)) : 0;
+    cp.free = !!cp.free;
+    cp.settled = !!(cp.free || (cp.price && cp.price > 0 && cp.paid + 1e-9 >= cp.price));
+    cp.payments = Array.isArray(cp.payments) ? cp.payments : [];
+    cp.messages = Array.isArray(cp.messages) ? cp.messages : [];
+    cp.state = cp.state || (cp.free ? "free" : (cp.resolved ? "closed" : "open"));
+    cp.awaiting = cp.state === "awaiting";
+    cp.canAnswer = !!(cp.awaiting);
+    cp.payable = !!(cp.state === "accepted" && cp.remaining > 0);
+    out.complaint = cp;
+  }
   var dms = out.deliveredAt ? Date.parse(out.deliveredAt) : 0;
   out.complaintWindowOpen = !!(dms && (Date.now() - dms) < 48 * 60 * 60 * 1000);
-  out.canComplain = !!(out.closed && out.complaintWindowOpen && !out.complaint && !out.customerHidden);
+  /* الشكوى بتتفتح لكل تسليم: شكوى قديمة مقفولة مش بتمنع شكوى جديدة طول ما النافذة مفتوحة */
+  out.liveComplaint = !!(out.complaint && !out.complaint.resolved);
+  out.canComplain = !!(out.closed && out.complaintWindowOpen && !out.liveComplaint && !out.customerHidden);
+  out.custLocked = !!(out.closed && !out.complaintWindowOpen && !out.liveComplaint);
+  out.complaintsHistory = Array.isArray(o && o.complaints) ? o.complaints.length : 0;
   out.canHide = !!(out.closed && !out.customerHidden);
   /* العميل مالوش أي زرار بعد ما الجهاز يتستلم، لحد ما الطلب يخلص */
   out.customerHasActions = !!(out.canCancel || out.canApprove);
