@@ -286,11 +286,20 @@ async function onPost(req, res, user) {
     const total = U.round2(body.totalPi);
     if (!id) return U.send(res, 400, { ok: false, error: "missing_id" });
     if (!text) return U.send(res, 400, { ok: false, error: "missing_text" });
-    if (!(total > 0) || total > MAX_TOTAL) return U.send(res, 400, { ok: false, error: "bad_price" });
     const order = await store.getOrder(id);
     if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
     if (order.review !== "accepted") return U.send(res, 409, { ok: false, error: "not_accepted" });
     if (order.cancelled) return U.send(res, 409, { ok: false, error: "cancelled" });
+    /* السعر المتفق عليه مش بيتغير برسالة: بعد موافقة العميل الرسالة نص بس،
+       ومابتلمسش الإجمالي ولا المدفوع ولا حالة الموافقة */
+    const priceAgreed = !!(order.approval && order.approval.status === "approved") || (!order.approval && U.round2(order.totalPi) > 0);
+    order.thread = Array.isArray(order.thread) ? order.thread : [];
+    if (priceAgreed) {
+      order.thread.push({ by: "owner", text: text, at: new Date().toISOString() });
+      const savedMsg = await store.saveOrder(order);
+      return U.send(res, 200, { ok: true, order: U.decorate(savedMsg), textOnly: true });
+    }
+    if (!(total > 0) || total > MAX_TOTAL) return U.send(res, 400, { ok: false, error: "bad_price" });
     const paidNow = U.round2(order.paidPi || 0);
     if (paidNow > total + 1e-9) return U.send(res, 409, { ok: false, error: "price_below_paid", paidPi: paidNow });
     order.totalPi = total;
@@ -335,12 +344,19 @@ async function onPost(req, res, user) {
     const total = U.round2(body.totalPi);
     if (!id) return U.send(res, 400, { ok: false, error: "missing_id" });
     if (!text) return U.send(res, 400, { ok: false, error: "missing_text" });
-    if (!(total > 0) || total > MAX_TOTAL) return U.send(res, 400, { ok: false, error: "bad_price" });
     const order = await store.getOrder(id);
     if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
     const cp = order.complaint;
     if (!cp) return U.send(res, 409, { ok: false, error: "no_complaint" });
-    if (U.round2(cp.paid || 0) > 0) return U.send(res, 409, { ok: false, error: "has_payments" });
+    /* تكلفة الإصلاح المتفق عليها أو المدفوعة مش بتتغير برسالة */
+    const cmpAgreed = cp.state === "accepted" || U.round2(cp.paid || 0) > 0;
+    cp.messages = Array.isArray(cp.messages) ? cp.messages : [];
+    if (cmpAgreed) {
+      cp.messages.push({ by: "owner", text: text, at: new Date().toISOString() });
+      const savedMsg = await store.saveOrder(order);
+      return U.send(res, 200, { ok: true, order: U.decorate(savedMsg), textOnly: true });
+    }
+    if (!(total > 0) || total > MAX_TOTAL) return U.send(res, 400, { ok: false, error: "bad_price" });
     cp.price = total;
     cp.free = false;
     cp.state = "awaiting";
