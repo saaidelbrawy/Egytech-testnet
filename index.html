@@ -562,6 +562,8 @@ a{color:inherit;text-decoration:none}
 .complaint-badge p{font-size:12px;color:var(--text);line-height:1.6;margin:0}
 .own-arch{opacity:.82}
 .own-refresh{padding:9px 12px;border-radius:var(--r-md);border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--text);font-size:11.5px;font-weight:800}
+.tg-send{display:inline-flex;align-items:center;justify-content:center;gap:5px;margin-inline-start:6px;padding:5px 11px;font-size:11.5px;font-weight:600;line-height:1.7;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.03);color:var(--muted);vertical-align:middle}
+.tg-send:hover{color:var(--text)}
 .own-refresh[disabled]{opacity:.65;cursor:default}
 .own-spin{display:inline-block;width:11px;height:11px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-1px;margin-inline-end:6px;animation:ownSpin .7s linear infinite}
 @keyframes ownSpin{to{transform:rotate(360deg)}}
@@ -574,6 +576,7 @@ a{color:inherit;text-decoration:none}
 .state.bad{background:var(--rose-soft);color:#FFB3C7;border-color:var(--rose-line)}
 .ord-actions{display:flex;gap:8px;margin-top:10px}
 .ord-actions .btn-ghost{flex:1 1 0;padding:10px 12px;font-size:12px}
+.ord-actions .tg-send{flex:0 0 auto;align-self:flex-start;margin-inline-start:0;padding:6px 12px;font-size:11.5px;font-weight:600}
 .btn-ghost.danger{border-color:rgba(248,113,113,.4);color:#FCA5A5}
 .own-paylog{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .own-paylog-h{font-size:11px;font-weight:800;color:var(--muted);margin-bottom:6px}
@@ -1679,7 +1682,7 @@ ar:{
   etaFast:"1-2 ساعة", etaLaptop:"24-48 ساعة", etaCheck:"30 دقيقة", etaTrade:"نفس اليوم",
   needName:"اكتب الاسم ورقم الموبايل عشان نقدر نوصلك.",
   needModel:"اختار الموديل الأول.",
-  tgFallback:"لو تيليجرام مفتحش لوحده، ", tgHere:"اضغط هنا", tgDot:".",
+  tgFallback:"لو تيليجرام مفتحش لوحده، ", tgHere:"اضغط هنا", tgDot:".", tgSend:"إرسال على تليجرام",
   tgNotSet:"لم يُضبط حساب تيليجرام بعد. أضفه في أعلى الملف.",
   /* help */
   helpSub:"الأسئلة الشائعة والتواصل", helpTitle:"كيف نساعدك؟", faqPh:"ابحث عن سؤال أو مشكلة",
@@ -1898,7 +1901,7 @@ en:{
   etaFast:"1-2 hours", etaLaptop:"24-48 hours", etaCheck:"30 minutes", etaTrade:"Same day",
   needName:"Add your name and mobile number so we can reach you.",
   needModel:"Choose the model first.",
-  tgFallback:"If Telegram didn't open, ", tgHere:"tap here", tgDot:".",
+  tgFallback:"If Telegram didn't open, ", tgHere:"tap here", tgDot:".", tgSend:"Send on Telegram",
   tgNotSet:"Telegram isn't set up yet. Add it at the top of the file.",
   helpSub:"FAQ and contact", helpTitle:"How can we help?", faqPh:"Search a question or a problem",
   faq1q:"How is the repair price set?",
@@ -3239,12 +3242,14 @@ function renderStatus(){
     } else if(o.canCancel){
       act = '<div class="ord-actions"><button class="btn-ghost" type="button" data-cancel="' + esc(o.id) + '">' + esc(t("custCancel")) + '</button></div>';
     }
-    html += '<div class="ord-ticket">' + (view ? ticketHtml(view) : srvTicketHtml(o)) + payBlockHtml(o) + act + '</div>';
+    var tgAct = tgReady() ? '<div class="ord-actions"><button class="btn-ghost tg-send" type="button" data-tgid="' + esc(o.id) + '">' + esc(t("tgSend")) + '</button></div>' : '';
+    html += '<div class="ord-ticket">' + (view ? ticketHtml(view) : srvTicketHtml(o)) + payBlockHtml(o) + act + tgAct + '</div>';
   });
   local.forEach(function(o){
     if(seen[o.id]) return;
     html += '<div class="ord-ticket">' + ticketHtml(o)
       + '<p class="paymsg">' + esc(t("localOnlyCust")) + '</p>'
+      + (tgReady() ? '<div class="ord-actions"><button class="btn-ghost tg-send" type="button" data-tgid="' + esc(o.id) + '">' + esc(t("tgSend")) + '</button></div>' : '')
       + '<div class="ord-actions"><button class="btn-ghost" type="button" data-localdel="' + esc(o.id) + '">' + esc(t("custRemoveLocal")) + '</button></div>'
       + '</div>';
   });
@@ -4446,24 +4451,53 @@ function finishOrder(srvId, draft, isSell, ask, who, note){
   if(ask) lines.push(t("fSellPrice") + ": " + ask + " " + t("egp"));
   if(who && who!=="…") lines.push("حساب Pi: " + who);
   var text = encodeURIComponent(lines.join("\n"));
-  var user = telegramUser(), ph = telegramPhone();
-  var appUrl, webUrl;
-  if(user){ appUrl = "tg://resolve?domain="+user+"&text="+text; webUrl = "https://t.me/"+user+"?text="+text; }
-  else if(ph){ var digits = ph.replace(/^\+/,""); appUrl = "tg://resolve?phone="+digits+"&text="+text; webUrl = "https://t.me/+"+digits+"?text="+text; }
-  else { note.textContent = t("tgNotSet"); note.style.color="var(--warn)"; return; }
+  /* الطلب بيتحفظ وبيظهر في «طلباتك» وبس. مفيش أي حاجة بتتفتح لوحدها. */
   var rec = {id:id, device:draft.device, fault:draft.fault, ask:ask, stage:0,
-    eta:el("sumEta").textContent, at:Date.now(), srv:!!srvId};
+    eta:el("sumEta").textContent, at:Date.now(), srv:!!srvId, tg:text,
+    service:draft.service, delivery:draft.delivery, address:draft.address, name:draft.name, phone:draft.phone};
   S.order = rec;
   S.orders = [rec].concat((S.orders||[]).filter(function(o){ return o && o.id!==id; }));
   saveState(); renderStatus(); renderPayBox();
-  appTry(tgCfg(user, ph, text));
-  note.textContent = (srvId ? "" : (t("orderOffline") + " ")) + t("orderSaved") + " " + t("tgFallback");
-  var a = document.createElement("a");
-  a.href = webUrl; a.target="_blank"; a.rel="noopener"; a.textContent = t("tgHere");
-  a.style.color = "var(--gold)"; a.style.textDecoration = "underline";
-  note.appendChild(a);
-  note.appendChild(document.createTextNode(t("tgDot")));
+  note.style.color = "";
+  note.textContent = (srvId ? "" : (t("orderOffline") + " ")) + t("orderSaved");
 }
+/* تيليجرام اختياري: بنجهّز الرسالة بس، والفتح بيحصل لما حد يدوس الزرار */
+function tgReady(){ return !!(telegramUser() || telegramPhone()); }
+function tgTextForOrder(o){
+  if(!o) return "";
+  if(o.tg) return o.tg;
+  var lines = [
+    "طلب صيانة جديد | Egytech",
+    "رقم الطلب: " + (o.id || ""),
+    "الخدمة: " + (o.service || ""),
+    "الجهاز: " + (o.device || "—"),
+    t(o.ask ? "fSellDevice" : "fFault") + ": " + (o.fault || "—"),
+    "التسليم: " + (o.delivery || "") + (o.address ? " - " + o.address : ""),
+    "الاسم: " + (o.name || ""),
+    "الموبايل: " + (o.phone || "")
+  ];
+  if(o.ask) lines.push(t("fSellPrice") + ": " + o.ask + " " + t("egp"));
+  if(o.username) lines.push("حساب Pi: " + o.username);
+  return encodeURIComponent(lines.join("\n"));
+}
+function sendTgFor(id, btn){
+  var text = "";
+  var local = (S.orders||[]).filter(function(o){ return o && o.id===id; })[0];
+  if(local) text = tgTextForOrder(local);
+  if(!text){ var so = srvGet(id); if(so) text = tgTextForOrder(so); }
+  if(!text) return;
+  var user = telegramUser(), ph = telegramPhone();
+  if(!user && !ph) return;
+  if(btn){ btn.disabled = true; setTimeout(function(){ btn.disabled = false; }, 2500); }
+  appTry(tgCfg(user, ph, text));
+}
+document.addEventListener("click", function(e){
+  if(!e.target || !e.target.closest) return;
+  var b = e.target.closest("[data-tgid]");
+  if(!b) return;
+  e.preventDefault();
+  sendTgFor(b.getAttribute("data-tgid"), b);
+});
 function renderAll(){
   renderStatus(); renderHomeJobs(); renderServices(); renderCompare(); renderPayBox(); renderOwner();
   el("orderStepLabel").textContent = ORDER.step===1 ? t("step1") : t("step2");
