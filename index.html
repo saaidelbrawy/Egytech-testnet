@@ -562,6 +562,13 @@ a{color:inherit;text-decoration:none}
 .complaint-badge p{font-size:12px;color:var(--text);line-height:1.6;margin:0}
 .own-arch{opacity:.82}
 .own-refresh{padding:9px 12px;border-radius:var(--r-md);border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--text);font-size:11.5px;font-weight:800}
+.own-refresh[disabled]{opacity:.65;cursor:default}
+.own-spin{display:inline-block;width:11px;height:11px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-1px;margin-inline-end:6px;animation:ownSpin .7s linear infinite}
+@keyframes ownSpin{to{transform:rotate(360deg)}}
+.ptr{position:fixed;top:0;left:0;right:0;height:44px;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .15s;z-index:70}
+.ptr.on{opacity:1}
+.paylog-kind{font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;border:1px solid var(--line2);color:var(--text);margin:0 6px}
+.paylog-kind.dep{border-color:var(--warn);color:var(--warn)}
 .state.new{background:var(--gold-soft);color:var(--gold2);border-color:var(--gold-line)}
 .state.wait{background:var(--violet-soft);color:var(--violet2);border-color:var(--violet-line)}
 .state.bad{background:var(--rose-soft);color:#FFB3C7;border-color:var(--rose-line)}
@@ -1746,6 +1753,7 @@ ar:{
   orderSaving:"بنحفظ الطلب…",
   orderOffline:"الطلب اتسجل على جهازك، بس السيرفر مش متاح دلوقتي فمش هيظهر في طلباتك الأونلاين.",
   ownLbl:"لوحة المالك", ownSub:"لوحة المالك", ownTitle:"الطلبات الواردة", ownRefresh:"تحديث",
+  ownRefreshing:"جاري التحديث…", ownPayBeforeApproval:"العميل لسه ما وافقش على السعر", ownPayConfirm:"تأكيد التسجيل", payKindSettle:"سداد", payKindDeposit:"عربون",
   ownFine:"الشاشة دي بتظهر لحساب المالك بس. السيرفر هو اللي بيتأكد من الحساب، ومحدش تاني بيشوفها.",
   ownEmptyT:"مفيش طلبات جديدة", ownEmptyS:"كل طلب جديد من العملاء هيظهر هنا أول ما يتبعت.",
   ownLoading:"بنحمّل الطلبات…",
@@ -1961,6 +1969,7 @@ en:{
   orderSaving:"Saving the order…",
   orderOffline:"The order is saved on your device, but the server is unreachable so it will not appear in your online orders.",
   ownLbl:"Owner panel", ownSub:"Owner panel", ownTitle:"Incoming orders", ownRefresh:"Refresh",
+  ownRefreshing:"Refreshing…", ownPayBeforeApproval:"The customer has not approved the price yet", ownPayConfirm:"Confirm recording", payKindSettle:"Payment", payKindDeposit:"Deposit",
   ownFine:"This screen appears for the owner account only. The server checks the account, and nobody else sees it.",
   ownEmptyT:"No new orders", ownEmptyS:"Every new customer order shows here as soon as it is sent.",
   ownLoading:"Loading orders…",
@@ -2771,7 +2780,9 @@ function paymentLogHtml(o){
   list.sort(function(a, b){ return String(b && b.at || "").localeCompare(String(a && a.at || "")); });
   if(!list.length) return '';
   var rows = list.map(function(p){
+    var dep = !!(p && p.beforeApproval);
     return '<div class="paylog-row"><b dir="ltr">' + esc(piFmt(p && p.amount) + " Pi") + '</b>'
+         + '<span class="paylog-kind' + (dep ? " dep" : "") + '">' + esc(t(dep ? "payKindDeposit" : "payKindSettle")) + '</span>'
          + '<span class="latin" dir="ltr">' + esc(ownDate(p && p.at)) + '</span></div>';
   }).join("");
   return '<div class="own-paylog"><div class="own-paylog-h">' + esc(t("ownPayLog")) + '</div>' + rows + '</div>';
@@ -3043,6 +3054,30 @@ function saveOwnerPayment(card, id){
   var rem = Number(o.remainingPi) || 0;
   if(isNaN(v) || !(v > 0)){ setMsg(msg, t("ownErrPrice"), "bad"); return; }
   if(v > rem + 1e-9){ setMsg(msg, t("payErrOver", { n: piAmt(rem) }), "bad"); return; }
+  /* العميل لسه ما وافقش على السعر: بنحذّره الأول، ودوسة تانية تسجّل الدفعة كعربون */
+  if(o.awaitingApproval && btn && btn.getAttribute("data-confirm") !== "1"){
+    btn.setAttribute("data-confirm", "1");
+    var oldTxt = btn.textContent;
+    btn.textContent = t("ownPayConfirm");
+    /* التحذير جنب الزرار نفسه، مش آخر الكارت، عشان يبان وهو بيدوس */
+    var payBox = card.querySelector(".own-pay");
+    var warn = payBox ? payBox.querySelector(".own-pay-warn") : null;
+    if(payBox && !warn){
+      warn = document.createElement("p");
+      warn.className = "paymsg bad own-pay-warn";
+      payBox.insertBefore(warn, payBox.querySelector("[data-ownpay]"));
+    }
+    if(warn){ warn.textContent = t("ownPayBeforeApproval"); warn.hidden = false; }
+    setMsg(msg, "", "");
+    setTimeout(function(){
+      if(btn.getAttribute("data-confirm") === "1"){
+        btn.removeAttribute("data-confirm");
+        btn.textContent = oldTxt;
+        if(warn) warn.hidden = true;
+      }
+    }, 9000);
+    return;
+  }
   if(btn) btn.disabled = true;
   setMsg(msg, t("orderSaving"), "");
   apiOwnerPayment(id, v).then(function(order){
@@ -4740,9 +4775,71 @@ function bindAll(){
   });
   if(el("ownRefresh")) el("ownRefresh").addEventListener("click", function(){
     if(!SRV.owner) return;
+    var rb = el("ownRefresh");
+    if(rb.getAttribute("data-busy") === "1") return;
+    rb.setAttribute("data-busy", "1");
+    rb.disabled = true;
+    var oldLabel = rb.textContent;
+    rb.innerHTML = '<span class="own-spin"></span>' + esc(t("ownRefreshing"));
     el("ownerList").innerHTML = '<div class="ord-empty"><b>' + esc(t("ownLoading")) + '</b></div>';
-    apiOwnerAll().then(function(){ renderOwner(); loadPayouts(); });
+    apiOwnerAll().then(function(){ renderOwner(); loadPayouts(); }, function(){ renderOwner(); }).then(function(){
+      rb.removeAttribute("data-busy");
+      rb.disabled = false;
+      rb.textContent = oldLabel;
+    });
   });
+
+  /* سحب لتحت: بنعيد تحميل الشاشة الحالية وبنفضل عليها */
+  function refreshCurrent(){
+    if(S.screen === "owner" && SRV.owner){
+      return apiOwnerAll().then(function(){ renderOwner(); loadPayouts(); }, function(){ renderOwner(); });
+    }
+    if(apiToken()){
+      return apiMine().then(function(){ renderStatus(); renderPayBox(); }, function(){});
+    }
+    return Promise.resolve();
+  }
+  (function pullToRefresh(){
+    var ind = document.createElement("div");
+    ind.className = "ptr";
+    ind.innerHTML = '<span class="own-spin"></span>';
+    document.body.appendChild(ind);
+    var startY = 0, pulling = false, dist = 0, busy = false;
+    var THRESH = 64, MAX = 96;
+    function topPos(){ return window.pageYOffset || document.documentElement.scrollTop || 0; }
+    function draw(px){
+      ind.classList.toggle("on", px > 2);
+      ind.style.transform = "translateY(" + Math.round(px) + "px)";
+    }
+    document.addEventListener("touchstart", function(e){
+      if(busy || !e.touches || e.touches.length !== 1) return;
+      if(topPos() > 0) return;
+      startY = e.touches[0].clientY;
+      pulling = true;
+      dist = 0;
+    }, {passive:true});
+    document.addEventListener("touchmove", function(e){
+      if(!pulling || busy) return;
+      var dy = e.touches[0].clientY - startY;
+      if(dy <= 0 || topPos() > 0){ pulling = false; dist = 0; draw(0); return; }
+      dist = Math.min(MAX, dy * 0.5);
+      draw(dist);
+      if(dist > 6 && e.cancelable) e.preventDefault();
+    }, {passive:false});
+    document.addEventListener("touchend", function(){
+      if(!pulling) return;
+      pulling = false;
+      if(dist >= THRESH){
+        busy = true;
+        draw(THRESH);
+        refreshCurrent().then(function(){}, function(){}).then(function(){
+          busy = false; dist = 0; draw(0);
+        });
+      } else {
+        dist = 0; draw(0);
+      }
+    });
+  })();
 
   /* help */
   el("faqSearch").addEventListener("input", function(){
