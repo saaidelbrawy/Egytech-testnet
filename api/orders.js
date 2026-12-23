@@ -255,6 +255,21 @@ async function onPost(req, res, user) {
     return U.send(res, 200, { ok: true, order: U.decorate(saved) });
   }
 
+  /* قفل الشكوى — المالك بس. الطلب بيفضل زي ما هو، والشكوى بتخرج من قائمة الشكاوى */
+  if (action === "resolveComplaint") {
+    if (!owner) return U.send(res, 403, { ok: false, error: "not_owner" });
+    const id = U.str(body.id, 40);
+    if (!id) return U.send(res, 400, { ok: false, error: "missing_id" });
+    const order = await store.getOrder(id);
+    if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
+    if (!order.complaint) return U.send(res, 200, { ok: true, order: U.decorate(order) });
+    order.complaint.resolved = body.open === true ? false : true;
+    order.complaint.resolvedAt = order.complaint.resolved ? new Date().toISOString() : null;
+    order.complaint.resolvedBy = order.complaint.resolved ? (user.username || "owner") : null;
+    const saved = await store.saveOrder(order);
+    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+  }
+
   /* أرشفة الطلب — المالك بس. بيختفي من لوحة المالك، والعميل لسه شايفه زي ما هو */
   if (action === "archive") {
     if (!owner) return U.send(res, 403, { ok: false, error: "not_owner" });
@@ -304,12 +319,14 @@ async function onPost(req, res, user) {
     }
 
     order.payments = Array.isArray(order.payments) ? order.payments : [];
+    const beforeApproval = !!(order.approval && order.approval.status === "pending");
     order.payments.push({
       kind: "pi",
       amount: amount,
       at: new Date().toISOString(),
       by: user.username || "owner",
-      recordedByOwner: true
+      recordedByOwner: true,
+      beforeApproval: beforeApproval
     });
     order.paidPi = U.round2(paid + amount);
     const saved = await store.saveOrder(order);
