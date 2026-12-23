@@ -1120,11 +1120,12 @@ html[lang="ar"] .legal[data-lang="en"], html[lang="en"] .legal[data-lang="ar"]{d
           <textarea class="area" id="orderSell" placeholder="مثال: iPhone 13، 128 جيجا، البطارية 88%، فيه خدش بسيط في الظهر" data-i18n-ph="sellPh"></textarea>
         </div>
         <div class="field">
-          <label class="flabel"><svg class="ic"><use href="#i-wallet"/></svg><span data-i18n="fSellPrice">السعر المطلوب (جنيه مصري)</span></label>
+          <label class="flabel"><svg class="ic"><use href="#i-wallet"/></svg><span data-i18n="fSellPrice">السعر المطلوب (جنيه مصري) — للاسترشاد فقط</span></label>
           <div class="price-wrap">
             <input class="input latin" type="text" id="orderPrice" inputmode="numeric" autocomplete="off" placeholder="مثال: 12000" data-i18n-ph="sellPricePh">
             <span class="price-cur" data-i18n="egp">ج.م</span>
           </div>
+          <p class="paymsg fine-note" data-i18n="fSellNote">التعامل بالـ Pi بس. سعر الـ Pi النهائي بيتحدد من المركز لما نقبل الطلب.</p>
         </div>
       </div>
 
@@ -1673,7 +1674,7 @@ ar:{
   fDevice:"الجهاز", typePhone:"هاتف", typeLaptop:"لابتوب",
   fBrand:"الماركة", fModel:"الموديل",
   selectBrand:"اختار الماركة", selectModel:"اختار الموديل", otherBrand:"ماركة تانية", otherModel:"موديل تاني",
-  fFault:"العطل", fSellDevice:"نوع الجهاز وحالته", fSellPrice:"السعر المطلوب (جنيه مصري)", egp:"ج.م", faultScreen:"شاشة", faultBattery:"بطارية", faultCharge:"شحن", faultSoftware:"سوفت وير",
+  fFault:"العطل", fSellDevice:"نوع الجهاز وحالته", fSellPrice:"السعر المطلوب (جنيه مصري) — للاسترشاد فقط", fSellNote:"التعامل بالـ Pi بس. سعر الـ Pi النهائي بيتحدد من المركز لما نقبل الطلب.", egp:"ج.م", faultScreen:"شاشة", faultBattery:"بطارية", faultCharge:"شحن", faultSoftware:"سوفت وير",
   faultData:"بيانات", faultOther:"حاجة تانية",
   fDetails:"تفاصيل إضافية (اختياري)", detailsPh:"مثال: الشاشة مكسورة بعد سقوط الجهاز، واللمس شغال", sellPh:"مثال: iPhone 13، 128 جيجا، البطارية 88%، فيه خدش بسيط في الظهر", sellPricePh:"مثال: 12000",
   nextDelivery:"التالي: التسليم", fDelivery:"طريقة التسليم",
@@ -1803,7 +1804,7 @@ ar:{
   complainSent:"وصلتنا شكوتك. الفريق هيتواصل معاك.", complainMine:"شكوتك:",
   complainErrWindow:"مدة الإبلاغ عن مشكلة انتهت.", complainErr:"مش عارفين نسجل الشكوى دلوقتي. جرب تاني.",
   ownComplaintBadge:"شكوى بعد التسليم", ownComplaintFrom:"شكوى العميل:",
-  ownCmpTitle:"شكاوى", ownCmpFlag:"محتاج مراجعة", ownCmpTake:"استلام الجهاز تاني", ownCmpPrice:"تكلفة الإصلاح الجديد", ownCmpFree:"إصلاح مجاني (عيب في الصيانة)", ownCmpFreeDone:"اتسجلت كإصلاح مجاني.", ownCmpClose:"إغلاق الشكوى", ownCmpAddPrice:"تكلفة الإصلاح الجديد (منفصلة عن حساب الطلب)", ownCmpSaved:"تم. تكلفة الإصلاح الجديد بقيت {n}.", cmpChargeTitle:"تكلفة الإصلاح الجديد", cmpFreeNote:"إصلاح مجاني — عيب في الصيانة.", cmpChargePaid:"تكلفة الإصلاح الجديد اتدفعت بالكامل.", cmpMsgLabel:"الرسالة للعميل", cmpPriceLabel:"تكلفة الإصلاح الجديد (منفصلة عن حساب الطلب)", cmpSendOffer:"إرسال للعميل", cmpAccept:"موافق على الإصلاح", cmpReject:"رافض", cmpRejectedNote:"العميل رفض الإصلاح. هنتواصل معاه لاستلام الجهاز.", cmpAwaitingNote:"العرض اتبعت ومستني رد العميل.", cmpOfferSent:"اتبعت للعميل.", cmpMsgFromOwner:"إنت", cmpMsgFromCustomer:"العميل", cmpDraft:"تم استلام جهازك وفحصه. وُجد عيب جديد مش من الصيانة السابقة، وتكلفة إصلاحه … Pi. تحب نكمّل؟", cmpChip1:"تم استلام الجهاز وفحصه.", cmpChip2:"العيب الجديد مش من الصيانة السابقة، ومحتاج قطعة غيار.", cmpChip3:"قول موافق ولا لا وأنا أكمل.", cmpCustSection:"الشكاوي", ordCanComplainNote:"الطلب مكتمل. لو فيه مشكلة عندك تقدر تبلغنا من هنا.", ordThread:"رسايل الطلب", ordSendOffer:"إرسال للعميل", ordOfferSent:"اتبعت للعميل.", ordRejectNote:"العميل رفض السعر. الطلب زي ما هو، ولسه مش متسعر.", ordRejectBtn:"رافض", ordRejectDone:"رفضت السعر.", ordTgNotify:"إبلاغ العميل على تليجرام", ownCmpErr:"مش عارفين نعمل ده دلوقتي. جرب تاني.", tgNote:"طلبك وصلنا وموجود في طلباتك. الزرار ده لو مستعجل عايزنا نعرف بسرعة.",
+  ownCmpTitle:"شكاوى", ownCmpFlag:"محتاج مراجعة", ownCmpTake:"استلام الجهاز تاني", ownCmpPrice:"تكلفة الإصلاح الجديد", ownCmpFree:"إصلاح مجاني (عيب في الصيانة)", ownCmpFreeDone:"اتسجلت كإصلاح مجاني.", ownCmpClose:"إغلاق الشكوى", ownCmpAddPrice:"تكلفة الإصلاح الجديد (منفصلة عن حساب الطلب)", ownCmpSaved:"تم. تكلفة الإصلاح الجديد بقيت {n}.", cmpChargeTitle:"تكلفة الإصلاح الجديد", cmpFreeNote:"إصلاح مجاني — عيب في الصيانة.", cmpChargePaid:"تكلفة الإصلاح الجديد اتدفعت بالكامل.", cmpMsgLabel:"الرسالة للعميل", cmpPriceLabel:"تكلفة الإصلاح الجديد (منفصلة عن حساب الطلب)", cmpSendOffer:"إرسال للعميل", cmpAccept:"موافق على الإصلاح", cmpReject:"رافض", cmpRejectedNote:"العميل رفض الإصلاح. هنتواصل معاه لاستلام الجهاز.", cmpAwaitingNote:"العرض اتبعت ومستني رد العميل.", cmpOfferSent:"اتبعت للعميل.", cmpMsgFromOwner:"إنت", cmpMsgFromCustomer:"العميل", cmpDraft:"تم استلام جهازك وهو تحت الفحص. هنبلغك بالتفاصيل أول ما يخلص.", cmpChip1:"تم استلام الجهاز وفحصه.", cmpChip2:"العيب الجديد مش من الصيانة السابقة، ومحتاج قطعة غيار.", cmpChip3:"قول موافق ولا لا وأنا أكمل.", cmpCustSection:"الشكاوي", ordCanComplainNote:"الطلب مكتمل. لو فيه مشكلة عندك تقدر تبلغنا من هنا.", ordThread:"رسايل الطلب", ordSendOffer:"إرسال للعميل", ordOfferSent:"اتبعت للعميل.", ordRejectNote:"العميل رفض السعر. الطلب زي ما هو، ولسه مش متسعر.", ordRejectBtn:"رافض", ordRejectDone:"رفضت السعر.", ordTgNotify:"إبلاغ العميل على تليجرام", ownCmpErr:"مش عارفين نعمل ده دلوقتي. جرب تاني.", tgNote:"طلبك وصلنا وموجود في طلباتك. الزرار ده لو مستعجل عايزنا نعرف بسرعة.",
   payTestTitle:"تجربة دفع (TestNet)", payTestUid:"حساب المستخدم (uid)", payTestAmt:"المبلغ (Pi)",
   payTestSend:"ابعت الدفعة", payTestUsers:"حسابات سجلت دخول", payTestPayouts:"آخر الدفعات",
   payTestEmpty:"مفيش دفعات لسه.", payTestOff:"تجربة الدفع شغالة على TestNet بس.",
@@ -1893,7 +1894,7 @@ en:{
   fDevice:"Device", typePhone:"Phone", typeLaptop:"Laptop",
   fBrand:"Brand", fModel:"Model",
   selectBrand:"Choose a brand", selectModel:"Choose a model", otherBrand:"Other brand", otherModel:"Other model",
-  fFault:"Fault", fSellDevice:"Device type and condition", fSellPrice:"Asking price (EGP)", egp:"EGP", faultScreen:"Screen", faultBattery:"Battery", faultCharge:"Charging", faultSoftware:"Software",
+  fFault:"Fault", fSellDevice:"Device type and condition", fSellPrice:"Asking price (EGP) — reference only", fSellNote:"Dealing is in Pi only. The final Pi price is set by the centre when the order is accepted.", egp:"EGP", faultScreen:"Screen", faultBattery:"Battery", faultCharge:"Charging", faultSoftware:"Software",
   faultData:"Data", faultOther:"Something else",
   fDetails:"Extra details (optional)", detailsPh:"e.g. screen cracked after a drop, touch still works", sellPh:"e.g. iPhone 13, 128 GB, 88% battery, a small scratch on the back", sellPricePh:"e.g. 12000",
   nextDelivery:"Next: handover", fDelivery:"Handover",
@@ -2020,7 +2021,7 @@ en:{
   complainSent:"We received your complaint. The team will contact you.", complainMine:"Your complaint:",
   complainErrWindow:"The reporting window for this order has ended.", complainErr:"We could not save the complaint. Try again.",
   ownComplaintBadge:"Post-delivery complaint", ownComplaintFrom:"Customer complaint:",
-  ownCmpTitle:"Complaints", ownCmpFlag:"Needs review", ownCmpTake:"Receive the device again", ownCmpPrice:"New repair charge", ownCmpFree:"Free repair (warranty)", ownCmpFreeDone:"Recorded as a free warranty repair.", ownCmpClose:"Close complaint", ownCmpAddPrice:"New repair charge (separate from the order)", ownCmpSaved:"Saved. The new repair charge is {n}.", cmpChargeTitle:"New repair charge", cmpFreeNote:"Free repair, warranty work.", cmpChargePaid:"The new repair charge is fully paid.", cmpMsgLabel:"Message to the customer", cmpPriceLabel:"New repair charge (separate from the order)", cmpSendOffer:"Send to the customer", cmpAccept:"I accept the repair", cmpReject:"Reject", cmpRejectedNote:"The customer rejected the repair. Contact them to arrange the device return.", cmpAwaitingNote:"The offer was sent and is waiting for the customer.", cmpOfferSent:"Sent to the customer.", cmpMsgFromOwner:"You", cmpMsgFromCustomer:"Customer", cmpDraft:"We received and checked your device. There is a new fault that is not from the previous repair, and fixing it costs … Pi. Shall we go ahead?", cmpChip1:"We received and checked the device.", cmpChip2:"The new fault is not from the previous repair and needs a part.", cmpChip3:"Tell me yes or no and I will continue.", cmpCustSection:"Complaints", ordCanComplainNote:"The order is complete. If something is wrong you can report it here.", ordThread:"Order messages", ordSendOffer:"Send to the customer", ordOfferSent:"Sent to the customer.", ordRejectNote:"The customer rejected the price. The order is unchanged and still unpriced.", ordRejectBtn:"Reject", ordRejectDone:"You rejected the price.", ordTgNotify:"Notify the customer on Telegram", ownCmpErr:"We could not do that right now. Try again.", tgNote:"Your order reached us and is in your orders. Use this button only if you are in a hurry and want us to know quickly.",
+  ownCmpTitle:"Complaints", ownCmpFlag:"Needs review", ownCmpTake:"Receive the device again", ownCmpPrice:"New repair charge", ownCmpFree:"Free repair (warranty)", ownCmpFreeDone:"Recorded as a free warranty repair.", ownCmpClose:"Close complaint", ownCmpAddPrice:"New repair charge (separate from the order)", ownCmpSaved:"Saved. The new repair charge is {n}.", cmpChargeTitle:"New repair charge", cmpFreeNote:"Free repair, warranty work.", cmpChargePaid:"The new repair charge is fully paid.", cmpMsgLabel:"Message to the customer", cmpPriceLabel:"New repair charge (separate from the order)", cmpSendOffer:"Send to the customer", cmpAccept:"I accept the repair", cmpReject:"Reject", cmpRejectedNote:"The customer rejected the repair. Contact them to arrange the device return.", cmpAwaitingNote:"The offer was sent and is waiting for the customer.", cmpOfferSent:"Sent to the customer.", cmpMsgFromOwner:"You", cmpMsgFromCustomer:"Customer", cmpDraft:"We received your device and it is under inspection. We will let you know the details as soon as it is done.", cmpChip1:"We received and checked the device.", cmpChip2:"The new fault is not from the previous repair and needs a part.", cmpChip3:"Tell me yes or no and I will continue.", cmpCustSection:"Complaints", ordCanComplainNote:"The order is complete. If something is wrong you can report it here.", ordThread:"Order messages", ordSendOffer:"Send to the customer", ordOfferSent:"Sent to the customer.", ordRejectNote:"The customer rejected the price. The order is unchanged and still unpriced.", ordRejectBtn:"Reject", ordRejectDone:"You rejected the price.", ordTgNotify:"Notify the customer on Telegram", ownCmpErr:"We could not do that right now. Try again.", tgNote:"Your order reached us and is in your orders. Use this button only if you are in a hurry and want us to know quickly.",
   payTestTitle:"Test payout (TestNet)", payTestUid:"User account (uid)", payTestAmt:"Amount (Pi)",
   payTestSend:"Send payout", payTestUsers:"Accounts that signed in", payTestPayouts:"Latest payouts",
   payTestEmpty:"No payouts yet.", payTestOff:"Test payouts run on TestNet only.",
@@ -2820,6 +2821,13 @@ function cmpSectionHtml(list){
   var h = '<div class="own-section own-cmp-h"><span>' + esc(t("ownCmpTitle")) + '</span><b class="own-cmp-count">' + list.length + '</b></div>';
   h += list.map(function(o){
     var id = esc(o.id);
+    var cpa = o.complaint || {};
+    var cmpAgreed = (cpa.state === "accepted") || (Number(cpa.paid) > 0);
+    var cmpPricePart = cmpAgreed ? '' : ('<p class="own-cmp-plabel">' + esc(t("cmpPriceLabel")) + '</p>'
+      + '<div class="own-price">'
+      +   '<input class="input latin" type="text" inputmode="decimal" dir="ltr" autocomplete="off" data-cmppricev="' + id + '" value="" placeholder="0.00">'
+      +   '<span class="payunit">Pi</span>'
+      + '</div>');
     return '<div class="own-card own-cmp" data-cmp="' + id + '">'
       + '<div class="own-top"><div>'
       +   '<div class="ticket-id"><svg class="ic"><use href="#i-tag"/></svg><span class="latin">#' + id + '</span></div>'
@@ -2837,11 +2845,7 @@ function cmpSectionHtml(list){
       +     '<button class="cmp-chip" type="button" data-cmpchip="' + id + '" data-chiptext="' + esc(t("cmpChip2")) + '">' + esc(t("cmpChip2")) + '</button>'
       +     '<button class="cmp-chip" type="button" data-cmpchip="' + id + '" data-chiptext="' + esc(t("cmpChip3")) + '">' + esc(t("cmpChip3")) + '</button>'
       +   '</div>'
-      +   '<p class="own-cmp-plabel">' + esc(t("cmpPriceLabel")) + '</p>'
-      +   '<div class="own-price">'
-      +     '<input class="input latin" type="text" inputmode="decimal" dir="ltr" autocomplete="off" data-cmppricev="' + id + '" value="" placeholder="0.00">'
-      +     '<span class="payunit">Pi</span>'
-      +   '</div>'
+      +   cmpPricePart
       + '</div>'
       + '<div class="own-actions">'
       +   '<button class="btn-primary" type="button" data-cmpoffer="' + id + '">' + esc(t("cmpSendOffer")) + '</button>'
@@ -2863,10 +2867,14 @@ function saveCmpOffer(id){
   var text = ta ? String(ta.value || "").trim() : "";
   var v = parseAmt(inp ? inp.value : "");
   if(!text){ setMsg(msg, t("ownErr"), "bad"); return; }
-  if(isNaN(v) || !(v > 0)){ setMsg(msg, t("ownErrPrice"), "bad"); return; }
+  var payload = { action:"complaintOffer", id:id, text:text };
+  if(inp){
+    if(isNaN(v) || !(v > 0)){ setMsg(msg, t("ownErrPrice"), "bad"); return; }
+    payload.totalPi = v;
+  }
   /* تكلفة الإصلاح الجديد، منفصلة تمامًا عن حساب الطلب */
   setMsg(msg, t("orderSaving"), "");
-  apiCall("POST", "", { action:"complaintOffer", id:id, totalPi:v, text:text }).then(function(j){
+  apiCall("POST", "", payload).then(function(j){
     if(j && j.order) srvPut(j.order);
     renderOwner(); renderStatus(); renderPayBox();
     setMsg(document.querySelector('[data-cmpmsg="' + id + '"]'), t("cmpOfferSent"), "ok");
@@ -3035,7 +3043,14 @@ function orderOfferBoxHtml(o){
   var digits = String(o.phone || "").replace(/[^\d]/g, "");
   var last = (o.thread && o.thread.length) ? o.thread[o.thread.length - 1].text : "";
   var tg = digits ? ('tg://resolve?phone=' + digits + '&text=' + encodeURIComponent((t("ordThread") + ": " + last).slice(0, 300))) : "";
-  return '<div data-offerbox="' + id + '">'
+  /* السعر بيتكتب في العرض الأول بس. بعد ما العميل يوافق، الصندوق نص بس ومابيلمسش الفلوس */
+  var agreed = !!o.priceApproved;
+  var pricePart = agreed ? '' : ('<p class="own-cmp-plabel">' + esc(t("cmpPriceLabel")) + '</p>'
+    + '<div class="own-price">'
+    +   '<input class="input latin" type="text" inputmode="decimal" dir="ltr" autocomplete="off" data-offerprice="' + id + '" value="' + (Number(o.totalPi) > 0 ? esc(piFmt(o.totalPi)) : "") + '" placeholder="0.00">'
+    +   '<span class="payunit">Pi</span>'
+    + '</div>');
+  return '<div data-offerbox="' + id + '"' + (agreed ? ' data-offerplain="1"' : '') + '>'
     + '<p class="own-cmp-plabel">' + esc(t("cmpMsgLabel")) + '</p>'
     + '<textarea class="input" rows="3" data-offertext="' + id + '" placeholder="' + esc(t("cmpMsgLabel")) + '">' + esc(t("cmpDraft")) + '</textarea>'
     + '<div class="cmp-chips">'
@@ -3043,11 +3058,7 @@ function orderOfferBoxHtml(o){
     +   '<button class="cmp-chip" type="button" data-offerchip="' + id + '" data-chiptext="' + esc(t("cmpChip2")) + '">' + esc(t("cmpChip2")) + '</button>'
     +   '<button class="cmp-chip" type="button" data-offerchip="' + id + '" data-chiptext="' + esc(t("cmpChip3")) + '">' + esc(t("cmpChip3")) + '</button>'
     + '</div>'
-    + '<p class="own-cmp-plabel">' + esc(t("cmpPriceLabel")) + '</p>'
-    + '<div class="own-price">'
-    +   '<input class="input latin" type="text" inputmode="decimal" dir="ltr" autocomplete="off" data-offerprice="' + id + '" value="' + (Number(o.totalPi) > 0 ? esc(piFmt(o.totalPi)) : "") + '" placeholder="0.00">'
-    +   '<span class="payunit">Pi</span>'
-    + '</div>'
+    + pricePart
     + '<div class="own-actions">'
     +   '<button class="btn-primary" type="button" data-offer="' + id + '">' + esc(t("ordSendOffer")) + '</button>'
     +   (tg ? '<button class="btn-ghost" type="button" data-tgnotify="' + id + '" data-tgurl="' + esc(tg) + '">' + esc(t("ordTgNotify")) + '</button>' : '')
@@ -3064,11 +3075,15 @@ function sendOrderOffer(id){
   var text = ta ? String(ta.value || "").trim() : "";
   var v = parseAmt(inp ? inp.value : "");
   if(!text){ setMsg(msg, t("ownErr"), "bad"); return; }
-  if(isNaN(v) || !(v > 0)){ setMsg(msg, t("ownErrPrice"), "bad"); return; }
-  var paid = Number(o.paidPi) || 0;
-  if(v + 1e-9 < paid){ setMsg(msg, t("ownErrPaid", { n: piAmt(paid) }), "bad"); return; }
+  var payload = { action:"offer", id:id, text:text };
+  if(inp){
+    if(isNaN(v) || !(v > 0)){ setMsg(msg, t("ownErrPrice"), "bad"); return; }
+    var paid = Number(o.paidPi) || 0;
+    if(v + 1e-9 < paid){ setMsg(msg, t("ownErrPaid", { n: piAmt(paid) }), "bad"); return; }
+    payload.totalPi = v;
+  }
   setMsg(msg, t("orderSaving"), "");
-  apiCall("POST", "", { action:"offer", id:id, totalPi:v, text:text }).then(function(j){
+  apiCall("POST", "", payload).then(function(j){
     if(j && j.order) srvPut(j.order);
     renderOwner(); renderStatus(); renderPayBox();
     setMsg(document.querySelector('[data-offermsg="' + id + '"]'), t("ordOfferSent"), "ok");
