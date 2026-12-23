@@ -61,9 +61,14 @@ function decorate(o) {
   out.status = statusOf(o);
   out.stage = Math.max(0, Math.min(3, Number(o && o.stage) || 0));
   out.review = (o && o.review) || "new";
-  /* الطلب بيقفل لما المالك يقفله، أو لما يوصل تسليم وفلوسه خلصت */
-  out.closed = !!(o && o.closed) || (out.stage === 3 && total > 0 && paid + 1e-9 >= total);
+  /* الطلب بيقفل لما المالك يقفله، أو لما يتسلم وفلوسه تخلص والعميل يأكد الاستلام.
+     الطلبات القديمة اللي ملهاش customerConfirmed بتفضل على القاعدة القديمة. */
+  var hasConfirm = !!(o && Object.prototype.hasOwnProperty.call(o, "customerConfirmed"));
+  var autoClose = out.stage === 3 && total > 0 && paid + 1e-9 >= total && (!hasConfirm || !!o.customerConfirmed);
+  out.closed = !!(o && o.closed) || (!(o && o.forceOpen) && autoClose);
   out.cancelled = !!(o && o.cancelled);
+  out.awaitingCustomer = !!(hasConfirm && !o.customerConfirmed && out.stage === 3 && !out.cancelled && !out.closed);
+  out.customerConfirmed = hasConfirm ? !!o.customerConfirmed : true;
   out.canPrice = out.review === "accepted" && paid <= total;
   /* موافقة العميل على السعر: الطلبات القديمة اللي اتسعرت قبل القاعدة دي بتتحسب موافق عليها */
   out.approval = (o && o.approval) || null;

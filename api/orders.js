@@ -142,6 +142,8 @@ async function onPost(req, res, user) {
       paidPi: 0,
       closed: false,
       closedAt: null,
+      customerConfirmed: false,
+      forceOpen: false,
       cancelled: false,
       cancelledAt: null,
       payments: []
@@ -256,6 +258,7 @@ async function onPost(req, res, user) {
       order.complaints.push(order.complaint);
     }
     order.complaint = { text: text, at: new Date().toISOString(), by: user.username || "", deliveryAt: order.deliveredAt || null };
+    order.forceOpen = false;
     const saved = await store.saveOrder(order);
     return U.send(res, 200, { ok: true, order: U.decorate(saved) });
   }
@@ -299,7 +302,13 @@ async function onPost(req, res, user) {
       const savedMsg = await store.saveOrder(order);
       return U.send(res, 200, { ok: true, order: U.decorate(savedMsg), textOnly: true });
     }
-    if (!(total > 0) || total > MAX_TOTAL) return U.send(res, 400, { ok: false, error: "bad_price" });
+    /* السعر اختياري: من غير رقم الرسالة بتمشي نص بس ومابتلمسش أي حقل فلوس */
+    if (!(total > 0)) {
+      order.thread.push({ by: "owner", text: text, at: new Date().toISOString() });
+      const savedPlain = await store.saveOrder(order);
+      return U.send(res, 200, { ok: true, order: U.decorate(savedPlain), textOnly: true });
+    }
+    if (total > MAX_TOTAL) return U.send(res, 400, { ok: false, error: "bad_price" });
     const paidNow = U.round2(order.paidPi || 0);
     if (paidNow > total + 1e-9) return U.send(res, 409, { ok: false, error: "price_below_paid", paidPi: paidNow });
     order.totalPi = total;
@@ -309,6 +318,29 @@ async function onPost(req, res, user) {
     order.pricedBy = user.username || "owner";
     order.thread = Array.isArray(order.thread) ? order.thread : [];
     order.thread.push({ by: "owner", text: text, at: new Date().toISOString(), price: total });
+    const saved = await store.saveOrder(order);
+    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+  }
+
+  /* العميل بيأكد إنه استلم الجهاز: ده اللي بيقفل الطلب */
+  if (action === "confirmReceipt") {
+    const id = U.str(body.id, 40);
+    if (!id) return U.send(res, 400, { ok: false, error: "missing_id" });
+    const order = await store.getOrder(id);
+    if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
+    if (order.uid !== user.uid) return U.send(res, 403, { ok: false, error: "not_your_order" });
+    if (order.cancelled) return U.send(res, 409, { ok: false, error: "cancelled" });
+    if (Number(order.stage) !== 3) return U.send(res, 409, { ok: false, error: "not_delivered" });
+    order.customerConfirmed = true;
+    order.confirmedAt = new Date().toISOString();
+    order.forceOpen = false;
+    /* شكوى إصلاح مجاني بتتقفل مع تأكيد الاستلام بعد ما الشغل يخلص */
+    if (order.complaint && !order.complaint.resolved && order.complaint.free) {
+      order.complaint.resolved = true;
+      order.complaint.resolvedAt = order.confirmedAt;
+      order.complaint.resolvedBy = user.username || "customer";
+      order.complaint.state = "closed";
+    }
     const saved = await store.saveOrder(order);
     return U.send(res, 200, { ok: true, order: U.decorate(saved) });
   }
@@ -356,7 +388,13 @@ async function onPost(req, res, user) {
       const savedMsg = await store.saveOrder(order);
       return U.send(res, 200, { ok: true, order: U.decorate(savedMsg), textOnly: true });
     }
-    if (!(total > 0) || total > MAX_TOTAL) return U.send(res, 400, { ok: false, error: "bad_price" });
+    /* تكلفة الإصلاح اختيارية: من غير رقم دي رسالة بس، ومابتحددش أي تكلفة */
+    if (!(total > 0)) {
+      cp.messages.push({ by: "owner", text: text, at: new Date().toISOString() });
+      const savedPlainC = await store.saveOrder(order);
+      return U.send(res, 200, { ok: true, order: U.decorate(savedPlainC), textOnly: true });
+    }
+    if (total > MAX_TOTAL) return U.send(res, 400, { ok: false, error: "bad_price" });
     cp.price = total;
     cp.free = false;
     cp.state = "awaiting";
@@ -408,14 +446,21 @@ async function onPost(req, res, user) {
     if (U.round2(order.complaint.paid || 0) > 0) {
       return U.send(res, 409, { ok: false, error: "has_payments", paidPi: U.round2(order.complaint.paid || 0) });
     }
+    /* الإصلاح المجاني معناه الشغل اتقبل ببلاش، مش إنه خلص:
+       الشكوى تفضل مفتوحة والطلب يرجع لمرحلة الإصلاح لحد ما يتسلم والعميل يأكد الاستلام */
     order.complaint.free = true;
     order.complaint.price = 0;
     order.complaint.state = "free";
-    order.complaint.resolved = true;
-    order.complaint.resolvedAt = new Date().toISOString();
-    order.complaint.resolvedBy = user.username || "owner";
     order.complaint.freeAt = new Date().toISOString();
     order.complaint.freeBy = user.username || "owner";
+    order.stage = 2;
+    order.stageAt = order.complaint.freeAt;
+    order.deliveredAt = null;
+    order.closed = false;
+    order.closedAt = null;
+    order.forceOpen = true;
+    order.customerConfirmed = false;
+    order.confirmedAt = null;
     const saved = await store.saveOrder(order);
     return U.send(res, 200, { ok: true, order: U.decorate(saved) });
   }
@@ -535,6 +580,8 @@ async function onPost(req, res, user) {
     const order = await store.getOrder(id);
     if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
     order.closed = body.open === true ? false : true;
+    /* إعادة الفتح قرار صريح من المالك: بيمنع الإغلاق التلقائي لحد ما الطلب يتحرك تاني */
+    order.forceOpen = body.open === true;
     order.closedAt = order.closed ? new Date().toISOString() : null;
     order.closedBy = order.closed ? (user.username || "owner") : null;
     const saved = await store.saveOrder(order);
@@ -556,9 +603,13 @@ async function onPost(req, res, user) {
     /* وقت التسليم بيتسجل على السيرفر، ومنه بتتحسب الـ٤٨ ساعة */
     if (stage === 3) {
       if (!order.deliveredAt) order.deliveredAt = order.stageAt;
+      /* التسليم مش إكمال: الطلب بيستنى تأكيد العميل إنه استلم */
+      order.customerConfirmed = false;
+      order.confirmedAt = null;
     } else {
       order.deliveredAt = null;
     }
+    order.forceOpen = false;
     const saved = await store.saveOrder(order);
     return U.send(res, 200, { ok: true, order: U.decorate(saved) });
   }
