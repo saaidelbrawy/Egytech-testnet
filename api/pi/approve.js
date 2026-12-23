@@ -48,10 +48,37 @@ module.exports = async function handler(req, res) {
   if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
   if (order.uid !== user.uid) return U.send(res, 403, { ok: false, error: "not_your_order" });
 
+  /* دفعة على تكلفة الإصلاح الجديد في الشكوى: حساب مستقل، والطلب نفسه مقفول ومدفوع */
+  const target = U.str(body.target, 20) || U.str(meta.target, 20);
+  if (target === "complaint") {
+    const cp = order.complaint;
+    if (!cp) return U.send(res, 409, { ok: false, error: "no_complaint" });
+    if (cp.free) return U.send(res, 409, { ok: false, error: "warranty_free" });
+    if (cp.state && cp.state !== "accepted") return U.send(res, 409, { ok: false, error: "not_accepted" });
+    const cprice = U.round2(cp.price);
+    if (!(cprice > 0)) return U.send(res, 409, { ok: false, error: "no_price" });
+    const cpaid = U.round2(cp.paid || 0);
+    const crem = U.round2(cprice - cpaid);
+    if (!(crem > 0)) return U.send(res, 409, { ok: false, error: "already_paid", remainingPi: 0 });
+    if (amount > crem + 1e-9) {
+      return U.send(res, 409, { ok: false, error: "over_balance", remainingPi: crem });
+    }
+    try {
+      await piPost(key, "/payments/" + encodeURIComponent(paymentId) + "/approve");
+    } catch (e) {
+      return U.send(res, 502, { ok: false, error: "approve_failed", message: String((e && e.message) || e).slice(0, 160) });
+    }
+    return U.send(res, 200, { ok: true, amount: amount, remainingPi: crem, order: U.decorate(order) });
+  }
+
   if (order.review === "rejected") return U.send(res, 409, { ok: false, error: "order_rejected" });
   const dcl = U.decorate(order);
   if (dcl.closed) return U.send(res, 409, { ok: false, error: "order_closed" });
   if (order.review !== "accepted") return U.send(res, 409, { ok: false, error: "not_accepted" });
+  /* مفيش دفع قبل ما العميل يوافق على السعر: عرض مستني الرد أو مرفوض مش بيتدفع */
+  if (!dcl.priceApproved) {
+    return U.send(res, 409, { ok: false, error: "awaiting_approval", message: "The customer has not accepted this price yet." });
+  }
   const total = U.round2(order.totalPi);
   if (!(total > 0)) {
     return U.send(res, 409, { ok: false, error: "no_price", message: "The owner has not set the price yet." });

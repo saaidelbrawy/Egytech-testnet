@@ -65,6 +65,18 @@ module.exports = async function handler(req, res) {
     return U.send(res, 400, { ok: false, error: "bad_amount" });
   }
 
+  /* دفعة على تكلفة الإصلاح الجديد: بتتسجل على الشكوى، مش على حساب الطلب */
+  const target = U.str(body.target, 20) || U.str(meta.target, 20);
+  if (target === "complaint") {
+    const cp = order.complaint;
+    if (!cp) { await store.releasePayment(paymentId); return U.send(res, 409, { ok: false, error: "no_complaint" }); }
+    cp.payments = Array.isArray(cp.payments) ? cp.payments : [];
+    cp.payments.push({ paymentId: paymentId, kind: "pi", amount: amount, at: new Date().toISOString() });
+    cp.paid = U.round2(U.round2(cp.paid || 0) + amount);
+    const savedC = await store.saveOrder(order);
+    return U.send(res, 200, { ok: true, order: U.decorate(savedC) });
+  }
+
   order.payments = Array.isArray(order.payments) ? order.payments : [];
   order.payments.push({
     paymentId: paymentId,
