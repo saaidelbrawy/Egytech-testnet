@@ -7,6 +7,7 @@
    POST /api/orders  {action:"create", order:{...}, reqId}  إنشاء طلب (reqId بيمنع التكرار لو اتبعت مرتين)
    POST /api/orders  {action:"price", id, totalPi}      المالك بيحدد الإجمالي
    POST /api/orders  {action:"archive", id, archived}   المالك بيأرشف الطلب (بيختفي من لوحته بس)
+   POST /api/orders  {action:"archiveDone"}             أرشفة كل الطلبات اللي نافذة الشكوى بتاعتها خلصت
    GET  /api/orders?scope=all&archived=1                الطلبات المؤرشفة (المالك بس)
    POST /api/orders  {action:"approve", id}             موافقة العميل على السعر
    POST /api/orders  {action:"hide", id}                العميل بيشيل طلب مكتمل من عنده (على السيرفر)
@@ -20,7 +21,7 @@ const auth = require("./_auth");
 const U = require("./_util");
 
 /* علامة النسخة: بترجع في ردود السيرفر عشان نتأكد من بره أي نسخة شغالة */
-const BUILD = "egytech-v12t-2026-12-24";
+const BUILD = "egytech-v6t-2026-12-24";
 
 const MAX_PER_USER = 30;
 const MAX_TOTAL = 100000;
@@ -679,6 +680,27 @@ async function onPost(req, res, user) {
     order.archivedBy = want ? "owner" : null;
     const saved = await store.saveOrder(order);
     return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+  }
+
+  /* أرشفة كل الطلبات اللي خلصت ونافذة الشكوى بتاعتها عدّت — المالك بس، مرة واحدة */
+  if (action === "archiveDone") {
+    if (!owner) return U.send(res, 403, { ok: false, error: "not_owner" });
+    const all = await store.listOrders(200);
+    const at = new Date().toISOString();
+    const done = [];
+    for (const o of all) {
+      if (!o || o.archived) continue;
+      const d = U.decorate(o);
+      /* المقفول بس، ومفيش شكوى حية، ونافذة الشكوى عدّت */
+      if (!d.closed || d.cancelled || d.liveComplaint) continue;
+      if (d.complaintWindowOpen) continue;
+      o.archived = true;
+      o.archivedAt = at;
+      o.archivedBy = "owner";
+      const saved = await store.saveOrder(o);
+      done.push(U.decorate(saved));
+    }
+    return U.send(res, 200, { ok: true, count: done.length, orders: done });
   }
 
   /* حذف الطلب نهائيًا — المالك بس */

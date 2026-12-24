@@ -13,7 +13,7 @@ const store = require("./_store");
 const auth = require("./_auth");
 const U = require("./_util");
 
-const BUILD = "egytech-v11c-2026-12-23";
+const BUILD = "egytech-v6t-2026-12-24";
 const MAX_AMOUNT = 100;
 const TESTNET_NAME = "Pi Testnet";
 const MAINNET_HOST = /(mainnet|\.pinet\.com$|^pinet\.com$)/i;
