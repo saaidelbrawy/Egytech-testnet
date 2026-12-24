@@ -33,8 +33,16 @@ function readBody(req) {
   return {};
 }
 
+/* الإجمالي الحالي: سعر الإصلاح + الشحن بعد ما العميل يوافق على سطر الشحن */
+function effTotal(o) {
+  var repair = round2(o && o.totalPi);
+  var ship = round2(o && o.shipPi);
+  var shipOk = !!(o && o.shipApproval && o.shipApproval.status === "approved");
+  return round2(repair + (shipOk ? ship : 0));
+}
+
 function statusOf(o) {
-  var total = Number(o && o.totalPi) || 0;
+  var total = effTotal(o);
   var paid = round2((o && o.paidPi) || 0);
   var review = (o && o.review) || "new";
   if (o && o.cancelled) return "cancelled";
@@ -51,10 +59,25 @@ function statusOf(o) {
 /* الشكل اللي بيروح للمتصفح: الباقي والحالة محسوبين هنا، مش في المتصفح */
 function decorate(o) {
   if (!o) return null;
-  var total = Number(o.totalPi) || 0;
+  var repair = round2(o.totalPi);
+  var ship = round2(o.shipPi);
+  var shipOk = !!(o.shipApproval && o.shipApproval.status === "approved");
+  var total = round2(repair + (shipOk ? ship : 0));
   var paid = round2(o.paidPi || 0);
   var out = {};
   for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) out[k] = o[k];
+  /* سطرين الفلوس: الإصلاح والشحن. totalPi اللي بيروح للمتصفح هو الإجمالي الحالي */
+  out.repairPi = repair > 0 ? repair : null;
+  out.shipPi = ship > 0 ? ship : 0;
+  out.shipApproved = shipOk;
+  out.shipPending = !!(ship > 0 && o.shipApproval && o.shipApproval.status === "pending");
+  /* الطلبات القديمة (قبل فيرجن ٥) ملهاش deliveryMode: بنستنتجه من نص طريقة التسليم */
+  out.deliveryMode = (o.deliveryMode === "pickup" || o.deliveryMode === "branch")
+    ? o.deliveryMode
+    : ((!o.delivery || /المركز|branch|centre|center|drop/i.test(String(o.delivery))) ? "branch" : "pickup");
+  out.deviceBack = !!o.deviceBack;
+  out.deviceBackAt = o.deviceBackAt || null;
+  out.complaints = Array.isArray(o.complaints) ? o.complaints.slice(-30) : [];
   out.totalPi = total > 0 ? round2(total) : null;
   out.paidPi = paid;
   out.remainingPi = total > 0 ? Math.max(0, round2(total - paid)) : 0;
@@ -107,7 +130,11 @@ function decorate(o) {
   out.liveComplaint = !!(out.complaint && !out.complaint.resolved);
   out.canComplain = !!(out.closed && out.complaintWindowOpen && !out.liveComplaint && !out.customerHidden);
   out.custLocked = !!(out.closed && !out.complaintWindowOpen && !out.liveComplaint);
-  out.complaintsHistory = Array.isArray(o && o.complaints) ? o.complaints.length : 0;
+  out.complaintsHistory = out.complaints.length;
+  /* الشحن سطر لوحده، والعميل بيوافق عليه لوحده — والإجمالي بيزيد بس بعد موافقته */
+  out.canApproveShip = !!(out.shipPending && !out.closed && !out.cancelled && !out.customerConfirmed);
+  /* مدفوع بالكامل ومسلّم: المرحلة مقفولة ومفيش رجوع لورا */
+  out.stageLocked = !!(out.stage === 3 && total > 0 && paid + 1e-9 >= total);
   out.canHide = !!(out.closed && !out.customerHidden);
   /* العميل مالوش أي زرار بعد ما الجهاز يتستلم، لحد ما الطلب يخلص */
   out.customerHasActions = !!(out.canCancel || out.canApprove);
@@ -115,4 +142,4 @@ function decorate(o) {
   return out;
 }
 
-module.exports = { send: send, str: str, round2: round2, readBody: readBody, statusOf: statusOf, decorate: decorate };
+module.exports = { send: send, str: str, round2: round2, readBody: readBody, statusOf: statusOf, decorate: decorate, effTotal: effTotal };

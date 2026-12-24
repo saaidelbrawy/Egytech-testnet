@@ -20,7 +20,7 @@ const auth = require("./_auth");
 const U = require("./_util");
 
 /* علامة النسخة: بترجع في ردود السيرفر عشان نتأكد من بره أي نسخة شغالة */
-const BUILD = "egytech-v11-2026-12-22";
+const BUILD = "egytech-v12t-2026-12-24";
 
 const MAX_PER_USER = 30;
 const MAX_TOTAL = 100000;
@@ -146,9 +146,32 @@ async function onPost(req, res, user) {
       forceOpen: false,
       cancelled: false,
       cancelledAt: null,
-      payments: []
+      payments: [],
+      /* سعر الإصلاح في totalPi، والشحن في shipPi وبيتحسب في الإجمالي بعد ما العميل يوافق عليه */
+      shipPi: 0,
+      shipApproval: null,
+      deliveryMode: (src.deliveryMode === "pickup") ? "pickup" : "branch",
+      deviceBack: false,
+      deviceBackAt: null,
+      complaints: []
     };
     if (!order.name || !order.phone) return U.send(res, 400, { ok: false, error: "missing_contact" });
+    /* رقم الموبايل: ١١ رقم ويبدأ بـ 010 أو 011 أو 012 أو 015 — الفحص هنا على السيرفر، مش في الصفحة بس */
+    const phoneDigits = String(order.phone).replace(/[^\d]/g, "");
+    if (!/^(010|011|012|015)\d{8}$/.test(phoneDigits)) {
+      return U.send(res, 400, { ok: false, error: "bad_phone", message: "رقم الموبايل لازم ١١ رقم ويبدأ بـ 010 أو 011 أو 012 أو 015" });
+    }
+    order.phone = phoneDigits;
+    /* طريقة التسليم: اللي جاي من الصفحة، أو من نص التسليم لو الطلب جاي من نسخة قديمة */
+    if (src.deliveryMode !== "pickup" && src.deliveryMode !== "branch") {
+      order.deliveryMode = (!order.delivery || /المركز|branch|centre|center|drop/i.test(String(order.delivery))) ? "branch" : "pickup";
+    }
+    /* العنوان: ١٠ حروف على الأقل، عشان النقط والكلام الفاضي ما يعدّيش */
+    const addrClean = String(order.address || "").replace(/\s+/g, " ").trim();
+    if (addrClean.length < 10) {
+      return U.send(res, 400, { ok: false, error: "bad_address", message: "اكتب عنوان واضح، ١٠ حروف على الأقل" });
+    }
+    order.address = addrClean;
 
     const saved = await store.createOrder(order);
     if (reqKey) await store.setRequest(reqKey, saved.id, 600);
@@ -159,23 +182,40 @@ async function onPost(req, res, user) {
     if (!owner) return U.send(res, 403, { ok: false, error: "not_owner" });
     const id = U.str(body.id, 40);
     const total = U.round2(body.totalPi);
+    const shipRaw = body.shipPi;
+    const ship = (shipRaw === undefined || shipRaw === null || shipRaw === "") ? 0 : U.round2(shipRaw);
     if (!id) return U.send(res, 400, { ok: false, error: "missing_id" });
     if (!(total > 0) || total > MAX_TOTAL) return U.send(res, 400, { ok: false, error: "bad_price" });
+    if (ship < 0 || ship > MAX_TOTAL) return U.send(res, 400, { ok: false, error: "bad_ship" });
 
     const order = await store.getOrder(id);
     if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
     if (order.review === "rejected") return U.send(res, 409, { ok: false, error: "order_rejected" });
     if (order.review !== "accepted") return U.send(res, 409, { ok: false, error: "not_accepted" });
     const paid = U.round2(order.paidPi || 0);
-    if (paid > total + 1e-9) {
+    /* المدفوع ما يبقاش أكبر من الإجمالي الجديد: إصلاح + شحن لو الشحن موافق عليه أصلاً */
+    const shipOkNow = !!(order.shipApproval && order.shipApproval.status === "approved");
+    const newEff = U.round2(total + (shipOkNow ? ship : 0));
+    if (paid > newEff + 1e-9) {
       return U.send(res, 409, { ok: false, error: "price_below_paid", paidPi: paid });
     }
 
     order.totalPi = total;
+    order.shipPi = ship;
     /* أي سعر جديد (أو تغيير في السعر) بيرجّع الموافقة لانتظار العميل */
     var prevAppr = order.approval;
     if (!prevAppr || U.round2(prevAppr.totalPi || 0) !== total) {
       order.approval = { status: "pending", totalPi: total, at: new Date().toISOString(), by: user.username || "owner" };
+    }
+    /* الشحن سطر مستقل: أي رقم جديد للشحن بيرجّع موافقته لانتظار العميل */
+    if (ship > 0) {
+      const prevShip = order.shipApproval;
+      const same = !!(prevShip && prevShip.status === "approved" && U.round2(prevShip.shipPi || 0) === ship);
+      if (!same) {
+        order.shipApproval = { status: "pending", shipPi: ship, at: new Date().toISOString(), by: user.username || "owner" };
+      }
+    } else {
+      order.shipApproval = null;
     }
     if (!(Number(order.stage) > 0)) order.stage = 1;
     order.pricedAt = new Date().toISOString();
@@ -223,6 +263,27 @@ async function onPost(req, res, user) {
     };
     const saved = await store.saveOrder(order);
     return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+  }
+
+  /* موافقة العميل على سطر الشحن لوحده — الإجمالي بيبقى إصلاح + شحن */
+  if (action === "approveShip") {
+    const id = U.str(body.id, 40);
+    if (!id) return U.send(res, 400, { ok: false, error: "missing_id" });
+    const order = await store.getOrder(id);
+    if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
+    if (order.uid !== user.uid) return U.send(res, 403, { ok: false, error: "not_your_order" });
+    if (order.cancelled) return U.send(res, 409, { ok: false, error: "cancelled" });
+    const dNow = U.decorate(order);
+    if (dNow.closed || order.customerConfirmed) return U.send(res, 409, { ok: false, error: "order_closed" });
+    if (!order.shipApproval || order.shipApproval.status !== "pending") {
+      return U.send(res, 200, { ok: true, order: dNow });
+    }
+    const at = new Date().toISOString();
+    order.shipApproval = { status: "approved", shipPi: U.round2(order.shipPi), requestedAt: order.shipApproval.at || null, at: at, by: user.username || "" };
+    order.thread = Array.isArray(order.thread) ? order.thread : [];
+    order.thread.push({ by: "customer", text: "موافق على الشحن", at: at });
+    const savedShip = await store.saveOrder(order);
+    return U.send(res, 200, { ok: true, order: U.decorate(savedShip) });
   }
 
   /* العميل بيشيل طلب مكتمل من عنده — على السيرفر، مش على الجهاز */
@@ -344,7 +405,7 @@ async function onPost(req, res, user) {
       if (!(crem > 0)) return U.send(res, 409, { ok: false, error: "already_paid", remainingPi: 0 });
       if (amount > crem + 1e-9) return U.send(res, 409, { ok: false, error: "over_balance", remainingPi: crem });
     } else {
-      const total = U.round2(order.totalPi);
+      const total = U.effTotal(order);
       if (!(total > 0)) return U.send(res, 409, { ok: false, error: "no_price" });
       if (order.approval && order.approval.status === "rejected") return U.send(res, 409, { ok: false, error: "not_accepted" });
       const paid = U.round2(order.paidPi || 0);
@@ -399,7 +460,7 @@ async function onPost(req, res, user) {
       cp.paid = U.round2(cpaid + amount);
     } else {
       const paid = U.round2(order.paidPi || 0);
-      const total = U.round2(order.totalPi);
+      const total = U.effTotal(order);
       if (amount > U.round2(total - paid) + 1e-9) return U.send(res, 409, { ok: false, error: "over_balance" });
       order.payments = Array.isArray(order.payments) ? order.payments : [];
       order.payments.push({ kind: "claim", amount: amount, at: at, by: claim.by || "", claimId: claim.id, confirmedBy: user.username || "owner" });
@@ -424,12 +485,9 @@ async function onPost(req, res, user) {
     order.customerConfirmed = true;
     order.confirmedAt = new Date().toISOString();
     order.forceOpen = false;
-    /* شكوى إصلاح مجاني بتتقفل مع تأكيد الاستلام بعد ما الشغل يخلص */
+    /* شكوى إصلاح مجاني بتتقفل مع تأكيد الاستلام بعد ما الشغل يخلص — وبتتحفظ في سجل الشكاوي */
     if (order.complaint && !order.complaint.resolved && order.complaint.free) {
-      order.complaint.resolved = true;
-      order.complaint.resolvedAt = order.confirmedAt;
-      order.complaint.resolvedBy = user.username || "customer";
-      order.complaint.state = "closed";
+      closeComplaintInto(order, user.username || "customer", order.confirmedAt);
     }
     const saved = await store.saveOrder(order);
     return U.send(res, 200, { ok: true, order: U.decorate(saved) });
@@ -583,7 +641,8 @@ async function onPost(req, res, user) {
     return U.send(res, 200, { ok: true, order: U.decorate(saved) });
   }
 
-  /* قفل الشكوى — المالك بس. الطلب بيفضل زي ما هو، والشكوى بتخرج من قائمة الشكاوى */
+  /* قفل الشكوى — المالك بس. الشكوى بتتحفظ في سجل الطلب، والطلب بيرجع لمرحلة التسليم
+     ومستني العميل يأكد الاستلام، وبعدها يروح للمكتملة. */
   if (action === "resolveComplaint") {
     if (!owner) return U.send(res, 403, { ok: false, error: "not_owner" });
     const id = U.str(body.id, 40);
@@ -591,19 +650,18 @@ async function onPost(req, res, user) {
     const order = await store.getOrder(id);
     if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
     if (!order.complaint) return U.send(res, 200, { ok: true, order: U.decorate(order) });
-    order.complaint.resolved = body.open === true ? false : true;
-    order.complaint.resolvedAt = order.complaint.resolved ? new Date().toISOString() : null;
-    order.complaint.resolvedBy = order.complaint.resolved ? (user.username || "owner") : null;
-    /* قفل الشكوى بيرجّع الطلب لحالته المكتملة لو كان متسلم ومدفوع،
-       لكن لو الجهاز لسه في الإصلاح الطلب بيفضل مفتوح (الشغل لسه مخلصش) */
-    if (order.complaint.resolved) {
-      const paidAll = U.round2(order.paidPi || 0) + 1e-9 >= U.round2(order.totalPi || 0) && U.round2(order.totalPi || 0) > 0;
-      if (paidAll && Number(order.stage) === 3) {
-        order.customerConfirmed = true;
-        order.confirmedAt = order.confirmedAt || new Date().toISOString();
-        order.forceOpen = false;
-      }
-    }
+    const at = new Date().toISOString();
+    const rec = closeComplaintInto(order, user.username || "owner", at);
+    if (rec) rec.returnedToDelivery = true;
+    /* إغلاق الشكوى = الجهاز رجع للعميل: مرحلة التسليم، ونافذة ٤٨ ساعة جديدة من التسليم ده */
+    order.stage = 3;
+    order.stageAt = at;
+    order.deliveredAt = at;
+    order.customerConfirmed = false;
+    order.confirmedAt = null;
+    order.closed = false;
+    order.closedAt = null;
+    order.forceOpen = true;
     const saved = await store.saveOrder(order);
     return U.send(res, 200, { ok: true, order: U.decorate(saved) });
   }
@@ -647,7 +705,7 @@ async function onPost(req, res, user) {
     if (order.review === "rejected") return U.send(res, 409, { ok: false, error: "order_rejected" });
     if (order.review !== "accepted") return U.send(res, 409, { ok: false, error: "not_accepted" });
 
-    const total = U.round2(order.totalPi);
+    const total = U.effTotal(order);
     if (!(total > 0)) return U.send(res, 409, { ok: false, error: "no_price" });
     const paid = U.round2(order.paidPi || 0);
     const remaining = U.round2(total - paid);
@@ -688,6 +746,22 @@ async function onPost(req, res, user) {
     return U.send(res, 200, { ok: true, order: U.decorate(saved) });
   }
 
+  /* «الجهاز رجع للمركز» — حالة لوحدها، مش مرحلة.
+     ما بتلمسش المدفوع ولا بتفتح طلب مقفول ولا بترجّع المرحلة لورا. */
+  if (action === "deviceBack") {
+    if (!owner) return U.send(res, 403, { ok: false, error: "not_owner" });
+    const id = U.str(body.id, 40);
+    if (!id) return U.send(res, 400, { ok: false, error: "missing_id" });
+    const order = await store.getOrder(id);
+    if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
+    if (order.deviceBack) return U.send(res, 200, { ok: true, order: U.decorate(order), already: true });
+    order.deviceBack = true;
+    order.deviceBackAt = new Date().toISOString();
+    order.deviceBackBy = user.username || "owner";
+    const savedBack = await store.saveOrder(order);
+    return U.send(res, 200, { ok: true, order: U.decorate(savedBack) });
+  }
+
   if (action === "stage") {
     if (!owner) return U.send(res, 403, { ok: false, error: "not_owner" });
     const id = U.str(body.id, 40);
@@ -698,6 +772,12 @@ async function onPost(req, res, user) {
     }
     const order = await store.getOrder(id);
     if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
+    /* مدفوع بالكامل ومسلّم: المرحلة مقفولة، مفيش زرار بيرجّعها لورا */
+    const effNow = U.effTotal(order);
+    const paidNow = U.round2(order.paidPi || 0);
+    if (stage < 3 && Number(order.stage) === 3 && effNow > 0 && paidNow + 1e-9 >= effNow) {
+      return U.send(res, 409, { ok: false, error: "stage_locked", message: "الطلب مدفوع ومسلّم — المرحلة مقفولة." });
+    }
     order.stage = stage;
     order.stageAt = new Date().toISOString();
     /* وقت التسليم بيتسجل على السيرفر، ومنه بتتحسب الـ٤٨ ساعة */
@@ -738,4 +818,30 @@ async function onPost(req, res, user) {
   }
 
   return U.send(res, 400, { ok: false, error: "bad_action" });
+}
+
+/* نقل الشكوى المفتوحة لسجل الشكاوي المقفولة: بتفضل على الطلب نفسه،
+   والمالك والعميل بيشوفوها في سجل الطلب وفي قسم «شكاوي مقفولة». */
+function closeComplaintInto(order, who, atIso) {
+  const cp = order && order.complaint;
+  if (!cp) return null;
+  const at = atIso || new Date().toISOString();
+  const price = U.round2(cp.price);
+  const rec = {
+    text: cp.text || "",
+    at: cp.at || null,
+    deliveryAt: cp.deliveryAt || null,
+    price: price > 0 ? price : 0,
+    paid: U.round2(cp.paid || 0),
+    free: !!cp.free,
+    state: cp.state || (cp.free ? "free" : "closed"),
+    messages: Array.isArray(cp.messages) ? cp.messages : [],
+    payments: Array.isArray(cp.payments) ? cp.payments : [],
+    closedAt: at,
+    closedBy: who || "owner"
+  };
+  order.complaints = Array.isArray(order.complaints) ? order.complaints : [];
+  order.complaints.push(rec);
+  order.complaint = null;
+  return rec;
 }
