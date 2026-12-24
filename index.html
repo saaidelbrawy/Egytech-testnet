@@ -613,8 +613,16 @@ a{color:inherit;text-decoration:none}
 .own-stage-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .stage-chip{padding:9px 4px;border-radius:var(--r-md);border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--muted);font-size:11.5px;font-weight:700}
 .stage-chip.on{background:var(--violet-soft);border-color:var(--violet-line);color:var(--violet2)}
-.own-actions{display:flex;gap:8px;margin-top:12px}
-.own-actions .btn-primary,.own-actions .btn-ghost{flex:1 1 0;padding:11px 12px;font-size:12.5px}
+.own-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.own-actions .btn-primary,.own-actions .btn-ghost{flex:1 1 calc(50% - 4px);min-width:0;padding:11px 12px;font-size:12.5px;white-space:normal;line-height:1.35}
+.acc-head{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:start;cursor:pointer}
+.acc-head .ic{flex:0 0 auto;transition:transform .18s;opacity:.75}
+.acc-head.open .ic{transform:rotate(180deg)}
+.acc-title{flex:1 1 auto;min-width:0;font-weight:700;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acc-body{margin-top:10px}
+.claim-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+.claim-row b{font-size:13px}
+.claim-row .btn-primary,.claim-row .btn-ghost{flex:1 1 calc(50% - 4px);padding:9px 10px;font-size:12px}
 
 /* ---------- help ---------- */
 .search{position:relative;margin-top:12px}
@@ -1269,7 +1277,7 @@ html[lang="ar"] .legal[data-lang="en"], html[lang="en"] .legal[data-lang="ar"]{d
         <div class="page-sub"><svg class="ic"><use href="#i-shield"/></svg><span data-i18n="ownSub">لوحة المالك</span></div>
         <div class="own-title-row"><h2 class="page-title" data-i18n="ownTitle">الطلبات الواردة</h2><span class="own-cmp-badge" id="ownCmpBadge" hidden></span></div>
       </div>
-      <div class="own-head-btns"><button class="own-refresh" type="button" id="ownArchToggle"><span id="ownArchLabel" data-i18n="ownArchToggle">عرض المؤرشفة</span></button><button class="own-refresh" type="button" id="ownRefresh" data-i18n="ownRefresh">تحديث</button></div>
+      <div class="own-head-btns"><button class="own-refresh" type="button" id="ownCmpToggle"><span id="ownCmpLabel" data-i18n="ownCmpTab">الشكاوى</span></button><button class="own-refresh" type="button" id="ownArchToggle"><span id="ownArchLabel" data-i18n="ownArchToggle">عرض المؤرشفة</span></button><button class="own-refresh" type="button" id="ownRefresh" data-i18n="ownRefresh">تحديث</button></div>
     </div>
     <div class="payout-card" id="payoutCard" hidden>
       <div class="payout-h"><svg class="ic ic-sm"><use href="#i-wallet"/></svg><span id="payoutTitle"></span></div>
@@ -1804,7 +1812,7 @@ ar:{
   complainSent:"وصلتنا شكوتك. الفريق هيتواصل معاك.", complainMine:"شكوتك:",
   complainErrWindow:"مدة الإبلاغ عن مشكلة انتهت.", complainErr:"مش عارفين نسجل الشكوى دلوقتي. جرب تاني.",
   ownComplaintBadge:"شكوى بعد التسليم", ownComplaintFrom:"شكوى العميل:",
-  ownCmpTitle:"شكاوى", ownCmpFlag:"محتاج مراجعة", ownCmpTake:"استلام الجهاز تاني", ownCmpPrice:"تكلفة الإصلاح الجديد", ownCmpFree:"إصلاح مجاني (عيب في الصيانة)", ownCmpFreeDone:"اتسجلت كإصلاح مجاني.", ownCmpClose:"إغلاق الشكوى", ownCmpAddPrice:"تكلفة الإصلاح الجديد (منفصلة عن حساب الطلب)", ownCmpSaved:"تم. تكلفة الإصلاح الجديد بقيت {n}.", cmpChargeTitle:"تكلفة الإصلاح الجديد", cmpFreeNote:"إصلاح مجاني — عيب في الصيانة.", cmpChargePaid:"تكلفة الإصلاح الجديد اتدفعت بالكامل.", cmpMsgLabel:"الرسالة للعميل", cmpPriceLabel:"تكلفة الإصلاح الجديد (منفصلة عن حساب الطلب)", cmpSendOffer:"إرسال للعميل", cmpAccept:"موافق على الإصلاح", cmpReject:"رافض", cmpRejectedNote:"العميل رفض الإصلاح. هنتواصل معاه لاستلام الجهاز.", cmpAwaitingNote:"العرض اتبعت ومستني رد العميل.", cmpOfferSent:"اتبعت للعميل.", cmpMsgFromOwner:"إنت", cmpMsgFromCustomer:"العميل", cmpDraft:"تم استلام جهازك وهو تحت الفحص. هنبلغك بالتفاصيل أول ما يخلص.", cmpChip1:"تم استلام الجهاز وفحصه.", cmpChip2:"العيب الجديد مش من الصيانة السابقة، ومحتاج قطعة غيار.", cmpChip3:"قول موافق ولا لا وأنا أكمل.", cmpCustSection:"الشكاوي", ordCanComplainNote:"الطلب مكتمل. لو فيه مشكلة عندك تقدر تبلغنا من هنا.", awaitingCust:"مستني تأكيد العميل", confirmReceiptBtn:"تم الاستلام", confirmReceiptNote:"لما تستلم جهازك اضغط هنا عشان الطلب يتقفل.", ordPriceLabel:"سعر الطلب — اختياري. سيبه فاضي لو مش عايز تسعّر.", ordThread:"رسايل الطلب", ordSendOffer:"إرسال للعميل", ordOfferSent:"اتبعت للعميل.", ordRejectNote:"العميل رفض السعر. الطلب زي ما هو، ولسه مش متسعر.", ordRejectBtn:"رافض", ordRejectDone:"رفضت السعر.", ordTgNotify:"إبلاغ العميل على تليجرام", ownCmpErr:"مش عارفين نعمل ده دلوقتي. جرب تاني.", tgNote:"طلبك وصلنا وموجود في طلباتك. الزرار ده لو مستعجل عايزنا نعرف بسرعة.",
+  ownCmpTitle:"شكاوى", ownCmpFlag:"محتاج مراجعة", ownCmpTake:"استلام الجهاز تاني", ownCmpPrice:"تكلفة الإصلاح الجديد", ownCmpFree:"إصلاح مجاني (عيب في الصيانة)", ownCmpFreeDone:"اتسجلت كإصلاح مجاني.", ownCmpClose:"إغلاق الشكوى", ownCmpAddPrice:"تكلفة الإصلاح الجديد (منفصلة عن حساب الطلب)", ownCmpSaved:"تم. تكلفة الإصلاح الجديد بقيت {n}.", cmpChargeTitle:"تكلفة الإصلاح الجديد", cmpFreeNote:"إصلاح مجاني — عيب في الصيانة.", cmpChargePaid:"تكلفة الإصلاح الجديد اتدفعت بالكامل.", cmpMsgLabel:"الرسالة للعميل", cmpPriceLabel:"تكلفة الإصلاح الجديد (منفصلة عن حساب الطلب)", cmpSendOffer:"إرسال للعميل", cmpAccept:"موافق على الإصلاح", cmpReject:"رافض", cmpRejectedNote:"العميل رفض الإصلاح. هنتواصل معاه لاستلام الجهاز.", cmpAwaitingNote:"العرض اتبعت ومستني رد العميل.", cmpOfferSent:"اتبعت للعميل.", cmpMsgFromOwner:"إنت", cmpMsgFromCustomer:"العميل", cmpDraft:"تم استلام جهازك وهو تحت الفحص. هنبلغك بالتفاصيل أول ما يخلص.", cmpChip1:"تم استلام الجهاز وفحصه.", cmpChip2:"العيب الجديد مش من الصيانة السابقة، ومحتاج قطعة غيار.", cmpChip3:"قول موافق ولا لا وأنا أكمل.", cmpCustSection:"الشكاوي", ordCanComplainNote:"الطلب مكتمل. لو فيه مشكلة عندك تقدر تبلغنا من هنا.", ownCmpClosedNote:"الشكوى اتقفلت. الطلب لسه في مرحلة الإصلاح — سلّمه وخلّي العميل يأكد الاستلام عشان يقفل.", claimTitle:"سجّل اللي دفعته", claimBtn:"تسجيل الدفعة", claimWaiting:"الدفعة {n} Pi مستنية تأكيد المركز.", claimPendingH:"دفعات مستنية تأكيدك", claimAccept:"استلام", claimReject:"مش وصلتني", ownCmpTab:"الشكاوى", ownCmpEmptyT:"مفيش شكاوى مفتوحة", ownCmpEmptyS:"أي شكوى جديدة هتظهر هنا.", cmpPayTitle:"دفعة على تكلفة الإصلاح", cmpPayBtn:"تسجيل دفعة", cmpPayFull:"اتدفع بالكامل", cmpPaySaved:"اتسجلت الدفعة.", awaitingCust:"مستني تأكيد العميل", confirmReceiptBtn:"تم الاستلام", confirmReceiptNote:"لما تستلم جهازك اضغط هنا عشان الطلب يتقفل.", ordPriceLabel:"سعر الطلب — اختياري. سيبه فاضي لو مش عايز تسعّر.", ordThread:"رسايل الطلب", ordSendOffer:"إرسال للعميل", ordOfferSent:"اتبعت للعميل.", ordRejectNote:"العميل رفض السعر. الطلب زي ما هو، ولسه مش متسعر.", ordRejectBtn:"رافض", ordRejectDone:"رفضت السعر.", ordTgNotify:"إبلاغ العميل على تليجرام", ownCmpErr:"مش عارفين نعمل ده دلوقتي. جرب تاني.", tgNote:"طلبك وصلنا وموجود في طلباتك. الزرار ده لو مستعجل عايزنا نعرف بسرعة.",
   payTestTitle:"تجربة دفع (TestNet)", payTestUid:"حساب المستخدم (uid)", payTestAmt:"المبلغ (Pi)",
   payTestSend:"ابعت الدفعة", payTestUsers:"حسابات سجلت دخول", payTestPayouts:"آخر الدفعات",
   payTestEmpty:"مفيش دفعات لسه.", payTestOff:"تجربة الدفع شغالة على TestNet بس.",
@@ -2021,7 +2029,7 @@ en:{
   complainSent:"We received your complaint. The team will contact you.", complainMine:"Your complaint:",
   complainErrWindow:"The reporting window for this order has ended.", complainErr:"We could not save the complaint. Try again.",
   ownComplaintBadge:"Post-delivery complaint", ownComplaintFrom:"Customer complaint:",
-  ownCmpTitle:"Complaints", ownCmpFlag:"Needs review", ownCmpTake:"Receive the device again", ownCmpPrice:"New repair charge", ownCmpFree:"Free repair (warranty)", ownCmpFreeDone:"Recorded as a free warranty repair.", ownCmpClose:"Close complaint", ownCmpAddPrice:"New repair charge (separate from the order)", ownCmpSaved:"Saved. The new repair charge is {n}.", cmpChargeTitle:"New repair charge", cmpFreeNote:"Free repair, warranty work.", cmpChargePaid:"The new repair charge is fully paid.", cmpMsgLabel:"Message to the customer", cmpPriceLabel:"New repair charge (separate from the order)", cmpSendOffer:"Send to the customer", cmpAccept:"I accept the repair", cmpReject:"Reject", cmpRejectedNote:"The customer rejected the repair. Contact them to arrange the device return.", cmpAwaitingNote:"The offer was sent and is waiting for the customer.", cmpOfferSent:"Sent to the customer.", cmpMsgFromOwner:"You", cmpMsgFromCustomer:"Customer", cmpDraft:"We received your device and it is under inspection. We will let you know the details as soon as it is done.", cmpChip1:"We received and checked the device.", cmpChip2:"The new fault is not from the previous repair and needs a part.", cmpChip3:"Tell me yes or no and I will continue.", cmpCustSection:"Complaints", ordCanComplainNote:"The order is complete. If something is wrong you can report it here.", awaitingCust:"Waiting for the customer to confirm", confirmReceiptBtn:"I received it", confirmReceiptNote:"When you get your device, press here so the order closes.", ordPriceLabel:"Order price — optional. Leave it empty if you do not want to price it.", ordThread:"Order messages", ordSendOffer:"Send to the customer", ordOfferSent:"Sent to the customer.", ordRejectNote:"The customer rejected the price. The order is unchanged and still unpriced.", ordRejectBtn:"Reject", ordRejectDone:"You rejected the price.", ordTgNotify:"Notify the customer on Telegram", ownCmpErr:"We could not do that right now. Try again.", tgNote:"Your order reached us and is in your orders. Use this button only if you are in a hurry and want us to know quickly.",
+  ownCmpTitle:"Complaints", ownCmpFlag:"Needs review", ownCmpTake:"Receive the device again", ownCmpPrice:"New repair charge", ownCmpFree:"Free repair (warranty)", ownCmpFreeDone:"Recorded as a free warranty repair.", ownCmpClose:"Close complaint", ownCmpAddPrice:"New repair charge (separate from the order)", ownCmpSaved:"Saved. The new repair charge is {n}.", cmpChargeTitle:"New repair charge", cmpFreeNote:"Free repair, warranty work.", cmpChargePaid:"The new repair charge is fully paid.", cmpMsgLabel:"Message to the customer", cmpPriceLabel:"New repair charge (separate from the order)", cmpSendOffer:"Send to the customer", cmpAccept:"I accept the repair", cmpReject:"Reject", cmpRejectedNote:"The customer rejected the repair. Contact them to arrange the device return.", cmpAwaitingNote:"The offer was sent and is waiting for the customer.", cmpOfferSent:"Sent to the customer.", cmpMsgFromOwner:"You", cmpMsgFromCustomer:"Customer", cmpDraft:"We received your device and it is under inspection. We will let you know the details as soon as it is done.", cmpChip1:"We received and checked the device.", cmpChip2:"The new fault is not from the previous repair and needs a part.", cmpChip3:"Tell me yes or no and I will continue.", cmpCustSection:"Complaints", ordCanComplainNote:"The order is complete. If something is wrong you can report it here.", ownCmpClosedNote:"The complaint is closed. The order is still in the repair stage - deliver it and have the customer confirm receipt so it closes.", claimTitle:"Record what you paid", claimBtn:"Record the payment", claimWaiting:"The {n} Pi payment is waiting for the centre to confirm.", claimPendingH:"Payments waiting for your confirmation", claimAccept:"Received", claimReject:"Not received", ownCmpTab:"Complaints", ownCmpEmptyT:"No open complaints", ownCmpEmptyS:"Any new complaint will show up here.", cmpPayTitle:"Payment against the repair charge", cmpPayBtn:"Record a payment", cmpPayFull:"Paid in full", cmpPaySaved:"Payment recorded.", awaitingCust:"Waiting for the customer to confirm", confirmReceiptBtn:"I received it", confirmReceiptNote:"When you get your device, press here so the order closes.", ordPriceLabel:"Order price — optional. Leave it empty if you do not want to price it.", ordThread:"Order messages", ordSendOffer:"Send to the customer", ordOfferSent:"Sent to the customer.", ordRejectNote:"The customer rejected the price. The order is unchanged and still unpriced.", ordRejectBtn:"Reject", ordRejectDone:"You rejected the price.", ordTgNotify:"Notify the customer on Telegram", ownCmpErr:"We could not do that right now. Try again.", tgNote:"Your order reached us and is in your orders. Use this button only if you are in a hurry and want us to know quickly.",
   payTestTitle:"Test payout (TestNet)", payTestUid:"User account (uid)", payTestAmt:"Amount (Pi)",
   payTestSend:"Send payout", payTestUsers:"Accounts that signed in", payTestPayouts:"Latest payouts",
   payTestEmpty:"No payouts yet.", payTestOff:"Test payouts run on TestNet only.",
@@ -2836,7 +2844,21 @@ function cmpSectionHtml(list){
       +   '<input class="input latin" type="text" inputmode="decimal" dir="ltr" autocomplete="off" data-cmppricev="' + id + '" value="" placeholder="0.00">'
       +   '<span class="payunit">Pi</span>'
       + '</div>');
+    var accCmp = !!ACC_OWN["c:" + o.id];
+    var cpPrice = Number(cpa.price) || 0, cpPaid = Number(cpa.paid) || 0;
+    var cpRem = cpPrice > 0 ? Math.max(0, Math.round((cpPrice - cpPaid) * 100) / 100) : 0;
+    var pendC = (o.claims || []).filter(function(c){ return c && c.status === "pending" && c.target === "complaint"; });
+    var payPart = pendC.length ? ('<div class="own-pay"><div class="own-pay-h">' + esc(t("claimPendingH")) + '</div>'
+      + pendC.map(function(c){
+          return '<div class="claim-row"><b dir="ltr">' + esc(piFmt(c.amount) + " Pi") + '</b>'
+            + '<span class="latin" dir="ltr">' + esc(ownDate(c.at)) + '</span>'
+            + '<button class="btn-primary" type="button" data-claimok="' + id + '" data-claimid="' + esc(c.id) + '">' + esc(t("claimAccept")) + '</button>'
+            + '<button class="btn-ghost" type="button" data-claimno="' + id + '" data-claimid="' + esc(c.id) + '">' + esc(t("claimReject")) + '</button>'
+            + '</div>';
+        }).join("") + '</div>') : '';
     return '<div class="own-card own-cmp" data-cmp="' + id + '">'
+      + accHead("own", "c:" + id, o.device || t("ticketNo"), stateChip(o), accCmp)
+      + '<div class="acc-body"' + (accCmp ? '' : ' hidden') + '>'
       + '<div class="own-top"><div>'
       +   '<div class="ticket-id"><svg class="ic"><use href="#i-tag"/></svg><span class="latin">#' + id + '</span></div>'
       +   '<div class="ticket-dev">' + esc(o.device || "—") + '</div>'
@@ -2847,7 +2869,7 @@ function cmpSectionHtml(list){
       + cmpMessagesHtml(o)
       + '<div data-cmpofferbox="' + id + '">'
       +   '<p class="own-cmp-plabel">' + esc(t("cmpMsgLabel")) + '</p>'
-      +   '<textarea class="input" rows="3" data-cmpmsgtext="' + id + '" placeholder="' + esc(t("cmpMsgLabel")) + '">' + esc(cmpDraft(o)) + '</textarea>'
+      +   '<textarea class="input" rows="3" data-cmpmsgtext="' + id + '" placeholder="' + esc(t("cmpMsgLabel")) + '"></textarea>'
       +   '<div class="cmp-chips">'
       +     '<button class="cmp-chip" type="button" data-cmpchip="' + id + '" data-chiptext="' + esc(t("cmpChip1")) + '">' + esc(t("cmpChip1")) + '</button>'
       +     '<button class="cmp-chip" type="button" data-cmpchip="' + id + '" data-chiptext="' + esc(t("cmpChip2")) + '">' + esc(t("cmpChip2")) + '</button>'
@@ -2861,7 +2883,9 @@ function cmpSectionHtml(list){
       +   '<button class="btn-ghost" type="button" data-cmpclose="' + id + '">' + esc(t("ownCmpClose")) + '</button>'
       +   '<button class="btn-ghost" type="button" data-cmptake="' + id + '">' + esc(t("ownCmpTake")) + '</button>'
       + '</div>'
+      + payPart
       + '<p class="paymsg" data-cmpmsg="' + id + '" hidden></p>'
+      + '</div>'
       + '</div>';
   }).join("");
   return h;
@@ -2888,6 +2912,43 @@ function saveCmpOffer(id){
     if(j && j.order) srvPut(j.order);
     renderOwner(); renderStatus(); renderPayBox();
     setMsg(document.querySelector('[data-cmpmsg="' + id + '"]'), t("cmpOfferSent"), "ok");
+  }).catch(function(){ setMsg(document.querySelector('[data-cmpmsg="' + id + '"]'), t("ownCmpErr"), "bad"); });
+}
+function claimPayment(id, target, btn){
+  var sel = '[data-claimamt="' + id + '"]' + (target === "complaint" ? '[data-claimtarget="complaint"]' : ':not([data-claimtarget])');
+  var inp = document.querySelector(sel);
+  var amount = parseAmt(inp ? inp.value : "");
+  if(!(amount > 0)) return;
+  if(btn) btn.disabled = true;
+  apiCall("POST", "", { action:"claimPayment", id:id, amount:amount, target:target }).then(function(j){
+    if(j && j.order) srvPut(j.order);
+    renderStatus(); renderPayBox(); renderOwner();
+  }).catch(function(){ if(btn) btn.disabled = false; });
+}
+function decideClaim(id, claimId, decision, btn){
+  if(!SRV.owner) return;
+  if(btn) btn.disabled = true;
+  apiCall("POST", "", { action:"confirmPayment", id:id, claimId:claimId, decision:decision }).then(function(j){
+    if(j && j.order) srvPut(j.order);
+    renderOwner(); renderStatus(); renderPayBox();
+  }).catch(function(){ if(btn) btn.disabled = false; });
+}
+function saveCmpPayment(id, full){
+  if(!SRV.owner) return;
+  var o = srvGet(id); if(!o || !o.complaint) return;
+  var cp = o.complaint;
+  var price = Number(cp.price) || 0, paid = Number(cp.paid) || 0;
+  var rem = Math.max(0, Math.round((price - paid) * 100) / 100);
+  var inp = document.querySelector('[data-cmpamt="' + id + '"]');
+  var msg = document.querySelector('[data-cmpmsg="' + id + '"]');
+  var amount = full ? rem : parseAmt(inp ? inp.value : "");
+  if(!(amount > 0)){ setMsg(msg, t("ownErrPrice"), "bad"); return; }
+  if(amount > rem + 1e-9){ setMsg(msg, t("ownErrPaid", { n: piAmt(rem) }), "bad"); return; }
+  setMsg(msg, t("orderSaving"), "");
+  apiCall("POST", "", { action:"complaintPayment", id:id, amount:amount }).then(function(j){
+    if(j && j.order) srvPut(j.order);
+    renderOwner(); renderStatus(); renderPayBox();
+    setMsg(document.querySelector('[data-cmpmsg="' + id + '"]'), t("cmpPaySaved"), "ok");
   }).catch(function(){ setMsg(document.querySelector('[data-cmpmsg="' + id + '"]'), t("ownCmpErr"), "bad"); });
 }
 function answerComplaint(id, decision){
@@ -2942,7 +3003,12 @@ function cmpChargeHtml(o){
     + '<div class="payrow"><span>' + esc(t("payTotal")) + '</span><b dir="ltr">' + esc(piFmt(price) + " Pi") + '</b></div>'
     + '<div class="payrow"><span>' + esc(t("payPaid")) + '</span><b dir="ltr">' + esc(piFmt(paid) + " Pi") + '</b></div>'
     + '<div class="payrow"><span>' + esc(t("payRemain")) + '</span><b dir="ltr">' + esc(piFmt(rem) + " Pi") + '</b></div>';
-  if(rem > 0 && payReady()) h += '<button class="btn-pi" type="button" data-cmpay="' + esc(o.id) + '">' + esc(t("payBtn")) + '</button>';
+  if(rem > 0){
+    h += '<div class="own-pay"><div class="own-pay-h">' + esc(t("claimTitle")) + '</div>'
+      + '<div class="own-pay-row"><input class="input latin" type="text" inputmode="decimal" dir="ltr" autocomplete="off" data-claimamt="' + esc(o.id) + '" data-claimtarget="complaint" placeholder="' + esc(t("ownPayAmtPh")) + '"><span class="payunit">Pi</span></div>'
+      + '<button class="btn-primary wide" type="button" data-claimpay="' + esc(o.id) + '" data-claimtarget="complaint">' + esc(t("claimBtn")) + '</button>'
+      + '</div>';
+  }
   else if(rem <= 0) h += '<p class="paymsg ok">' + esc(t("cmpChargePaid")) + '</p>';
   return h + '</div>';
 }
@@ -3109,13 +3175,22 @@ function answerOrder(id, decision){
     renderStatus(); renderOwner(); renderPayBox();
   }).catch(function(){ setMsg(document.querySelector('[data-ansmsg="' + id + '"]'), t("ownErr"), "bad"); });
 }
+var ACC_OWN = {}, ACC_CUST = {};
+function accHead(kind, id, title, chip, open){
+  return '<button class="acc-head' + (open ? ' open' : '') + '" type="button" data-acc="' + kind + '" data-accid="' + id + '">'
+    + '<svg class="ic ic-sm"><use href="#i-chev"/></svg>'
+    + '<span class="acc-title">' + esc(title) + '</span>' + chip + '</button>';
+}
 function ownCardHtml(o){
   if(o && o.archived) return ownArchCardHtml(o);
   var id = esc(o.id);
   var total = Number(o.totalPi) || 0, paid = Number(o.paidPi) || 0;
   var rem = total > 0 ? Math.max(0, Math.round((total - paid) * 100) / 100) : 0;
   var review = o.review || "new";
+  var accOpen = !!ACC_OWN[o.id];
   var h = '<div class="own-card" data-own="' + id + '">';
+  h += accHead("own", id, o.device || t("ticketNo"), stateChip(o), accOpen);
+  h += '<div class="acc-body"' + (accOpen ? '' : ' hidden') + '>';
   h += '<div class="own-top"><div>'
      +   '<div class="ticket-id"><svg class="ic"><use href="#i-tag"/></svg><span class="latin">#' + id + '</span></div>'
      +   '<div class="ticket-dev">' + esc(o.device || "—") + '</div>'
@@ -3168,18 +3243,24 @@ function ownCardHtml(o){
        + '<div class="own-actions"><button class="btn-ghost" type="button" data-ownreview="accept" data-ownid="' + id + '">' + esc(t("ownReopen")) + '</button></div>';
   }
 
-  if(review === "accepted" && total > 0 && rem > 0 && !o.closed){
-    h += '<div class="own-pay">'
-       + '<div class="own-pay-h">' + esc(t("ownNewPayment")) + '</div>'
-       + '<div class="own-pay-row">'
-       + '<input class="input latin" type="text" inputmode="decimal" dir="ltr" autocomplete="off" data-ownamt="' + id + '" placeholder="' + esc(t("ownPayAmtPh")) + '">'
-       + '<span class="payunit">Pi</span>'
-       + '</div>'
-       + '<button class="btn-primary wide" type="button" data-ownpay="' + id + '">' + esc(t("ownPayment")) + '</button>'
+  /* المالك مابيكتبش مبالغ: بيأكد أو بيرفض اللي العميل قال إنه دفعه */
+  var pend = (o.claims || []).filter(function(c){ return c && c.status === "pending" && c.target !== "complaint"; });
+  if(pend.length){
+    h += '<div class="own-pay"><div class="own-pay-h">' + esc(t("claimPendingH")) + '</div>'
+       + pend.map(function(c){
+           return '<div class="claim-row"><b dir="ltr">' + esc(piFmt(c.amount) + " Pi") + '</b>'
+             + '<span class="latin" dir="ltr">' + esc(ownDate(c.at)) + '</span>'
+             + '<button class="btn-primary" type="button" data-claimok="' + id + '" data-claimid="' + esc(c.id) + '">' + esc(t("claimAccept")) + '</button>'
+             + '<button class="btn-ghost" type="button" data-claimno="' + id + '" data-claimid="' + esc(c.id) + '">' + esc(t("claimReject")) + '</button>'
+             + '</div>';
+         }).join("")
        + '</div>';
   }
   if(o.closed){
     h += '<p class="paymsg">' + esc(t("ownClosedNote")) + '</p>';
+  } else if(o.complaint && o.complaint.resolved){
+    /* الشكوى اتقفلت والجهاز لسه في الإصلاح: الطلب بيفضل مفتوح لحد التسليم وتأكيد العميل */
+    h += '<p class="paymsg">' + esc(t("ownCmpClosedNote")) + '</p>';
   } else {
     h += '<p class="paymsg">' + esc(t("ownRule")) + '</p>';
   }
@@ -3191,6 +3272,7 @@ function ownCardHtml(o){
      + '<button class="btn-ghost danger" type="button" data-owndelete="' + id + '">' + esc(t("ownDelete")) + '</button>'
      + '</div>';
   h += '<p class="paymsg" data-ownmsg="' + id + '" hidden></p>';
+  h += '</div>';
   h += '</div>';
   return h;
 }
@@ -3248,6 +3330,12 @@ function renderOwner(){
     el("ownArchLabel").textContent = t(lk);
   }
   var cmps = openComplaints();
+  /* تاب الشكاوى: شاشة لوحدها، مش مخلوطة مع الطلبات */
+  if(SRV.cmpTab){
+    box.innerHTML = cmps.length ? cmpSectionHtml(cmps) : ('<div class="ord-empty"><svg class="ic"><use href="#i-shield"/></svg><b>' + esc(t("ownCmpEmptyT")) + '</b><span>' + esc(t("ownCmpEmptyS")) + '</span></div>');
+    if(el("ownCmpBadge")){ el("ownCmpBadge").textContent = cmps.length ? String(cmps.length) : ""; el("ownCmpBadge").hidden = !cmps.length; }
+    return;
+  }
   if(!list.length && !localOnly.length && !arch.length && !doneList.length && !cmps.length){
     box.innerHTML = '<div class="ord-empty"><svg class="ic"><use href="#i-shield"/></svg><b>' + esc(t("ownEmptyT")) + '</b><span>' + esc(t("ownEmptyS")) + '</span></div>';
     return;
@@ -3488,9 +3576,12 @@ function doneActionsHtml(o){
   return h;
 }
 function doneTicketHtml(o){
+  var accD = !!ACC_CUST[o.id];
   return '<div class="ord-ticket done">'
+    + accHead("cust", esc(o.id), o.device || t("ticketNo"), stateChip(o), accD)
+    + '<div class="acc-body"' + (accD ? '' : ' hidden') + '>'
     + '<div class="done-tag"><svg class="ic ic-sm"><use href="#i-check"/></svg><span>' + esc(t("deliveredTag")) + '</span></div>'
-    + srvTicketHtml(o) + payBlockHtml(o) + doneActionsHtml(o) + '</div>';
+    + srvTicketHtml(o) + payBlockHtml(o) + doneActionsHtml(o) + '</div></div>';
 }
 function doneSectionHtml(list, kind){
   var open = kind === "owner" ? OWN_DONE : CUST_DONE;
@@ -3539,6 +3630,15 @@ function renderStatus(){
     }
     var act = '';
     html += orderThreadHtml(o);
+    var claimHtml = '';
+    if(o.totalPi > 0 && o.remainingPi > 0 && o.priceApproved && !o.closed && !o.cancelled){
+      var myPend = (o.claims || []).filter(function(c){ return c && c.status === "pending" && c.target !== "complaint"; });
+      claimHtml = '<div class="own-pay"><div class="own-pay-h">' + esc(t("claimTitle")) + '</div>'
+        + '<div class="own-pay-row"><input class="input latin" type="text" inputmode="decimal" dir="ltr" autocomplete="off" data-claimamt="' + esc(o.id) + '" placeholder="' + esc(t("ownPayAmtPh")) + '"><span class="payunit">Pi</span></div>'
+        + '<button class="btn-primary wide" type="button" data-claimpay="' + esc(o.id) + '">' + esc(t("claimBtn")) + '</button>'
+        + (myPend.length ? '<p class="paymsg">' + esc(t("claimWaiting", { n: piFmt(myPend[0].amount) })) + '</p>' : '')
+        + '</div>';
+    }
     if(o.awaitingCustomer){
       act = '<p class="paymsg">' + esc(t("confirmReceiptNote")) + '</p>'
           + '<div class="ord-actions"><button class="btn-primary" type="button" data-confirmreceipt="' + esc(o.id) + '">' + esc(t("confirmReceiptBtn")) + '</button></div>';
@@ -3552,7 +3652,11 @@ function renderStatus(){
       act = '<div class="ord-actions"><button class="btn-ghost" type="button" data-cancel="' + esc(o.id) + '">' + esc(t("custCancel")) + '</button></div>';
     }
     var tgAct = tgReady() ? '<div class="ord-actions"><button class="btn-ghost tg-send" type="button" data-tgid="' + esc(o.id) + '">' + esc(t("tgSend")) + '</button></div><p class="tg-cap">' + esc(t("tgNote")) + '</p>' : '';
-    html += '<div class="ord-ticket">' + (view ? ticketHtml(view) : srvTicketHtml(o)) + payBlockHtml(o) + act + tgAct + '</div>';
+    var accC = !!ACC_CUST[o.id];
+    html += '<div class="ord-ticket">'
+      + accHead("cust", esc(o.id), o.device || t("ticketNo"), stateChip(o), accC)
+      + '<div class="acc-body"' + (accC ? '' : ' hidden') + '>' + (view ? ticketHtml(view) : srvTicketHtml(o)) + payBlockHtml(o) + claimHtml + act + tgAct + '</div>'
+      + '</div>';
   });
   local.forEach(function(o){
     if(seen[o.id]) return;
@@ -5114,7 +5218,7 @@ function bindAll(){
     var cof = e.target.closest("[data-cmpoffer]");
     if(cof){ e.preventDefault(); saveCmpOffer(cof.getAttribute("data-cmpoffer")); return; }
     var cch = e.target.closest("[data-cmpchip]");
-    if(cch){ e.preventDefault(); var tid = cch.getAttribute("data-cmpchip"); var ta2 = document.querySelector('[data-cmpmsgtext="' + tid + '"]'); if(ta2){ ta2.value = (ta2.value ? ta2.value.replace(/\s*$/, "") + " " : "") + cch.getAttribute("data-chiptext"); } return; }
+    if(cch){ e.preventDefault(); var tid = cch.getAttribute("data-cmpchip"); var ta2 = document.querySelector('[data-cmpmsgtext="' + tid + '"]'); if(ta2){ ta2.value = cch.getAttribute("data-chiptext"); } return; }
     var can = e.target.closest("[data-cmpans]");
     if(can){ e.preventDefault(); answerComplaint(can.getAttribute("data-cmpid"), can.getAttribute("data-cmpans")); return; }
     var cpy = e.target.closest("[data-cmpay]");
@@ -5136,9 +5240,20 @@ function bindAll(){
     var of = e.target.closest("[data-offer]");
     if(of){ e.preventDefault(); sendOrderOffer(of.getAttribute("data-offer")); return; }
     var oc = e.target.closest("[data-offerchip]");
-    if(oc){ e.preventDefault(); var oid = oc.getAttribute("data-offerchip"); var ta3 = document.querySelector('[data-offertext="' + oid + '"]'); if(ta3){ ta3.value = (ta3.value ? ta3.value.replace(/\s*$/, "") + " " : "") + oc.getAttribute("data-chiptext"); } return; }
+    if(oc){ e.preventDefault(); var oid = oc.getAttribute("data-offerchip"); var ta3 = document.querySelector('[data-offertext="' + oid + '"]'); if(ta3){ ta3.value = oc.getAttribute("data-chiptext"); } return; }
     var tn = e.target.closest("[data-tgnotify]");
     if(tn){ e.preventDefault(); var u = tn.getAttribute("data-tgurl"); if(u) appTry({name:"appTg", pkg:"org.telegram.messenger", scheme:u, web:""}); return; }
+    var ac = e.target.closest("[data-acc]");
+    if(ac){ e.preventDefault(); var ak = ac.getAttribute("data-acc"); var aid = ac.getAttribute("data-accid");
+      if(ak === "cust"){ ACC_CUST[aid] = !ACC_CUST[aid]; renderStatus(); }
+      else { ACC_OWN[aid] = !ACC_OWN[aid]; renderOwner(); }
+      return; }
+    var ckp = e.target.closest("[data-claimpay]");
+    if(ckp){ e.preventDefault(); claimPayment(ckp.getAttribute("data-claimpay"), ckp.getAttribute("data-claimtarget") || "order", ckp); return; }
+    var cok = e.target.closest("[data-claimok]");
+    if(cok){ e.preventDefault(); decideClaim(cok.getAttribute("data-claimok"), cok.getAttribute("data-claimid"), "accept", cok); return; }
+    var cno = e.target.closest("[data-claimno]");
+    if(cno){ e.preventDefault(); decideClaim(cno.getAttribute("data-claimno"), cno.getAttribute("data-claimid"), "reject", cno); return; }
     var dt = e.target.closest("[data-donetoggle]");
     if(dt){ e.preventDefault(); CUST_DONE = !CUST_DONE; renderStatus(); return; }
     var odt = e.target.closest("[data-owndonetoggle]");
@@ -5166,9 +5281,16 @@ function bindAll(){
     go("owner");
     loadPayouts();
   });
+  if(el("ownCmpToggle")) el("ownCmpToggle").addEventListener("click", function(){
+    if(!SRV.owner) return;
+    SRV.cmpTab = !SRV.cmpTab;
+    if(SRV.cmpTab) SRV.arch = false;
+    renderOwner();
+  });
   if(el("ownArchToggle")) el("ownArchToggle").addEventListener("click", function(){
     if(!SRV.owner) return;
     SRV.arch = !SRV.arch;
+    if(SRV.arch) SRV.cmpTab = false;
     if(!SRV.arch){ renderOwner(); return; }
     apiCall("GET", "scope=all&archived=1").then(function(j){
       ARCH = {};
