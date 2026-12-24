@@ -541,6 +541,13 @@ a{color:inherit;text-decoration:none}
 .own-tab-n{display:inline-block;min-width:16px;padding:0 4px;border-radius:999px;background:#E4574F;color:#fff;font-size:10px;line-height:16px;text-align:center}
 .own-tab.on .own-tab-n{background:#0A1020;color:var(--gold)}
 .own-chip-back{display:inline-flex;align-items:center;gap:5px;margin:8px 0 0;padding:5px 10px;border-radius:999px;border:1px solid rgba(53,196,143,.45);background:rgba(53,196,143,.12);color:#35C48F;font-size:11px;font-weight:800}
+.cmp-count{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:5px 10px;border-radius:999px;border:1px solid rgba(214,178,94,.45);background:rgba(214,178,94,.10);color:var(--gold,#d6b25e);font-size:11px;font-weight:800}
+.cmp-count.over{border-color:var(--line2);background:rgba(255,255,255,.03);color:var(--muted);font-weight:700}
+.own-chip-cmp{display:inline-flex;align-items:center;gap:5px;margin:8px 0 0;padding:5px 10px;border-radius:999px;border:1px solid rgba(214,178,94,.45);background:rgba(214,178,94,.10);color:var(--gold,#d6b25e);font-size:11px;font-weight:800}
+.own-chip-cmp.over{border-color:var(--line2);background:rgba(255,255,255,.03);color:var(--muted);font-weight:700}
+.own-cmpchip-row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.own-bulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 12px}
+.own-bulk .paymsg{margin:0}
 .own-2price{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .own-2price .row{display:flex;align-items:center;gap:8px}
 .own-2price .row .lbl{flex:0 0 auto;font-size:11.5px;font-weight:700;color:var(--muted)}
@@ -1290,7 +1297,7 @@ html[lang="ar"] .legal[data-lang="en"], html[lang="en"] .legal[data-lang="ar"]{d
     <div class="page-head">
       <div>
         <div class="page-sub"><svg class="ic"><use href="#i-shield"/></svg><span data-i18n="ownSub">لوحة المالك</span></div>
-        <div class="own-title-row"><h2 class="page-title" data-i18n="ownTitle">الطلبات الواردة</h2></div>
+        <div class="own-title-row"><h2 class="page-title" id="ownTitleH" data-i18n="ownTabOrders">الطلبات</h2></div>
       </div>
       <div class="own-head-btns"><button class="own-refresh" type="button" id="ownRefresh" data-i18n="ownRefresh">تحديث</button></div>
     </div>
@@ -1843,6 +1850,9 @@ ar:{
   ownCmpClosedSection:"شكاوي مقفولة", ownCmpClosedEmpty:"مفيش شكاوي مقفولة.",
   cmpRecLine:"شكوى بعد التسليم: إصلاح {p} Pi، {pay}، مقفولة بتاريخ {d}",
   cmpRecFree:"إصلاح مجاني", cmpRecPaid:"مدفوعة", cmpRecUnpaid:"غير مدفوعة",
+  cmpLeftH:"فاضل {h} ساعة و{m} دقيقة تقدر تشتكي", cmpLeftM:"فاضل {m} دقيقة تقدر تشتكي", cmpLeft1:"فاضل ساعة واحدة تقدر تشتكي", cmpOver:"انتهت مدة الشكوى",
+  ownCmpChipOpen:"الشكوى مفتوحة لحد {d}", ownCmpChipOver:"انتهت مدة الشكوى",
+  ownArchAll:"أرشفة كل اللي خلص ({n})", ownArchAllDone:"اتأرشف {n} طلب.", ownArchAllNone:"مفيش طلبات نافذة الشكوى بتاعتها خلصت.",
   ownOpenCmp:"افتح الشكوى",
   badPhone:"رقم الموبايل لازم ١١ رقم ويبدأ بـ 010 أو 011 أو 012 أو 015", badAddress:"اكتب عنوان واضح، ١٠ حروف على الأقل",
   tplReady:"الجهاز جاهز للاستلام", tplDone:"الصيانة خلصت والمتبقي كذا", tplPart:"محتاجين موافقتك على قطعة غيار بكذا", tplDead:"الجهاز مش قابل للإصلاح", cmpPayTitle:"دفعة على تكلفة الإصلاح", cmpPayBtn:"تسجيل دفعة", cmpPayFull:"اتدفع بالكامل", cmpPaySaved:"اتسجلت الدفعة.", awaitingCust:"مستني تأكيد العميل", confirmReceiptBtn:"تم الاستلام", confirmReceiptNote:"لما تستلم جهازك اضغط هنا عشان الطلب يتقفل.", ordPriceLabel:"سعر الطلب — اختياري. سيبه فاضي لو مش عايز تسعّر.", ordThread:"رسايل الطلب", ordSendOffer:"إرسال للعميل", ordOfferSent:"اتبعت للعميل.", ordRejectNote:"العميل رفض السعر. الطلب زي ما هو، ولسه مش متسعر.", ordRejectBtn:"رافض", ordRejectDone:"رفضت السعر.", ordTgNotify:"إبلاغ العميل على تليجرام", ownCmpErr:"مش عارفين نعمل ده دلوقتي. جرب تاني.", tgNote:"طلبك وصلنا وموجود في طلباتك. الزرار ده لو مستعجل عايزنا نعرف بسرعة.",
@@ -2072,6 +2082,9 @@ en:{
   ownCmpClosedSection:"Closed complaints", ownCmpClosedEmpty:"No closed complaints.",
   cmpRecLine:"Post-delivery complaint: repair {p} Pi, {pay}, closed {d}",
   cmpRecFree:"free repair", cmpRecPaid:"paid", cmpRecUnpaid:"unpaid",
+  cmpLeftH:"{h} hours and {m} minutes left to report a problem", cmpLeftM:"{m} minutes left to report a problem", cmpLeft1:"One hour left to report a problem", cmpOver:"The complaint window has ended",
+  ownCmpChipOpen:"Complaint window open until {d}", ownCmpChipOver:"Complaint window ended",
+  ownArchAll:"Archive everything finished ({n})", ownArchAllDone:"{n} orders archived.", ownArchAllNone:"No orders have passed their complaint window yet.",
   ownOpenCmp:"Open the complaint",
   badPhone:"The mobile number must be 11 digits starting 010, 011, 012 or 015", badAddress:"Write a clear address, at least 10 characters",
   tplReady:"The device is ready for pickup", tplDone:"The repair is done and the balance is …", tplPart:"We need your approval for a spare part at …", tplDead:"The device cannot be repaired", cmpPayTitle:"Payment against the repair charge", cmpPayBtn:"Record a payment", cmpPayFull:"Paid in full", cmpPaySaved:"Payment recorded.", awaitingCust:"Waiting for the customer to confirm", confirmReceiptBtn:"I received it", confirmReceiptNote:"When you get your device, press here so the order closes.", ordPriceLabel:"Order price — optional. Leave it empty if you do not want to price it.", ordThread:"Order messages", ordSendOffer:"Send to the customer", ordOfferSent:"Sent to the customer.", ordRejectNote:"The customer rejected the price. The order is unchanged and still unpriced.", ordRejectBtn:"Reject", ordRejectDone:"You rejected the price.", ordTgNotify:"Notify the customer on Telegram", ownCmpErr:"We could not do that right now. Try again.", tgNote:"Your order reached us and is in your orders. Use this button only if you are in a hurry and want us to know quickly.",
@@ -2832,7 +2845,7 @@ function payBlockHtml(o){
   /* سطر الشحن: العميل بيوافق عليه لوحده، وبعدها الإجمالي بيبقى إصلاح + شحن */
   if(o.shipPending){
     h += '<div class="ship-line">'
-      + '<p class="paymsg">' + esc(t("shipApproveNote", { r: piAmt(o.repairPi || 0), t: piAmt(o.totalPi || 0) })) + '</p>'
+      + '<p class="paymsg">' + esc(t("shipApproveNote", { r: piAmt(o.repairPi || 0), t: piAmt((Number(o.repairPi) || 0) + (Number(o.shipPi) || 0)) })) + '</p>'
       + '<button class="btn-primary wide" type="button" data-approveship="' + id + '">' + esc(t("shipApproveBtn")) + '</button>'
       + '</div>';
   }
@@ -3145,6 +3158,9 @@ function ownArchCardHtml(o){
      + '<div><span>' + esc(t("ownCustomer")) + ':</span> <b>' + esc(o.name || "—") + '</b></div>'
      + '<div><span>' + esc(t("ownWhen")) + ':</span> <b class="latin" dir="ltr">' + esc(ownDate(o.createdAt)) + '</b></div>'
      + '</div>';
+  /* نافذة الشكوى وسطر الشكوى المقفولة بيظهروا في المؤرشف كمان */
+  h += ownCmpChipHtml(o);
+  h += cmpHistoryHtml(o);
   /* المؤرشف لسه المالك بيقدر يحرّك مرحلته (مثلًا يسجله تسليم)، ويفضل في الأرشيف */
   h += '<div class="own-stage">'
      + '<div class="own-stage-h">' + esc(t("ownStage")) + '</div>'
@@ -3255,6 +3271,8 @@ function ownCardHtml(o){
   var accOpen = !!ACC_OWN[o.id];
   var h = '<div class="own-card" data-own="' + id + '">';
   h += accHead("own", id, o.device || t("ticketNo"), stateChip(o), accOpen);
+  /* شيب نافذة الشكوى بره الأكورديون، عشان يبان من غير ما يفتح الطلب */
+  if(o.closed && cmpDeadline(o)){ h += '<div class="own-cmpchip-row">' + ownCmpChipHtml(o) + '</div>'; }
   h += '<div class="acc-body"' + (accOpen ? '' : ' hidden') + '>';
   h += '<div class="own-top"><div>'
      +   '<div class="ticket-id"><svg class="ic"><use href="#i-tag"/></svg><span class="latin">#' + id + '</span></div>'
@@ -3265,6 +3283,7 @@ function ownCardHtml(o){
   if(o.deviceBack){
     h += '<span class="own-chip-back">' + esc(t("ownDeviceBack")) + ' · ' + esc(ownDate(o.deviceBackAt)) + '</span>';
   }
+
   /* الشكوى جوه الطلب نفسه، مش سطر تاني في القايمة */
   if(o.complaint && !o.complaint.resolved){
     h += '<div class="complaint-badge"><b>' + esc(t("ownComplaintBadge")) + '</b>'
@@ -3417,7 +3436,15 @@ function renderOwner(){
       : ('<div class="ord-empty"><svg class="ic"><use href="#i-shield"/></svg><b>' + esc(t("ownCmpEmptyT")) + '</b><span>' + esc(t("ownCmpEmptyS")) + '</span></div>');
     html += closedCmpSectionHtml(closedRecs);
   } else if(tab === "done"){
-    html = doneList.length ? doneList.map(ownCardHtml).join("")
+    /* اللي نافذة الشكوى بتاعته خلصت ومفيش شكوى حية — دول اللي الأرشفة الجماعية بتاخدهم */
+    var due = doneList.filter(function(o){ return !(o.complaint && !o.complaint.resolved) && !cmpWindowOpenNow(o); });
+    html = "";
+    if(doneList.length){
+      html += '<div class="own-bulk"><button class="btn-ghost" type="button" id="ownArchDone"' + (due.length ? "" : " disabled") + '>'
+        + esc(t("ownArchAll", { n: due.length })) + '</button>'
+        + '<p class="paymsg' + (SRV.bulkMsgCls ? " " + SRV.bulkMsgCls : "") + '" id="ownArchDoneMsg"' + (SRV.bulkMsg ? "" : " hidden") + '>' + esc(SRV.bulkMsg || "") + '</p></div>';
+    }
+    html += doneList.length ? doneList.map(ownCardHtml).join("")
       : ('<div class="ord-empty"><svg class="ic"><use href="#i-check"/></svg><b>' + esc(t("ownDoneEmptyT")) + '</b><span>' + esc(t("ownDoneEmptyS")) + '</span></div>');
   } else if(tab === "arch"){
     if(!SRV.arch) loadOwnerArchive();
@@ -3650,7 +3677,7 @@ function doneActionsHtml(o){
   if(o.complaint && !o.complaint.resolved){
     return cmpCustomerCmpHtml(o);
   }
-  if(o.canComplain){
+  if(o.canComplain && cmpWindowOpenNow(o)){
     h += '<p class="paymsg">' + esc(t("ordCanComplainNote")) + '</p>'
        + '<div class="ord-actions"><button class="btn-ghost" type="button" data-complain="' + id + '">' + esc(t("custComplain")) + '</button></div>'
        + '<p class="paymsg fine-note">' + esc(t("custComplainNote")) + '</p>'
@@ -3672,7 +3699,7 @@ function doneTicketHtml(o){
     + accHead("cust", esc(o.id), o.device || t("ticketNo"), stateChip(o), accD)
     + '<div class="acc-body"' + (accD ? '' : ' hidden') + '>'
     + '<div class="done-tag"><svg class="ic ic-sm"><use href="#i-check"/></svg><span>' + esc(t("deliveredTag")) + '</span></div>'
-    + srvTicketHtml(o) + payBlockHtml(o) + doneActionsHtml(o) + cmpHistoryHtml(o) + '</div></div>';
+    + srvTicketHtml(o) + payBlockHtml(o) + cmpCountdownHtml(o) + doneActionsHtml(o) + cmpHistoryHtml(o) + '</div></div>';
 }
 function doneSectionHtml(list, kind){
   var open = kind === "owner" ? OWN_DONE : CUST_DONE;
@@ -5305,6 +5332,8 @@ function bindAll(){
     if(otb){ e.preventDefault(); setOwnerTab(otb.getAttribute("data-owntab")); return; }
     var otg = e.target.closest("[data-owntabgo]");
     if(otg){ e.preventDefault(); setOwnerTab(otg.getAttribute("data-owntabgo")); return; }
+    var oad = e.target.closest("#ownArchDone");
+    if(oad){ e.preventDefault(); archiveAllDone(oad); return; }
     var ash = e.target.closest("[data-approveship]");
     if(ash){ e.preventDefault(); apiApproveShip(ash.getAttribute("data-approveship"), ash); return; }
     var cpz = e.target.closest("[data-cmpprice]");
@@ -5718,7 +5747,8 @@ function cmpRecText(rec){
   var price = Number(rec.price) || 0;
   var paid = Number(rec.paid) || 0;
   var pay = rec.free ? t("cmpRecFree") : ((price > 0 && paid + 1e-9 >= price) ? t("cmpRecPaid") : t("cmpRecUnpaid"));
-  return t("cmpRecLine", { p: (price > 0 ? piFmt(price) : "0"), pay: pay, d: ownDate(rec.closedAt) });
+  /* التاريخ معزول LTR عشان ما يتقلبش في الواجهة العربي */
+  return t("cmpRecLine", { p: (price > 0 ? piFmt(price) : "0"), pay: pay, d: "\u2066" + ownDate(rec.closedAt) + "\u2069" });
 }
 function cmpHistoryHtml(o){
   var list = (o && o.complaints && o.complaints.length) ? o.complaints : [];
@@ -5741,6 +5771,9 @@ function closedCmpSectionHtml(list){
   return '<div class="own-section own-cmp-h"><span>' + esc(t("ownCmpClosedSection")) + '</span><b class="own-cmp-count">' + list.length + '</b></div>' + rows;
 }
 function ownTabsSync(tab){
+  /* عنوان الشاشة بيمشي مع التاب، مش ثابت على «الطلبات الواردة» */
+  var th = el("ownTitleH");
+  if(th) th.textContent = t("ownTab" + (tab === "cmp" ? "Cmp" : tab === "done" ? "Done" : tab === "arch" ? "Arch" : "Orders"));
   var bar = el("ownTabs");
   if(!bar) return;
   Array.prototype.forEach.call(bar.querySelectorAll("[data-owntab]"), function(b){
@@ -5751,13 +5784,15 @@ function ownTabsSync(tab){
 function setOwnerTab(tab){
   if(!SRV.owner) return;
   if(tab !== "orders" && tab !== "cmp" && tab !== "done" && tab !== "arch") tab = "orders";
+  /* رسالة الأرشفة الجماعية بتتمسح لما تغيّر التاب */
+  if(SRV.tab !== tab){ SRV.bulkMsg = ""; SRV.bulkMsgCls = ""; }
   SRV.tab = tab;
   SRV.cmpTab = (tab === "cmp");
   if(tab === "arch" && !SRV.arch) loadOwnerArchive();
   renderOwner();
 }
 function loadOwnerArchive(){
-  apiCall("GET", "scope=all&archived=1").then(function(j){
+  return apiCall("GET", "scope=all&archived=1").then(function(j){
     SRV.arch = true;
     ARCH = {};
     if(j && j.archived === true){
@@ -5784,6 +5819,94 @@ function apiDeviceBack(id, btn){
   }).catch(function(){
     if(btn) btn.disabled = false;
     setMsg(document.querySelector('[data-cmpmsg="' + id + '"]'), t("ownErr"), "bad");
+  });
+}
+
+/* ---------- فيرجن ٦: نافذة الشكوى ظاهرة (عدّاد للعميل وشيب للمالك) + أرشفة كل اللي خلص ---------- */
+var CMP_WINDOW_MS = 48 * 60 * 60 * 1000;
+/* نهاية نافذة الشكوى = وقت التسليم + ٤٨ ساعة. من غيره مفيش نافذة أصلاً */
+function cmpDeadline(o){
+  var d0 = (o && o.deliveredAt) ? Date.parse(o.deliveredAt) : 0;
+  return d0 ? (d0 + CMP_WINDOW_MS) : 0;
+}
+function cmpLeftMs(o){
+  var end = cmpDeadline(o);
+  return end ? (end - Date.now()) : 0;
+}
+function cmpLeftText(ms){
+  var mins = Math.max(0, Math.floor(ms / 60000));
+  var hh = Math.floor(mins / 60), mm = mins % 60;
+  if(hh < 1) return t("cmpLeftM", { m: mm });
+  if(hh === 1 && mm === 0) return t("cmpLeft1");
+  return t("cmpLeftH", { h: hh, m: mm });
+}
+function cmpCounterText(kind, o){
+  var ms = cmpLeftMs(o);
+  if(kind === "own"){
+    /* التاريخ معزول LTR عشان ما يتقلبش في الواجهة العربي */
+    return ms > 0 ? t("ownCmpChipOpen", { d: "\u2066" + ownDate(new Date(cmpDeadline(o)).toISOString()) + "\u2069" }) : t("ownCmpChipOver");
+  }
+  return ms > 0 ? cmpLeftText(ms) : t("cmpOver");
+}
+/* النافذة مفتوحة دلوقتي؟ بنحسبها في المتصفح كمان عشان العدّاد يقلب لوحده */
+function cmpWindowOpenNow(o){
+  var end = cmpDeadline(o);
+  if(end) return (end - Date.now()) > 0;
+  return !!(o && o.complaintWindowOpen);
+}
+function cmpCountdownHtml(o){
+  if(!o || !o.closed || !cmpDeadline(o)) return "";
+  var open = cmpLeftMs(o) > 0;
+  return '<p class="paymsg cmp-count' + (open ? '' : ' over') + '" data-cmpcount="' + esc(o.id) + '" data-cmpkind="cust"' + (open ? ' data-wasopen="1"' : '') + '>'
+    + esc(cmpCounterText("cust", o)) + '</p>';
+}
+function ownCmpChipHtml(o){
+  if(!o || !cmpDeadline(o)) return "";
+  var open = cmpLeftMs(o) > 0;
+  return '<span class="own-chip-cmp' + (open ? ' open' : ' over') + '" data-cmpcount="' + esc(o.id) + '" data-cmpkind="own"' + (open ? ' data-wasopen="1"' : '') + '>'
+    + esc(cmpCounterText("own", o)) + '</span>';
+}
+/* العدّاد بيتحدّث كل دقيقة، ولما النافذة تخلص الشاشة بتترسم تاني عشان زرار الشكوى يختفي */
+function tickCmpCounters(){
+  var nodes = document.querySelectorAll("[data-cmpcount]");
+  if(!nodes.length) return;
+  var crossed = false;
+  Array.prototype.forEach.call(nodes, function(n){
+    var o = srvGet(n.getAttribute("data-cmpcount")) || ARCH[n.getAttribute("data-cmpcount")];
+    if(!o) return;
+    var kind = n.getAttribute("data-cmpkind") === "own" ? "own" : "cust";
+    var txt = cmpCounterText(kind, o);
+    if(n.textContent !== txt) n.textContent = txt;
+    var open = cmpLeftMs(o) > 0;
+    n.classList.toggle("open", open);
+    n.classList.toggle("over", !open);
+    if(open) n.setAttribute("data-wasopen", "1");
+    else if(n.getAttribute("data-wasopen") === "1") crossed = true;
+  });
+  if(crossed){ renderStatus(); renderOwner(); }
+}
+if(typeof window !== "undefined" && !window.EGYTECH_CMP_TICK){
+  window.EGYTECH_CMP_TICK = setInterval(tickCmpCounters, 60000);
+}
+/* أرشفة كل الطلبات اللي خلصت ونافذة الشكوى بتاعتها عدّت — السيرفر هو اللي بيقرر مين يستحق */
+function archiveAllDone(btn){
+  if(!SRV.owner || !btn || btn.disabled) return;
+  btn.disabled = true;
+  setMsg(el("ownArchDoneMsg"), t("orderSaving"), "");
+  apiCall("POST", "", { action:"archiveDone" }).then(function(j){
+    var n = (j && j.count) || 0;
+    if(j && j.orders) j.orders.forEach(function(o){ if(o && o.id){ srvPut(o); ARCH[o.id] = o; } });
+    saveState();
+    /* النتيجة بتتحفظ في SRV عشان تفضل ظاهرة بعد ما الشاشة تترسم تاني */
+    SRV.bulkMsg = n ? t("ownArchAllDone", { n: n }) : t("ownArchAllNone");
+    SRV.bulkMsgCls = n ? "ok" : "";
+    if(SRV.arch) loadOwnerArchive(); else renderOwner();
+    renderStatus();
+  }).catch(function(){
+    var b2 = el("ownArchDone");
+    if(b2) b2.disabled = false;
+    SRV.bulkMsg = t("ownErr"); SRV.bulkMsgCls = "bad";
+    renderOwner();
   });
 }
 
