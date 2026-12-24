@@ -79,7 +79,7 @@ module.exports = async function handler(req, res) {
   if (!dcl.priceApproved) {
     return U.send(res, 409, { ok: false, error: "awaiting_approval", message: "The customer has not accepted this price yet." });
   }
-  const total = U.round2(order.totalPi);
+  const total = U.effTotal(order);
   if (!(total > 0)) {
     return U.send(res, 409, { ok: false, error: "no_price", message: "The owner has not set the price yet." });
   }
