@@ -322,6 +322,96 @@ async function onPost(req, res, user) {
     return U.send(res, 200, { ok: true, order: U.decorate(saved) });
   }
 
+  /* العميل بيسجل إنه دفع: ده ادعاء، والمالك بس اللي بيأكده */
+  if (action === "claimPayment") {
+    const id = U.str(body.id, 40);
+    const amount = U.round2(body.amount);
+    const target = body.target === "complaint" ? "complaint" : "order";
+    if (!id) return U.send(res, 400, { ok: false, error: "missing_id" });
+    if (!(amount > 0) || amount > MAX_TOTAL) return U.send(res, 400, { ok: false, error: "bad_amount" });
+    const order = await store.getOrder(id);
+    if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
+    if (order.uid !== user.uid) return U.send(res, 403, { ok: false, error: "not_your_order" });
+    if (order.cancelled) return U.send(res, 409, { ok: false, error: "cancelled" });
+    if (target === "complaint") {
+      const cp = order.complaint;
+      if (!cp) return U.send(res, 409, { ok: false, error: "no_complaint" });
+      if (cp.free) return U.send(res, 409, { ok: false, error: "warranty_free" });
+      const cprice = U.round2(cp.price);
+      if (!(cprice > 0)) return U.send(res, 409, { ok: false, error: "no_price" });
+      const cpaid = U.round2(cp.paid || 0);
+      const crem = U.round2(cprice - cpaid);
+      if (!(crem > 0)) return U.send(res, 409, { ok: false, error: "already_paid", remainingPi: 0 });
+      if (amount > crem + 1e-9) return U.send(res, 409, { ok: false, error: "over_balance", remainingPi: crem });
+    } else {
+      const total = U.round2(order.totalPi);
+      if (!(total > 0)) return U.send(res, 409, { ok: false, error: "no_price" });
+      if (order.approval && order.approval.status === "rejected") return U.send(res, 409, { ok: false, error: "not_accepted" });
+      const paid = U.round2(order.paidPi || 0);
+      const rem = U.round2(total - paid);
+      if (!(rem > 0)) return U.send(res, 409, { ok: false, error: "already_paid", remainingPi: 0 });
+      if (amount > rem + 1e-9) return U.send(res, 409, { ok: false, error: "over_balance", remainingPi: rem });
+    }
+    order.claims = Array.isArray(order.claims) ? order.claims : [];
+    const at = new Date().toISOString();
+    order.claims.push({
+      id: "cl" + at.replace(/[^0-9]/g, "").slice(-9) + Math.random().toString(36).slice(2, 5),
+      amount: amount,
+      target: target,
+      status: "pending",
+      at: at,
+      by: user.username || ""
+    });
+    const savedClaim = await store.saveOrder(order);
+    return U.send(res, 200, { ok: true, order: U.decorate(savedClaim) });
+  }
+
+  /* المالك بيأكد الدفعة اللي العميل قال إنه دفعها، أو بيرفضها */
+  if (action === "confirmPayment") {
+    if (!owner) return U.send(res, 403, { ok: false, error: "not_owner" });
+    const id = U.str(body.id, 40);
+    const claimId = U.str(body.claimId, 40);
+    const decision = body.decision === "reject" ? "reject" : "accept";
+    if (!id || !claimId) return U.send(res, 400, { ok: false, error: "missing_id" });
+    const order = await store.getOrder(id);
+    if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
+    order.claims = Array.isArray(order.claims) ? order.claims : [];
+    const claim = order.claims.filter(function (c) { return c && c.id === claimId; })[0];
+    if (!claim) return U.send(res, 404, { ok: false, error: "claim_not_found" });
+    if (claim.status !== "pending") return U.send(res, 409, { ok: false, error: "not_pending" });
+    const at = new Date().toISOString();
+    if (decision === "reject") {
+      claim.status = "rejected";
+      claim.decidedAt = at;
+      claim.decidedBy = user.username || "owner";
+      const savedRej = await store.saveOrder(order);
+      return U.send(res, 200, { ok: true, order: U.decorate(savedRej) });
+    }
+    const amount = U.round2(claim.amount);
+    if (claim.target === "complaint") {
+      const cp = order.complaint;
+      if (!cp) return U.send(res, 409, { ok: false, error: "no_complaint" });
+      const cprice = U.round2(cp.price);
+      const cpaid = U.round2(cp.paid || 0);
+      if (amount > U.round2(cprice - cpaid) + 1e-9) return U.send(res, 409, { ok: false, error: "over_balance" });
+      cp.payments = Array.isArray(cp.payments) ? cp.payments : [];
+      cp.payments.push({ kind: "claim", amount: amount, at: at, by: claim.by || "", claimId: claim.id, confirmedBy: user.username || "owner" });
+      cp.paid = U.round2(cpaid + amount);
+    } else {
+      const paid = U.round2(order.paidPi || 0);
+      const total = U.round2(order.totalPi);
+      if (amount > U.round2(total - paid) + 1e-9) return U.send(res, 409, { ok: false, error: "over_balance" });
+      order.payments = Array.isArray(order.payments) ? order.payments : [];
+      order.payments.push({ kind: "claim", amount: amount, at: at, by: claim.by || "", claimId: claim.id, confirmedBy: user.username || "owner" });
+      order.paidPi = U.round2(paid + amount);
+    }
+    claim.status = "accepted";
+    claim.decidedAt = at;
+    claim.decidedBy = user.username || "owner";
+    const saved = await store.saveOrder(order);
+    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+  }
+
   /* العميل بيأكد إنه استلم الجهاز: ده اللي بيقفل الطلب */
   if (action === "confirmReceipt") {
     const id = U.str(body.id, 40);
@@ -504,6 +594,16 @@ async function onPost(req, res, user) {
     order.complaint.resolved = body.open === true ? false : true;
     order.complaint.resolvedAt = order.complaint.resolved ? new Date().toISOString() : null;
     order.complaint.resolvedBy = order.complaint.resolved ? (user.username || "owner") : null;
+    /* قفل الشكوى بيرجّع الطلب لحالته المكتملة لو كان متسلم ومدفوع،
+       لكن لو الجهاز لسه في الإصلاح الطلب بيفضل مفتوح (الشغل لسه مخلصش) */
+    if (order.complaint.resolved) {
+      const paidAll = U.round2(order.paidPi || 0) + 1e-9 >= U.round2(order.totalPi || 0) && U.round2(order.totalPi || 0) > 0;
+      if (paidAll && Number(order.stage) === 3) {
+        order.customerConfirmed = true;
+        order.confirmedAt = order.confirmedAt || new Date().toISOString();
+        order.forceOpen = false;
+      }
+    }
     const saved = await store.saveOrder(order);
     return U.send(res, 200, { ok: true, order: U.decorate(saved) });
   }
