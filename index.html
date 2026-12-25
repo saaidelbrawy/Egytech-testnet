@@ -1176,6 +1176,7 @@ html[lang="ar"] .legal[data-lang="en"], html[lang="en"] .legal[data-lang="ar"]{d
           <button class="on" type="button" data-v="pickup"><svg class="ic"><use href="#i-truck"/></svg><span data-i18n="delPickup">استلام من العنوان</span></button>
           <button type="button" data-v="branch"><svg class="ic"><use href="#i-shop"/></svg><span data-i18n="delBranch">تسليم في المركز</span></button>
         </div>
+        <p class="paymsg" id="shipNote" data-i18n="shipNote">الشحن بيتحسب عليك، وتكلفته بتتحدد حسب مكانك.</p>
       </div>
 
       <div class="field">
@@ -1715,6 +1716,7 @@ ar:{
   fDetails:"تفاصيل إضافية (اختياري)", detailsPh:"مثال: الشاشة مكسورة بعد سقوط الجهاز، واللمس شغال", sellPh:"مثال: iPhone 13، 128 جيجا، البطارية 88%، فيه خدش بسيط في الظهر", sellPricePh:"مثال: 12000",
   nextDelivery:"التالي: التسليم", fDelivery:"طريقة التسليم",
   delPickup:"استلام من العنوان", delBranch:"تسليم في المركز",
+  shipNote:"الشحن بيتحسب عليك، وتكلفته بتتحدد حسب مكانك.",
   fAddress:"المنطقة أو العنوان", addressPh:"الإسكندرية، شارع …",
   fName:"الاسم", namePh:"اسمك", fPhone:"رقم الموبايل",
   sumService:"الخدمة", sumDevice:"الجهاز", sumFault:"العطل", sumSell:"نوع الجهاز وحالته", sumEta:"مدة التنفيذ", sumPrice:"السعر",
@@ -1950,6 +1952,7 @@ en:{
   fDetails:"Extra details (optional)", detailsPh:"e.g. screen cracked after a drop, touch still works", sellPh:"e.g. iPhone 13, 128 GB, 88% battery, a small scratch on the back", sellPricePh:"e.g. 12000",
   nextDelivery:"Next: handover", fDelivery:"Handover",
   delPickup:"Pickup from my address", delBranch:"Drop off at the shop",
+  shipNote:"Shipping is charged to you, and its cost depends on your location.",
   fAddress:"Area or address", addressPh:"Alexandria, street…",
   fName:"Name", namePh:"Your name", fPhone:"Mobile number",
   sumService:"Service", sumDevice:"Device", sumFault:"Fault", sumSell:"Device and condition", sumEta:"Turnaround", sumPrice:"Price",
@@ -4418,7 +4421,7 @@ function setStep(n){
   el("p1bar").classList.toggle("on", n>=1);
   el("p2bar").classList.toggle("on", n>=2);
   el("orderStepLabel").textContent = n===1 ? t("step1") : t("step2");
-  if(n===2) updateSummary();
+  if(n===2){ updateSummary(); syncShipNote(); }
   window.scrollTo({top:0});
 }
 /* =====================================================================
@@ -5157,6 +5160,12 @@ function activate(group, btn){
   Array.prototype.forEach.call(group.children, function(x){ x.classList.remove("on"); });
   btn.classList.add("on");
 }
+/* سطر الشحن: بيظهر بس لما طريقة التسليم تكون استلام من العنوان */
+function syncShipNote(){
+  var n = el("shipNote"); if(!n) return;
+  var b = document.querySelector("#segDelivery button.on");
+  n.hidden = !b || b.getAttribute("data-v") !== "pickup";
+}
 /* طلب جديد: الفورم بيرجع لحالته الأولى زي أول ما التطبيق يفتح */
 function resetOrderForm(){
   ["pick-service","segType","pick-fault"].forEach(function(g){
@@ -5286,6 +5295,7 @@ function bindAll(){
       var b = e.target.closest("button"); if(!b) return;
       activate(group, b);
       if(group.id==="segType") fillSelects();
+      if(group.id==="segDelivery") syncShipNote();
       if(group.id==="pick-service"){ updateOrderTitle(); updateOrderForm(); }
       updateSummary();
     });
