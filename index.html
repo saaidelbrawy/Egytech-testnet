@@ -150,6 +150,18 @@ a{color:inherit;text-decoration:none}
 .ord-ico{position:relative;display:grid;place-items:center}
 .ord-btn .ic{width:19px;height:19px}
 .ord-lbl{font-size:9.5px;font-weight:800;line-height:1;letter-spacing:.1px;white-space:nowrap}
+/* «الإدارة»: أيقونة صغيرة بنفس ستايل البار، والكلمة بتختفي على الشاشات الضيقة عشان اسم التطبيق ما يتقصّش */
+.admin-btn{padding-inline:9px;min-width:42px}
+@media (max-width:470px){
+  .admin-btn .ord-lbl{display:none}
+  .admin-btn{padding-inline:4px;min-width:34px}
+  .hdr-tools{gap:3px}
+  .brand{gap:8px}
+  /* على الشاشات الضيقة: زرار اللغة أيقونة + EN بس، واللوجو واسم التطبيق أصغر شوية،
+     عشان «الإدارة» و«طلباتك» واسم التطبيق يفضلوا كاملين من غير قص */
+  .lang-lbl{display:none}
+  .hdr{--mark:80px;--brand-fs:20.5px}
+}
 .ord-btn:active{background:var(--violet-soft);color:var(--violet2)}
 .ord-btn.on{background:var(--violet-soft);border-color:var(--violet-line);color:var(--violet2)}
 .ord-dot{position:absolute;top:-2px;inset-inline-end:-3px;width:7px;height:7px;border-radius:50%;background:var(--gold);
@@ -577,6 +589,11 @@ a{color:inherit;text-decoration:none}
 .done-body{display:flex;flex-direction:column;gap:12px}
 .done-tag{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:rgba(53,196,143,.12);color:#35c48f;font-size:11px;font-weight:800;margin-bottom:8px}
 .fine-note{font-size:11px;color:var(--muted);margin-top:-2px}
+.ship-note{display:flex;align-items:flex-start;gap:6px;margin-top:10px;font-size:12.5px;font-weight:800;line-height:1.7;color:var(--gold)}
+.ship-note .ic{width:15px;height:15px;flex:none;margin-top:2px;color:var(--gold)}
+.cmp-free-row{margin:8px 0 2px}
+.cmp-rec-one{padding:8px 0;border-top:1px solid var(--line)}
+.cmp-rec-one:first-child{border-top:0;padding-top:0}
 .complain-box{margin-top:10px;display:flex;flex-direction:column;gap:8px}
 .complain-box textarea{width:100%;resize:vertical;font-family:inherit;line-height:1.5}
 .complaint-badge{margin:10px 0;padding:10px 12px;border-radius:var(--r-md);border:1px solid rgba(240,110,110,.4);background:rgba(240,110,110,.1)}
@@ -846,6 +863,14 @@ html[lang="ar"] .legal[data-lang="en"], html[lang="en"] .legal[data-lang="ar"]{d
 .legal-dot{color:var(--muted);opacity:.55}
 .gate-legal{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:14px;flex-wrap:wrap}
 .gate-legal button{font-size:11.5px;font-weight:700;color:var(--muted);text-decoration:underline;text-underline-offset:3px;padding:2px 4px}
+/* شاشات ضيقة (٣٧٩ وأقل): «الإدارة» بقت في البار، فبنوفّر مساحة من اللوجو والخط عشان اسم التطبيق ما يتقصّش */
+@media (max-width:379px){
+  .hdr{--mark:64px;--brand-fs:17px;--hpad:8px}
+  .brand{gap:6px}
+}
+@media (max-width:335px){
+  .hdr{--mark:56px;--brand-fs:15.5px}
+}
 </style>
 </head>
 <body>
@@ -935,6 +960,10 @@ html[lang="ar"] .legal[data-lang="en"], html[lang="en"] .legal[data-lang="ar"]{d
       <button class="ord-btn" type="button" id="ordBtn" aria-label="طلباتك" title="طلباتك">
         <span class="ord-ico"><svg class="ic"><use href="#i-tag"/></svg><i class="ord-dot" id="ordDot" hidden></i></span>
         <span class="ord-lbl" data-i18n="ordLbl">طلباتك</span>
+      </button>
+      <button class="ord-btn admin-btn" type="button" id="adminBtn" aria-label="الإدارة" title="الإدارة" hidden>
+        <span class="ord-ico"><svg class="ic"><use href="#i-shield"/></svg></span>
+        <span class="ord-lbl" data-i18n="adminLbl">الإدارة</span>
       </button>
       <button class="lang-btn" type="button" id="langBtn" aria-label="English" title="English">
         <span class="lang-top"><svg class="ic"><use href="#i-globe"/></svg><span class="lang-txt" id="langLabel">EN</span></span>
@@ -1176,7 +1205,7 @@ html[lang="ar"] .legal[data-lang="en"], html[lang="en"] .legal[data-lang="ar"]{d
           <button class="on" type="button" data-v="pickup"><svg class="ic"><use href="#i-truck"/></svg><span data-i18n="delPickup">استلام من العنوان</span></button>
           <button type="button" data-v="branch"><svg class="ic"><use href="#i-shop"/></svg><span data-i18n="delBranch">تسليم في المركز</span></button>
         </div>
-        <p class="paymsg" id="shipNote" data-i18n="shipNote">الشحن بيتحسب عليك، وتكلفته بتتحدد حسب مكانك.</p>
+        <p class="ship-note" id="shipNote"><svg class="ic"><use href="#i-truck"/></svg><span data-i18n="shipNote">الشحن بيتحسب عليك، وتكلفته بتتحدد حسب مكانك.</span></p>
       </div>
 
       <div class="field">
@@ -1717,6 +1746,25 @@ ar:{
   nextDelivery:"التالي: التسليم", fDelivery:"طريقة التسليم",
   delPickup:"استلام من العنوان", delBranch:"تسليم في المركز",
   shipNote:"الشحن بيتحسب عليك، وتكلفته بتتحدد حسب مكانك.",
+  adminLbl:"الإدارة",
+  confirmNeedPay:"كمّل المبلغ الأول عشان تستلم",
+  ownCmpFreeDur:"المدة المتوقعة (مثال: ٣ أيام)",
+  ownCmpFreeNeedDur:"اكتب المدة المتوقعة الأول",
+  ownCmpClosedBanner:"شكاوى مقفولة ({n})",
+  ownOpenCmpSection:"شكاوى مفتوحة",
+  cmpReasonFree:"عيب في الصيانة", cmpReasonNew:"عيب جديد",
+  errCmpPaid:"فيه دفعة مسجّلة على الشكوى، فمش ينفع تتسجّل مجاني.",
+  errCmpNoCmp:"مفيش شكوى مفتوحة على الطلب ده.",
+  errCmpText:"اكتب الرسالة الأول.",
+  errCmpPrice:"التكلفة لازم تكون رقم أكبر من صفر.",
+  errCmpOver:"المبلغ أكبر من الباقي ({n}).",
+  errCmpNotAccepted:"العميل لسه ما وافقش على التكلفة.",
+  errCmpNoPrice:"حدّد التكلفة الأول.",
+  errCmpAuth:"الحساب ده مش حساب المالك.",
+  cmpCloseUnpaid:"فيه {n} متبقي على الشكوى — دوس تاني عشان تقفلها وتتسجّل غير مدفوعة.",
+  errCmpUnpaid:"فيه {n} متبقي على الشكوى. حصّله الأول، أو اقفلها بتأكيد صريح منك.",
+  cmpRecLineFree:"شكوى بعد التسليم: {r} — إصلاح مجاني، مقفولة بتاريخ {d}",
+  cmpRecAgreed:"العميل وافق على التكلفة", cmpRecRejected:"العميل رفض التكلفة",
   fAddress:"المنطقة أو العنوان", addressPh:"الإسكندرية، شارع …",
   fName:"الاسم", namePh:"اسمك", fPhone:"رقم الموبايل",
   sumService:"الخدمة", sumDevice:"الجهاز", sumFault:"العطل", sumSell:"نوع الجهاز وحالته", sumEta:"مدة التنفيذ", sumPrice:"السعر",
@@ -1850,7 +1898,7 @@ ar:{
   ownDeviceBack:"الجهاز رجع للمركز", ownDeviceBackSaved:"اتسجل: الجهاز رجع للمركز. المدفوع والمرحلة ما اتغيروش.",
   ownStageLocked:"الطلب مدفوع ومسلّم — المرحلة مقفولة ومفيش رجوع لورا.",
   ownCmpClosedSection:"شكاوي مقفولة", ownCmpClosedEmpty:"مفيش شكاوي مقفولة.",
-  cmpRecLine:"شكوى بعد التسليم: إصلاح {p} Pi، {pay}، مقفولة بتاريخ {d}",
+  cmpRecLine:"شكوى بعد التسليم: {r} — إصلاح {p} Pi، {pay}، مقفولة بتاريخ {d}",
   cmpRecFree:"إصلاح مجاني", cmpRecPaid:"مدفوعة", cmpRecUnpaid:"غير مدفوعة",
   cmpLeftH:"فاضل {h} ساعة و{m} دقيقة تقدر تشتكي", cmpLeftM:"فاضل {m} دقيقة تقدر تشتكي", cmpLeft1:"فاضل ساعة واحدة تقدر تشتكي", cmpOver:"انتهت مدة الشكوى",
   ownCmpChipOpen:"الشكوى مفتوحة لحد {d}", ownCmpChipOver:"انتهت مدة الشكوى",
@@ -1953,6 +2001,25 @@ en:{
   nextDelivery:"Next: handover", fDelivery:"Handover",
   delPickup:"Pickup from my address", delBranch:"Drop off at the shop",
   shipNote:"Shipping is charged to you, and its cost depends on your location.",
+  adminLbl:"Admin",
+  confirmNeedPay:"Settle the remaining amount first, then confirm receipt.",
+  ownCmpFreeDur:"Expected time (e.g. 3 days)",
+  ownCmpFreeNeedDur:"Write the expected time first.",
+  ownCmpClosedBanner:"Closed complaints ({n})",
+  ownOpenCmpSection:"Open complaints",
+  cmpReasonFree:"repair fault", cmpReasonNew:"new fault",
+  errCmpPaid:"A payment is already recorded on this complaint, so it cannot be marked free.",
+  errCmpNoCmp:"There is no open complaint on this order.",
+  errCmpText:"Write the message first.",
+  errCmpPrice:"The amount has to be a number above zero.",
+  errCmpOver:"The amount is more than what is left ({n}).",
+  errCmpNotAccepted:"The customer has not accepted the charge yet.",
+  errCmpNoPrice:"Set the charge first.",
+  errCmpAuth:"This account is not the owner account.",
+  cmpCloseUnpaid:"{n} is still unpaid on this complaint - press again to close it as unpaid.",
+  errCmpUnpaid:"{n} is still unpaid on this complaint. Collect it first, or close it with an explicit confirmation from you.",
+  cmpRecLineFree:"Post-delivery complaint: {r} — free repair, closed {d}",
+  cmpRecAgreed:"The customer accepted the charge", cmpRecRejected:"The customer rejected the charge",
   fAddress:"Area or address", addressPh:"Alexandria, street…",
   fName:"Name", namePh:"Your name", fPhone:"Mobile number",
   sumService:"Service", sumDevice:"Device", sumFault:"Fault", sumSell:"Device and condition", sumEta:"Turnaround", sumPrice:"Price",
@@ -2083,7 +2150,7 @@ en:{
   ownDeviceBack:"Device is back at the centre", ownDeviceBackSaved:"Saved: the device is back at the centre. Payments and the stage are untouched.",
   ownStageLocked:"Paid in full and delivered — the stage is locked and cannot move back.",
   ownCmpClosedSection:"Closed complaints", ownCmpClosedEmpty:"No closed complaints.",
-  cmpRecLine:"Post-delivery complaint: repair {p} Pi, {pay}, closed {d}",
+  cmpRecLine:"Post-delivery complaint: {r} — repair {p} Pi, {pay}, closed {d}",
   cmpRecFree:"free repair", cmpRecPaid:"paid", cmpRecUnpaid:"unpaid",
   cmpLeftH:"{h} hours and {m} minutes left to report a problem", cmpLeftM:"{m} minutes left to report a problem", cmpLeft1:"One hour left to report a problem", cmpOver:"The complaint window has ended",
   ownCmpChipOpen:"Complaint window open until {d}", ownCmpChipOver:"Complaint window ended",
@@ -2709,7 +2776,8 @@ function go(name, opts){
   if(name === "order"){
     if(S.order){ S.order = null; saveState(); }
     PENDING_REQ = "";
-    resetOrderForm();
+    /* الرجوع للشاشة بيكمّل المسودة المحفوظة، والفورم بيتفضّى بس بعد إرسال طلب */
+    if(opts.keepDraft === false || !restoreOrderDraft()) resetOrderForm();
     renderPayBox();
   }
   S.screen = name;
@@ -2909,9 +2977,9 @@ function stageChips(o){
 function openComplaints(){
   return srvList().filter(function(o){ return o && o.complaint && !o.complaint.resolved; });
 }
-function cmpSectionHtml(list){
+function cmpSectionHtml(list, titleKey){
   if(!list.length) return "";
-  var h = '<div class="own-section own-cmp-h"><span>' + esc(t("ownCmpTitle")) + '</span><b class="own-cmp-count">' + list.length + '</b></div>';
+  var h = '<div class="own-section own-cmp-h"><span>' + esc(t(titleKey || "ownCmpTitle")) + '</span><b class="own-cmp-count">' + list.length + '</b></div>';
   h += list.map(function(o){
     var id = esc(o.id);
     var cpa = o.complaint || {};
@@ -2954,6 +3022,7 @@ function cmpSectionHtml(list){
       +   '</div>'
       +   cmpPricePart
       + '</div>'
+      + '<div class="cmp-free-row"><input class="input" type="text" maxlength="40" data-cmpdur="' + id + '" placeholder="' + esc(t("ownCmpFreeDur")) + '"></div>'
       + '<div class="own-actions">'
       +   '<button class="btn-primary" type="button" data-cmpoffer="' + id + '">' + esc(t("cmpSendOffer")) + '</button>'
       +   '<button class="btn-ghost" type="button" data-cmpfree="' + id + '">' + esc(t("ownCmpFree")) + '</button>'
@@ -2991,7 +3060,7 @@ function saveCmpOffer(id){
     if(j && j.order) srvPut(j.order);
     renderOwner(); renderStatus(); renderPayBox();
     setMsg(document.querySelector('[data-cmpmsg="' + id + '"]'), t("cmpOfferSent"), "ok");
-  }).catch(function(){ setMsg(document.querySelector('[data-cmpmsg="' + id + '"]'), t("ownCmpErr"), "bad"); });
+  }).catch(function(e){ setMsg(document.querySelector('[data-cmpmsg="' + id + '"]'), cmpErrText(e), "bad"); });
 }
 function claimPayment(id, target, btn){
   var sel = '[data-claimamt="' + id + '"]' + (target === "complaint" ? '[data-claimtarget="complaint"]' : ':not([data-claimtarget])');
@@ -3028,7 +3097,7 @@ function saveCmpPayment(id, full){
     if(j && j.order) srvPut(j.order);
     renderOwner(); renderStatus(); renderPayBox();
     setMsg(document.querySelector('[data-cmpmsg="' + id + '"]'), t("cmpPaySaved"), "ok");
-  }).catch(function(){ setMsg(document.querySelector('[data-cmpmsg="' + id + '"]'), t("ownCmpErr"), "bad"); });
+  }).catch(function(e){ setMsg(document.querySelector('[data-cmpmsg="' + id + '"]'), cmpErrText(e), "bad"); });
 }
 function answerComplaint(id, decision){
   var msg = document.querySelector('[data-cmpansmsg="' + id + '"]');
@@ -3040,12 +3109,22 @@ function answerComplaint(id, decision){
 }
 function saveCmpFree(id){
   if(!SRV.owner) return;
-  setMsg(document.querySelector('[data-cmpmsg="' + id + '"]'), t("orderSaving"), "");
-  apiCall("POST", "", { action:"complaintFree", id:id }).then(function(j){
+  var o = srvGet(id);
+  var msg = document.querySelector('[data-cmpmsg="' + id + '"]');
+  if(!o || !o.complaint){ setMsg(msg, t("errCmpNoCmp"), "bad"); return; }
+  /* المدة المتوقعة جزء من الرسالة اللي بتوصل للعميل، فمطلوبة */
+  var durInp = document.querySelector('[data-cmpdur="' + id + '"]');
+  var dur = durInp ? String(durInp.value || "").trim() : "";
+  if(!dur){ setMsg(msg, t("ownCmpFreeNeedDur"), "bad"); if(durInp) durInp.focus(); return; }
+  /* الكتابة اليدوية سطر إضافي اختياري بعد الرسالة الأوتوماتيك */
+  var ta = document.querySelector('[data-cmpmsgtext="' + id + '"]');
+  var extra = ta ? String(ta.value || "").trim() : "";
+  setMsg(msg, t("orderSaving"), "");
+  apiCall("POST", "", { action:"complaintFree", id:id, duration:dur, text:extra }).then(function(j){
     if(j && j.order) srvPut(j.order);
     renderOwner(); renderStatus(); renderPayBox();
     setMsg(document.querySelector('[data-cmpmsg="' + id + '"]'), t("ownCmpFreeDone"), "ok");
-  }).catch(function(){ setMsg(document.querySelector('[data-cmpmsg="' + id + '"]'), t("ownCmpErr"), "bad"); });
+  }).catch(function(e){ setMsg(document.querySelector('[data-cmpmsg="' + id + '"]'), cmpErrText(e), "bad"); });
 }
 function cmpDraft(o){
   return t("cmpDraft");
@@ -3126,14 +3205,32 @@ function doPayComplaint(id, btn){
     if(host){ var m = document.createElement("p"); m.className = "paymsg bad"; m.textContent = (code.indexOf("cancelled") === 0) ? t("payCancel") : payErrText(code); host.appendChild(m); }
   });
 }
-function closeComplaint(id){
+function closeComplaint(id, btn){
   if(!SRV.owner) return;
+  var o = srvGet(id);
   var msg = document.querySelector('[data-cmpmsg="' + id + '"]');
+  if(!o || !o.complaint){ setMsg(msg, t("errCmpNoCmp"), "bad"); return; }
+  var cp = o.complaint;
+  var cprice = Number(cp.price) || 0, cpaid = Number(cp.paid) || 0;
+  var crem = (cprice > 0 && !cp.free) ? Math.max(0, Math.round((cprice - cpaid) * 100) / 100) : 0;
+  /* فيه مبلغ متبقي على الشكوى: الإغلاق بيتطلب تأكيد صريح من المالك، وبيتسجل كاستثناء */
+  if(crem > 0 && btn && btn.getAttribute("data-armed") !== "1"){
+    btn.setAttribute("data-armed", "1");
+    btn.setAttribute("data-oldlabel", btn.textContent);
+    btn.textContent = t("cmpCloseUnpaid", { n: piAmt(crem) });
+    setTimeout(function(){
+      if(btn.getAttribute("data-armed") === "1"){
+        btn.removeAttribute("data-armed");
+        btn.textContent = btn.getAttribute("data-oldlabel") || t("ownCmpClose");
+      }
+    }, 9000);
+    return;
+  }
   setMsg(msg, t("orderSaving"), "");
-  apiCall("POST", "", { action:"resolveComplaint", id:id }).then(function(j){
+  apiCall("POST", "", { action:"resolveComplaint", id:id, force: crem > 0 }).then(function(j){
     if(j && j.order) srvPut(j.order);
     renderOwner(); renderStatus(); renderPayBox();
-  }).catch(function(){ setMsg(document.querySelector('[data-cmpmsg="' + id + '"]'), t("ownCmpErr"), "bad"); });
+  }).catch(function(e){ setMsg(document.querySelector('[data-cmpmsg="' + id + '"]'), cmpErrText(e), "bad"); });
 }
 function paymentLogHtml(o){
   var list = (o && o.payments && o.payments.length) ? o.payments.slice() : [];
@@ -3425,7 +3522,8 @@ function renderOwner(){
   var cmps = all.filter(function(o){ return o && o.complaint && !o.complaint.resolved; });
   var closedRecs = all.filter(function(o){ return o && o.complaints && o.complaints.length; });
   var active = all.filter(function(o){ return !o.closed && !o.cancelled; });
-  var doneList = all.filter(function(o){ return !!o.closed; });
+  /* الشكوى المفتوحة بتطلع من «المكتملة» لحد ما تتقفل، وبترجع لها بعد الإغلاق */
+  var doneList = all.filter(function(o){ return !!o.closed && !(o.complaint && !o.complaint.resolved); });
   var localOnly = localOnlyOrders();
   var arch = [];
   if(SRV.arch){
@@ -3442,6 +3540,7 @@ function renderOwner(){
     /* اللي نافذة الشكوى بتاعته خلصت ومفيش شكوى حية — دول اللي الأرشفة الجماعية بتاخدهم */
     var due = doneList.filter(function(o){ return !(o.complaint && !o.complaint.resolved) && !cmpWindowOpenNow(o); });
     html = "";
+    if(cmps.length){ html += cmpSectionHtml(cmps, "ownOpenCmpSection"); }
     if(doneList.length){
       html += '<div class="own-bulk"><button class="btn-ghost" type="button" id="ownArchDone"' + (due.length ? "" : " disabled") + '>'
         + esc(t("ownArchAll", { n: due.length })) + '</button>'
@@ -3449,6 +3548,7 @@ function renderOwner(){
     }
     html += doneList.length ? doneList.map(ownCardHtml).join("")
       : ('<div class="ord-empty"><svg class="ic"><use href="#i-check"/></svg><b>' + esc(t("ownDoneEmptyT")) + '</b><span>' + esc(t("ownDoneEmptyS")) + '</span></div>');
+    html += closedCmpSectionHtml(closedRecs);
   } else if(tab === "arch"){
     if(!SRV.arch) loadOwnerArchive();
     html = arch.length ? arch.map(ownCardHtml).join("") : '<p class="paymsg">' + esc(t("ownArchEmpty")) + '</p>';
@@ -3749,8 +3849,11 @@ function renderStatus(){
         + '</div>';
     }
     if(o.awaitingCustomer){
+      /* «تم الاستلام» مقفول طول ما فيه مبلغ متبقي على الطلب */
+      var dueNow = Number(o.remainingPi) || 0;
       act = '<p class="paymsg">' + esc(t("confirmReceiptNote")) + '</p>'
-          + '<div class="ord-actions"><button class="btn-primary" type="button" data-confirmreceipt="' + esc(o.id) + '">' + esc(t("confirmReceiptBtn")) + '</button></div>';
+          + '<div class="ord-actions"><button class="btn-primary" type="button" data-confirmreceipt="' + esc(o.id) + '"' + (dueNow > 0 ? ' disabled aria-disabled="true"' : '') + '>' + esc(t("confirmReceiptBtn")) + '</button></div>'
+          + (dueNow > 0 ? '<p class="paymsg bad">' + esc(t("confirmNeedPay")) + '</p>' : '');
     } else if(o.canApprove){
       act = '<div class="ord-actions">'
           + '<button class="btn-primary" type="button" data-approve="' + esc(o.id) + '">' + esc(t("custApprove")) + '</button>'
@@ -3775,7 +3878,7 @@ function renderStatus(){
       + '<div class="ord-actions"><button class="btn-ghost" type="button" data-localdel="' + esc(o.id) + '">' + esc(t("custRemoveLocal")) + '</button></div>'
       + '</div>';
   });
-  if(closedCmp.length) html += closedCmpSectionHtml(closedCmp);
+  if(closedCmp.length) html += closedCmpSectionHtml(closedCmp, "cust");
   if(donePlain.length) html += doneSectionHtml(donePlain, "customer");
   if(!html){
     box.innerHTML = '<div class="ord-empty"><svg class="ic"><use href="#i-tag"/></svg>'+
@@ -4422,6 +4525,7 @@ function setStep(n){
   el("p2bar").classList.toggle("on", n>=2);
   el("orderStepLabel").textContent = n===1 ? t("step1") : t("step2");
   if(n===2){ updateSummary(); syncShipNote(); }
+  saveOrderDraft();
   window.scrollTo({top:0});
 }
 /* =====================================================================
@@ -4431,6 +4535,7 @@ function setStep(n){
    ===================================================================== */
 var SRV = { ready:false, owner:false, user:"", lastErr:"", arch:false };
 var CUST_DONE = false, OWN_DONE = false;
+var CUST_CMP_CLOSED = false, OWN_CMP_CLOSED = false;
 var ARCH = {};
 
 function apiUrl(q){ var c = window.EGYTECH_API || {}; return (c.orders || "/api/orders") + (q ? ("?" + q) : ""); }
@@ -4484,10 +4589,12 @@ function apiSession(){
   return apiCall("GET","action=session").then(function(j){
     SRV.owner = !!j.owner; SRV.user = j.username || ""; SRV.uid = j.uid || "";
     if(el("acctOwn")) el("acctOwn").hidden = !SRV.owner;
+    if(el("adminBtn")) el("adminBtn").hidden = !SRV.owner;
     if(!SRV.owner && S.screen==="owner") go("home");
     return j;
   }).catch(function(){
-    SRV.owner = false; if(el("acctOwn")) el("acctOwn").hidden = true; return null;
+    SRV.owner = false; if(el("acctOwn")) el("acctOwn").hidden = true;
+    if(el("adminBtn")) el("adminBtn").hidden = true; return null;
   });
 }
 function apiMine(){
@@ -4564,6 +4671,21 @@ function approvePrice(id, btn){
   });
 }
 function confirmReceipt(id, btn){
+  /* المبلغ المتبقي بيمنع الاستلام — والسيرفر بيرفض كمان */
+  var o0 = srvGet(id);
+  if(o0 && (Number(o0.remainingPi) || 0) > 0){
+    if(btn){
+      btn.disabled = true;
+      var host0 = btn.parentNode;
+      if(host0 && host0.parentNode){
+        var p0 = document.createElement("p");
+        p0.className = "paymsg bad";
+        p0.textContent = t("confirmNeedPay");
+        host0.parentNode.insertBefore(p0, host0.nextSibling);
+      }
+    }
+    return;
+  }
   if(btn) btn.disabled = true;
   apiCall("POST", "", { action:"confirmReceipt", id:id }).then(function(j){
     if(j && j.order) srvPut(j.order);
@@ -5012,6 +5134,7 @@ function finishOrder(srvId, draft, isSell, ask, who, note){
     service:draft.service, delivery:draft.delivery, address:draft.address, name:draft.name, phone:draft.phone};
   S.order = rec;
   S.orders = [rec].concat((S.orders||[]).filter(function(o){ return o && o.id!==id; }));
+  S.draft = null;
   saveState(); renderStatus(); renderPayBox();
   note.style.color = "";
   note.textContent = (srvId ? "" : (t("orderOffline") + " ")) + t("orderSaved");
@@ -5134,7 +5257,7 @@ function waSupportCfg(){
 function appReset(){
   appClear(); APPATT.busy = false; APPATT.gone = false;
   var sh = el("appSheet"); if(sh) sh.hidden = true;
-  if(APPATT.was && S && S.screen){ try{ go(S.screen); }catch(e){} }
+  if(APPATT.was && S && S.screen){ try{ go(S.screen, {keepDraft:true}); }catch(e){} }
 }
 
 /* ---------- كارت الخطوات: تفاصيل كل خطوة ---------- */
@@ -5165,6 +5288,73 @@ function syncShipNote(){
   var n = el("shipNote"); if(!n) return;
   var b = document.querySelector("#segDelivery button.on");
   n.hidden = !b || b.getAttribute("data-v") !== "pickup";
+}
+/* سبب الرفض من السيرفر بكلام مفهوم، بدل «مش عارفين» */
+function cmpErrText(e){
+  var code = String((e && (e.error || e.message)) || "");
+  if(code === "has_payments") return t("errCmpPaid");
+  if(code === "no_complaint") return t("errCmpNoCmp");
+  if(code === "missing_text") return t("errCmpText");
+  if(code === "bad_price" || code === "bad_amount") return t("errCmpPrice");
+  if(code === "over_balance") return t("errCmpOver", { n: piAmt((e && e.remainingPi) || 0) });
+  if(code === "not_accepted") return t("errCmpNotAccepted");
+  if(code === "no_price") return t("errCmpNoPrice");
+  if(code === "not_owner" || code === "not_signed_in") return t("errCmpAuth");
+  if(code === "unpaid") return t("confirmNeedPay");
+  if(code === "complaint_unpaid") return t("errCmpUnpaid", { n: piAmt((e && e.remainingPi) || 0) });
+  return t("ownCmpErr");
+}
+/* مسودة الطلب: البيانات والخطوة بيتحفظوا على الجهاز، عشان الرجوع للتطبيق ما يضيّعهاش */
+function saveOrderDraft(){
+  function f(id){ var n = el(id); return n ? String(n.value || "") : ""; }
+  var d = {
+    svc: typeOf("pick-service"), type: typeOf("segType"), fault: typeOf("pick-fault"),
+    brand: f("orderBrand"), model: f("orderModel"), issue: f("orderIssue"),
+    sell: f("orderSell"), price: f("orderPrice"), del: typeOf("segDelivery"),
+    addr: f("orderAddress"), name: f("orderName"), phone: f("orderPhone"),
+    step: ORDER.step || 1
+  };
+  var used = !!(d.model || d.issue || d.sell || d.price || d.addr || d.name || d.phone);
+  S.draft = used ? d : null;
+  saveState();
+}
+function restoreOrderDraft(){
+  var d = S.draft;
+  if(!d) return false;
+  function pick(g, v){
+    if(!v || !el(g)) return;
+    var b = document.querySelector("#" + g + ' button[data-v="' + v + '"]');
+    if(b) activate(el(g), b);
+  }
+  pick("segType", d.type);
+  pick("pick-service", d.svc);
+  fillSelects();
+  if(el("orderBrand") && d.brand){
+    el("orderBrand").value = d.brand;
+    if(el("orderBrand").value !== d.brand) el("orderBrand").value = "other";
+  }
+  fillModels();
+  if(el("orderModel") && d.model){
+    el("orderModel").value = d.model;
+    if(el("orderModel").value !== d.model) el("orderModel").value = "other";
+  }
+  pick("pick-fault", d.fault);
+  if(el("orderIssue")) el("orderIssue").value = d.issue || "";
+  if(el("orderSell")) el("orderSell").value = d.sell || "";
+  if(el("orderPrice")) el("orderPrice").value = d.price || "";
+  pick("segDelivery", d.del);
+  if(el("orderAddress")) el("orderAddress").value = d.addr || "";
+  if(el("orderName")) el("orderName").value = d.name || "";
+  if(el("orderPhone")) el("orderPhone").value = d.phone || "";
+  updateOrderTitle(); updateOrderForm(); updateSummary(); syncShipNote();
+  return true;
+}
+/* أول ما الصفحة تفتح: نرجع لآخر خطوة كانت في المسودة */
+function restoreOrderStep(){
+  var d = S.draft;
+  if(d) restoreOrderDraft();
+  if(d && d.step === 2 && d.model){ setStep(2); return; }
+  setStep(1);
 }
 /* طلب جديد: الفورم بيرجع لحالته الأولى زي أول ما التطبيق يفتح */
 function resetOrderForm(){
@@ -5314,6 +5504,14 @@ function bindAll(){
   });
   el("backStep1").addEventListener("click", function(){ setStep(1); });
   el("orderSubmit").addEventListener("click", submitOrder);
+  /* أي كتابة في فورم الطلب بتتحفظ على طول، عشان الرجوع للتطبيق ما يضيّعش حاجة */
+  function draftMaybe(e){
+    if(!e.target || !e.target.closest) return;
+    if(e.target.closest("#screen-order")) saveOrderDraft();
+  }
+  document.addEventListener("input", draftMaybe);
+  document.addEventListener("change", draftMaybe);
+
   /* الدفع: خانة المبلغ والزرار، في شاشة الطلب وفي كل طلب في «طلباتك» */
   document.addEventListener("input", function(e){
     var t0 = e.target;
@@ -5351,7 +5549,7 @@ function bindAll(){
     var cps = e.target.closest("[data-cmppricesave]");
     if(cps){ e.preventDefault(); saveCmpPrice(cps.getAttribute("data-cmppricesave")); return; }
     var ccl = e.target.closest("[data-cmpclose]");
-    if(ccl){ e.preventDefault(); closeComplaint(ccl.getAttribute("data-cmpclose")); return; }
+    if(ccl){ e.preventDefault(); closeComplaint(ccl.getAttribute("data-cmpclose"), ccl); return; }
     var cfr = e.target.closest("[data-cmpfree]");
     if(cfr){ e.preventDefault(); saveCmpFree(cfr.getAttribute("data-cmpfree")); return; }
     var cof = e.target.closest("[data-cmpoffer]");
@@ -5397,6 +5595,10 @@ function bindAll(){
     if(dt){ e.preventDefault(); CUST_DONE = !CUST_DONE; renderStatus(); return; }
     var odt = e.target.closest("[data-owndonetoggle]");
     if(odt){ e.preventDefault(); OWN_DONE = !OWN_DONE; renderOwner(); return; }
+    var occ = e.target.closest("[data-owncmpclosed]");
+    if(occ){ e.preventDefault(); OWN_CMP_CLOSED = !OWN_CMP_CLOSED; renderOwner(); return; }
+    var ccc = e.target.closest("[data-custcmpclosed]");
+    if(ccc){ e.preventDefault(); CUST_CMP_CLOSED = !CUST_CMP_CLOSED; renderStatus(); return; }
     var cp = e.target.closest("[data-complain]");
     if(cp){ e.preventDefault();
       var cb = document.querySelector('[data-complainbox="' + cp.getAttribute("data-complain") + '"]');
@@ -5560,6 +5762,11 @@ function bindAll(){
     if(apiToken()){
       apiMine().then(function(){ renderStatus(); renderPayBox(); }).catch(function(){});
     }
+  });
+
+  /* «الإدارة»: بيفتح لوحة المالك على طول. الزرار للمالك بس، والسيرفر بيرفض أي حساب تاني */
+  if(el("adminBtn")) el("adminBtn").addEventListener("click", function(){
+    if(SRV.owner) go("owner");
   });
 
   /* الخطوات + المواصفات */
@@ -5757,19 +5964,50 @@ function cmpRecText(rec){
   var price = Number(rec.price) || 0;
   var paid = Number(rec.paid) || 0;
   var pay = rec.free ? t("cmpRecFree") : ((price > 0 && paid + 1e-9 >= price) ? t("cmpRecPaid") : t("cmpRecUnpaid"));
-  /* التاريخ معزول LTR عشان ما يتقلبش في الواجهة العربي */
-  return t("cmpRecLine", { p: (price > 0 ? piFmt(price) : "0"), pay: pay, d: "\u2066" + ownDate(rec.closedAt) + "\u2069" });
+  /* السبب الأول (عيب في الصيانة / عيب جديد)، وبعده الفلوس والتاريخ — والتاريخ معزول LTR */
+  var why = rec.free ? t("cmpReasonFree") : t("cmpReasonNew");
+  var when = "\u2066" + ownDate(rec.closedAt) + "\u2069";
+  if(rec.free) return t("cmpRecLineFree", { r: why, d: when });
+  return t("cmpRecLine", { r: why, p: (price > 0 ? piFmt(price) : "0"), pay: pay, d: when });
 }
 function cmpHistoryHtml(o){
   var list = (o && o.complaints && o.complaints.length) ? o.complaints : [];
   if(!list.length) return "";
   return '<div class="cmp-rec">' + list.map(function(r){ return '<div>' + esc(cmpRecText(r)) + '</div>'; }).join("") + '</div>';
 }
-function closedCmpSectionHtml(list){
+/* سجل الشكاوى المقفولة: بانر مطوي، وكل شكوى بتيجي بخيط رسايلها وسعرها وموافقة العميل */
+function cmpRecOneHtml(r){
+  r = r || {};
+  var msgs = (r.messages || []).map(function(m){
+    var who = m.by === "customer" ? t("cmpMsgFromCustomer") : t("cmpMsgFromOwner");
+    return '<div class="cmp-msg' + (m.by === "customer" ? " cust" : "") + '"><b>' + esc(who) + '</b><span class="latin" dir="ltr">' + esc(ownDate(m.at)) + '</span><p>' + esc(m.text || "") + '</p></div>';
+  }).join("");
+  var price = Number(r.price) || 0, paid = Number(r.paid) || 0;
+  var money = r.free
+    ? '<div class="paymsg ok">' + esc(t("cmpFreeNote")) + '</div>'
+    : (price > 0
+        ? '<div class="own-bal"><div class="payrow"><span>' + esc(t("cmpChargeTitle")) + '</span><b dir="ltr">' + esc(piFmt(price) + " Pi") + '</b></div>'
+          + '<div class="payrow"><span>' + esc(t("payPaid")) + '</span><b dir="ltr">' + esc(piFmt(paid) + " Pi") + '</b></div>'
+          + '<div class="payrow"><span>' + esc(t("payRemain")) + '</span><b dir="ltr">' + esc(piFmt(Math.max(0, Math.round((price - paid) * 100) / 100)) + " Pi") + '</b></div></div>'
+        : '');
+  return '<div class="cmp-rec-one">'
+    + '<div>' + esc(cmpRecText(r)) + '</div>'
+    + (r.state === "accepted" ? '<p class="paymsg ok">' + esc(t("cmpRecAgreed")) + '</p>' : '')
+    + (r.state === "rejected" ? '<p class="paymsg bad">' + esc(t("cmpRecRejected")) + '</p>' : '')
+    + money
+    + (msgs ? '<div class="cmp-log">' + msgs + '</div>' : '')
+    + '</div>';
+}
+function closedCmpSectionHtml(list, kind){
   list = list || [];
   if(!list.length) return "";
+  var cust = kind === "cust";
+  var open = cust ? CUST_CMP_CLOSED : OWN_CMP_CLOSED;
+  var attr = cust ? "data-custcmpclosed" : "data-owncmpclosed";
+  var total = 0;
+  list.forEach(function(o){ total += (o.complaints || []).length; });
   var rows = list.map(function(o){
-    var recs = (o.complaints || []).map(function(r){ return '<div>' + esc(cmpRecText(r)) + '</div>'; }).join("");
+    var recs = (o.complaints || []).map(cmpRecOneHtml).join("");
     return '<div class="own-card">'
       + '<div class="own-top"><div>'
       +   '<div class="ticket-id"><svg class="ic"><use href="#i-tag"/></svg><span class="latin">#' + esc(o.id) + '</span></div>'
@@ -5778,7 +6016,10 @@ function closedCmpSectionHtml(list){
       + '<div class="cmp-rec">' + recs + '</div>'
       + '</div>';
   }).join("");
-  return '<div class="own-section own-cmp-h"><span>' + esc(t("ownCmpClosedSection")) + '</span><b class="own-cmp-count">' + list.length + '</b></div>' + rows;
+  return '<button class="done-head' + (open ? ' open' : '') + '" type="button" ' + attr + '="1">'
+    + '<svg class="ic ic-sm"><use href="#i-chev"/></svg>'
+    + '<span>' + esc(t("ownCmpClosedBanner", { n: total })) + '</span></button>'
+    + '<div class="done-body"' + (open ? '' : ' hidden') + '>' + rows + '</div>';
 }
 function ownTabsSync(tab){
   /* عنوان الشاشة بيمشي مع التاب، مش ثابت على «الطلبات الواردة» */
@@ -5928,7 +6169,7 @@ function archiveAllDone(btn){
     applySpecsToCatalog();
     bindAll();
     applyLang();
-    setStep(1);
+    restoreOrderStep();
     /* رجعنا من intent اللي التطبيق ما فتحش: نعرض الاختيار بدل صفحة فاضية */
     var m = String(location.hash||"").match(/app-fallback=([a-zA-Z]+)/);
     if(m){
