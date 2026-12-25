@@ -21,7 +21,7 @@ const auth = require("./_auth");
 const U = require("./_util");
 
 /* علامة النسخة: بترجع في ردود السيرفر عشان نتأكد من بره أي نسخة شغالة */
-const BUILD = "egytech-v6t-2026-12-24";
+const BUILD = "egytech-v6t-2026-12-25";
 
 const MAX_PER_USER = 30;
 const MAX_TOTAL = 100000;
@@ -483,13 +483,19 @@ async function onPost(req, res, user) {
     if (order.uid !== user.uid) return U.send(res, 403, { ok: false, error: "not_your_order" });
     if (order.cancelled) return U.send(res, 409, { ok: false, error: "cancelled" });
     if (Number(order.stage) !== 3) return U.send(res, 409, { ok: false, error: "not_delivered" });
+    /* «تم الاستلام» مقفول طول ما فيه مبلغ متبقي: على الطلب أو على شكوى مفتوحة */
+    const dueTotal = U.effTotal(order);
+    const duePaid = U.round2(order.paidPi || 0);
+    if (dueTotal > 0 && duePaid + 1e-9 < dueTotal) {
+      return U.send(res, 409, { ok: false, error: "unpaid", remainingPi: U.round2(dueTotal - duePaid) });
+    }
+    const openCmpDue = complaintDue(order);
+    if (openCmpDue > 0) {
+      return U.send(res, 409, { ok: false, error: "unpaid", remainingPi: openCmpDue });
+    }
     order.customerConfirmed = true;
     order.confirmedAt = new Date().toISOString();
     order.forceOpen = false;
-    /* شكوى إصلاح مجاني بتتقفل مع تأكيد الاستلام بعد ما الشغل يخلص — وبتتحفظ في سجل الشكاوي */
-    if (order.complaint && !order.complaint.resolved && order.complaint.free) {
-      closeComplaintInto(order, user.username || "customer", order.confirmedAt);
-    }
     const saved = await store.saveOrder(order);
     return U.send(res, 200, { ok: true, order: U.decorate(saved) });
   }
@@ -595,21 +601,22 @@ async function onPost(req, res, user) {
     if (U.round2(order.complaint.paid || 0) > 0) {
       return U.send(res, 409, { ok: false, error: "has_payments", paidPi: U.round2(order.complaint.paid || 0) });
     }
-    /* الإصلاح المجاني معناه الشغل اتقبل ببلاش، مش إنه خلص:
-       الشكوى تفضل مفتوحة والطلب يرجع لمرحلة الإصلاح لحد ما يتسلم والعميل يأكد الاستلام */
+    /* «مجاني» قرار جوه الشكوى بس: ما بيقفلش الشكوى ولا خيط الرسايل،
+       وأي رسالة أو سعر بعد كده بيمشي عادي. الطلب نفسه ما بيتلمسش
+       (لا مرحلة ولا تسليم ولا إغلاق) عشان الشكوى تفضل ظاهرة للعميل.
+       وبيتبعت للعميل على طول: الجهاز رجع للمركز، عيب في الصيانة، التصليح مجانًا، والمدة المتوقعة. */
+    const atFree = new Date().toISOString();
+    const freeDur = U.str(body.duration, 40);
+    const freeExtra = U.str(body.text, 400);
     order.complaint.free = true;
     order.complaint.price = 0;
     order.complaint.state = "free";
-    order.complaint.freeAt = new Date().toISOString();
+    order.complaint.freeAt = atFree;
     order.complaint.freeBy = user.username || "owner";
-    order.stage = 2;
-    order.stageAt = order.complaint.freeAt;
-    order.deliveredAt = null;
-    order.closed = false;
-    order.closedAt = null;
-    order.forceOpen = true;
-    order.customerConfirmed = false;
-    order.confirmedAt = null;
+    order.complaint.freeDuration = freeDur || null;
+    order.complaint.messages = Array.isArray(order.complaint.messages) ? order.complaint.messages : [];
+    order.complaint.messages.push({ by: "owner", text: freeRepairMessage(freeDur), at: atFree, kind: "free" });
+    if (freeExtra) order.complaint.messages.push({ by: "owner", text: freeExtra, at: atFree });
     const saved = await store.saveOrder(order);
     return U.send(res, 200, { ok: true, order: U.decorate(saved) });
   }
@@ -651,9 +658,18 @@ async function onPost(req, res, user) {
     const order = await store.getOrder(id);
     if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
     if (!order.complaint) return U.send(res, 200, { ok: true, order: U.decorate(order) });
+    /* مفيش إغلاق والجهاز عليه مبلغ متبقي في الشكوى، إلا بتسجيل يدوي صريح من المالك (force) */
+    const cmpDue = complaintDue(order);
+    const forced = body.force === true || body.force === "true";
+    if (cmpDue > 0 && !forced) {
+      return U.send(res, 409, { ok: false, error: "complaint_unpaid", remainingPi: cmpDue });
+    }
     const at = new Date().toISOString();
     const rec = closeComplaintInto(order, user.username || "owner", at);
-    if (rec) rec.returnedToDelivery = true;
+    if (rec) {
+      rec.returnedToDelivery = true;
+      if (cmpDue > 0) { rec.forcedClose = true; rec.unpaid = cmpDue; }
+    }
     /* إغلاق الشكوى = الجهاز رجع للعميل: مرحلة التسليم، ونافذة ٤٨ ساعة جديدة من التسليم ده */
     order.stage = 3;
     order.stageAt = at;
@@ -842,6 +858,24 @@ async function onPost(req, res, user) {
   return U.send(res, 400, { ok: false, error: "bad_action" });
 }
 
+/* المتبقي على الشكوى المفتوحة (تكلفة الإصلاح الجديد ناقص المدفوع) — صفر لو مفيش شكوى أو هي مجانية */
+function complaintDue(order) {
+  const cp = order && order.complaint;
+  if (!cp || cp.resolved) return 0;
+  if (cp.free) return 0;
+  const price = U.round2(cp.price);
+  if (!(price > 0)) return 0;
+  const paid = U.round2(cp.paid || 0);
+  return Math.max(0, U.round2(price - paid));
+}
+
+/* نص رسالة الإصلاح المجاني اللي بتوصل للعميل، ومعاها المدة المتوقعة */
+function freeRepairMessage(duration) {
+  const d = String(duration || "").trim();
+  return "الجهاز رجع للمركز، والفحص طلع عيب في الصيانة، والتصليح علينا مجانًا"
+    + (d ? ("، والمدة المتوقعة " + d) : "") + ".";
+}
+
 /* نقل الشكوى المفتوحة لسجل الشكاوي المقفولة: بتفضل على الطلب نفسه،
    والمالك والعميل بيشوفوها في سجل الطلب وفي قسم «شكاوي مقفولة». */
 function closeComplaintInto(order, who, atIso) {
@@ -856,6 +890,7 @@ function closeComplaintInto(order, who, atIso) {
     price: price > 0 ? price : 0,
     paid: U.round2(cp.paid || 0),
     free: !!cp.free,
+    freeDuration: cp.freeDuration || null,
     state: cp.state || (cp.free ? "free" : "closed"),
     messages: Array.isArray(cp.messages) ? cp.messages : [],
     payments: Array.isArray(cp.payments) ? cp.payments : [],
