@@ -142,11 +142,11 @@ a{color:inherit;text-decoration:none}
 .brand-txt{display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:0}
 .brand-name{font-weight:800;font-size:var(--brand-fs);direction:ltr;unicode-bidi:isolate;letter-spacing:.2px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;line-height:1.08;
-  background:linear-gradient(180deg,#fff,#C9D6F0);-webkit-background-clip:text;background-clip:text;color:transparent}
+  background:none;color:#E9C877}
 .hdr-tools{display:flex;align-items:center;gap:6px;flex:0 0 auto}
 .ord-btn{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
   min-width:46px;min-height:45px;padding:6px 8px 5px;border-radius:14px;
-  border:1px solid var(--line2);background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.01));color:#B6C2DA}
+  border:1px solid var(--line2);background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.01));color:#5EE0D0}
 .ord-ico{position:relative;display:grid;place-items:center}
 .ord-btn .ic{width:19px;height:19px}
 .ord-lbl{font-size:9.5px;font-weight:800;line-height:1;letter-spacing:.1px;white-space:nowrap}
@@ -154,24 +154,35 @@ a{color:inherit;text-decoration:none}
 .brand-sub{display:flex;align-items:center;gap:4px;min-width:0}
 /* اسم المستخدم بياخد الأولوية في المساحة، والإدارة جنبه بعرض صغير */
 .brand-sub .user-pill{flex:0 1 auto;min-width:0;padding-inline:6px}
-.admin-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;height:23px;padding:0 6px;
-  border-radius:999px;border:1px solid rgba(214,178,94,.55);background:rgba(214,178,94,.14);color:#EBD49A;
-  font-size:10.5px;font-weight:800;line-height:1;white-space:nowrap;letter-spacing:0;
-  -webkit-appearance:none;appearance:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+/* شكل «الإدارة» الجديد تحت .ord-btn.on — الأزرق بدل الذهبي */
 /* مساحة دوس أكبر من غير ما الزرار ياخد مساحة في البار */
-.admin-btn::after{content:"";position:absolute;inset:-9px -5px}
-.admin-btn:active{background:rgba(214,178,94,.26)}
-@media (max-width:470px){.admin-btn{height:22px;padding:0 6px;font-size:10px}}
+
+
+
 @media (max-width:470px){
   .hdr-tools{gap:3px}
   .brand{gap:8px}
   /* على الشاشات الضيقة: زرار اللغة أيقونة + EN بس، واللوجو واسم التطبيق أصغر شوية،
      عشان «طلباتك» واسم التطبيق يفضلوا كاملين من غير قص */
   .lang-lbl{display:none}
-  .hdr{--mark:80px;--brand-fs:20.5px}
+  /* مساحة زرار «الإدارة» في الصف: اللوجو واسم التطبيق أصغر شوية عشان الاسم يظهر كامل */
+  .hdr{--mark:72px;--brand-fs:19.5px}
 }
-.ord-btn:active{background:var(--violet-soft);color:var(--violet2)}
-.ord-btn.on{background:var(--violet-soft);border-color:var(--violet-line);color:var(--violet2)}
+.ord-btn:active{background:var(--violet-soft);color:#5EE0D0}
+.ord-btn.on{background:var(--violet-soft);border-color:var(--violet-line);color:#5EE0D0}
+/* «الإدارة»: زرار أداة في نفس صف «طلباتك» واللغة، أول واحد في الصف (أقرب لاسم التطبيق في RTL)،
+   بنفس شكل زرار الطلبات، وبلون أيقونة الدرع الأزرق مش الذهبي القديم */
+.admin-btn{border:1px solid rgba(96,150,235,.62);background:rgba(70,110,220,.17);color:#B6CDFF}
+.admin-btn .admin-ico{width:19px;height:19px;object-fit:contain;display:block}
+.admin-btn .ord-lbl{font-size:9.5px;font-weight:800;color:#B6CDFF}
+.admin-btn:active{background:rgba(70,110,220,.30);border-color:rgba(96,150,235,.72);color:#B6CDFF}
+.admin-btn.on{background:rgba(70,110,220,.26);border-color:rgba(96,150,235,.78);color:#B6CDFF}
+/* دفعة زائدة ورصيد العميل، وخطوات الشكوى */
+.paylog-kind.over{color:#5EE0D0}
+.credit-v{color:#5EE0D0}
+.cmp-stage{margin:10px 0 4px}
+.cmp-stage .own-actions{margin-top:6px}
+.cmp-free-row{margin-top:6px}
 .ord-dot{position:absolute;top:-2px;inset-inline-end:-3px;width:7px;height:7px;border-radius:50%;background:var(--gold);
   box-shadow:0 0 0 2px rgba(7,12,24,.96)}
 .lang-btn{
@@ -192,7 +203,7 @@ a{color:inherit;text-decoration:none}
 }
 .user-pill::after{content:"";position:absolute;inset:-9px -4px}
 .user-av{display:none}
-.user-name{font-size:12px;font-weight:700;color:#D5DFF2;direction:ltr;unicode-bidi:isolate;line-height:1;
+.user-name{font-size:12px;font-weight:700;color:#C7D0E4;direction:ltr;unicode-bidi:isolate;line-height:1;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 @media (max-width:379px){
   .hdr{--mark:84px;--brand-fs:21px;--hpad:12px}
@@ -973,11 +984,14 @@ html[lang="ar"] .legal[data-lang="en"], html[lang="en"] .legal[data-lang="ar"]{d
             <span class="user-av" id="userAv">π</span>
             <span class="user-name" id="userName">…</span>
           </button>
-          <button class="admin-btn" type="button" id="adminBtn" aria-label="الإدارة" title="الإدارة" hidden><span data-i18n="adminLbl">الإدارة</span></button>
         </div>
       </div>
     </div>
     <div class="hdr-tools">
+      <button class="ord-btn admin-btn" type="button" id="adminBtn" aria-label="الإدارة" title="الإدارة" hidden>
+        <span class="ord-ico"><img class="admin-ico" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFgAAABYCAYAAABxlTA0AABEwklEQVR4nN29d5glZ3Um/p7zfVV18+2cJ+cZaaRR1iiMECKKaBg5gcFEr3eNjcPaZncZzdqw64RtjO0FA8YYFlCbHCQQCqOApInS5Njd09O5b/ftm29Vfd93fn/cHoyxsbFN8P7O89yZZ+bGeuvUCe8JBfzHFQKA3bvvUyJCALDxtpevufFt/+PGyy/YtecRvfw69eP5if8vy549vFvkMnC0/Xc/+qadXzg8cetXTsc3vv+r70+svXYlAIAZu3bt0T++H/r/ntB3AIuNb/5vL975mWeeuOXxKbnib56Vze9/Um5/YEpu/9TBwrW//he/BSAAgD0ijD17+Mf2q7+H0I/7B3yH0K49j6h9e59nAGDdrt3r29/w5v+WWLHxjU0JUDx2wUqxwgSQsDK5VQO6rTcPe+nCkfDI/v+x/0O/9VWgZTb24VGHvXvdj/dwWvIfAWDafZ/w8E+yhQh6sbZn6IPv+y/e6g3vkFRvfuHEBZGZgiP2FLSCa4bwHGCjpiCRdB1r16lMYBFNXfjyzDOPvff8fb//NADsvk/U8G44EMmP9eB+fF8ttOuRR9W+O+80EAGA/LV/et+b/S3b3mnbB4bK5y4iGpmyZKHge2AnjoqWkoNtVF2Ycwgde+whMk3nZ7PoWLOWfVdFPDf2ielHv/j7I/d/7BiwDPTwPcDwsAPwIwf7Rw/wnj187cDL1aG3XxcDwBCQHPzLz/68W7f5V3Xn4LryxBwaZ8ctmhHD94hFRKpOaJ45GhtF30vX28yVV6i5Z8+jPjkrHhSJExjnbKIjz91rVhFFpaaZn/mbhYMP/tmpz/7JCQC49m0f9NYW293w8D0/UqB/VADT7vvu4627d8teIgcAGzbcNNix970/xYNr3maybRvrEwXUz1+yXA9Z+x45BqQujmYjtnNlmOlzI0vjTz5u4kJt9Wt+5vaeXS+8wugMCicuuGh2iRQzwTmIhU10dKj86gGQqTdQnv/U4vF9Hzz58ffub/0Swu7PODV84l75UdjpHybAhD17aNcdd/B3mAFc/fPvvEq//BVv0v1r7rHpzr7q2CQaFyYt6iF5SrMLSCSC6FlhO1tFPHmyUZt67v7q7P6vKj8titPrw9npZmLT5vVrd//ULW3X3b6uWXdYPH7BuYUKkRKSWMQIXLq9Q2VXr0YgFUGp8ED53IEPH/nYu78EwAAth9hzcl5+mFr9gwd4zx7efe+99HdKWXEtBVkFJDr+6tMv0CvWv9129rxYUh2qfuES4pEpI/WY2VcMAiiKnRSJedYgnDyL2tTR5xrzRz4DU5snlctywusRIi3MNalXa835AvXceNumwZe/5oX5jVcN1RabKJ4elahchSaPLCAscIl8TrUNroQfEGxp5ng8e/ETFx8c/vzU6fvPXv7Zu+8TheFh/KDB/kEATLjvPt7V3U377rjDfofXTlz5S3uuTr7kBXebjt57kO3cGNZjxGcnEc8WDRmryNcEgqDhQItCaraK5tRo3Jw7/c3yzOEJMdULzClmFQz4mdx2nWm7qVkpTttm9QiLPcWK5qPiYhhWK2rojhdt7b3txT+RWX91T73UROX8JdeolkmRJggQW2s9P0m57l7OtmeBxmKdGqWvurnRv33sI+/aD9RmLx/Qrj2P6OpXPkWHDvVb4N9nRv4tAH/70u+54w4ZJrLf+eSm1//KdYm7nvcyf6jvJ9A9eKX186iPzyEanXS23BAmMPmKABKqs9CCY5qrIp48E9dmzx2pzj37GMLiKLw0s/IGg1T7rV667WryEhkhQXNpbtw16zNEKDiJRwRuQStVbxZmF+JmlO69+c7nD97xkmuza68aNHVgYewiwrklJ9YRkZCL4cDkUm0duq1/ELkA4OrUXFgvfnlp4uIXD9732w8DqH37YIlx+7sfWjYlJ+RfC/i/DLAI7R4e5rnu3XTHHXB7mdx3XkB5oK177x9e33Hjzp3S3fVCo4OdyHQimq8gHJuCLVSMii2LJhZmiHFOlQxhwZDMlxBPXyzV5k5caiwc32fD0jGtsx4pr1NlcmuDRO5lKsh2WAjIWcdgapQLYzasTxBJRYRSImYWzk4wSREsxXCxaFwsazqvvO7awV0v3NS+ZvtKQ2kUx6dQnpp3EkbE0EREIhbOCwLKdXRwrr0dimK4RnXMmeKD5UunHxs78vVnCiOPnfuHcAjdce+jCo8+ip6ekzI8fJ8Dvnes/fcA79nDu7dto5FikTNve5vcAbi9N98c4OmnG9/5hm4g0//f/9cGt2nd89Lrt9xoE8lb40x+gCiJRqEMMzYNW1iyHFsiz2NoLcIiXHXESzHJfAg7PYnG3OhkuHD2/vrChQaLE1J+zWlWQZDdrlP5q5Wf7AME4uAgjkAgOKBRnD0oplll4oQlWmBQ0sEtEVyNxc1D0ZIQyqayJHG9kc+t3jw4cN2d13dtvGajyg1kwsU6FqdnpF6qinJCBCJnYhHjnOcnKdmW57a2LiQ1gxoLoTWNw42l2W9VZsceHz/61YOLi89NfjeIe/YInzwJGhn5EK9d2+62bj0he/fuFQDyz2rwENDhveVXu/LP27k+GFix3QTBrTaVu4qC1JDNZiE1i+b0IqLpOUdLdYfYklLMUEQkEMQkqDhWiw4olFGfH4+jubOHGrOnjjUrl44zUNIq0yeJxGYvkbvKS2XWwUvlSARkI+dEiImJ0ikIEUQEcWXxCIyxEO6xjdqCi+tnhFWSBXAwMyzkIOKJNueItIlqlcVwcbyS6FizafCq2583sHXnDZ1DG3Kx5LEwu4DS3IRrVCpgK8SiyTlxDuJ87VMm3aZy2S4k/ARIGoijShlh+Yxtlg6H1YVDi4unzp4+/vURNKfmATS/twZv3e1f95YXD6V68qvK2fxmpHJb0dm2gYPUBvH9QSQzgThGWGvCzBYRzy0A5YZBaAhKk26BKs4JuGGBqiEsxVBzFcQLs/WwODPWKJwohouXzpuoPglfTWkJPO3pLpXu3KkSiZvJTyXICZwzDgJSRNSsVND3ypegb/erEC9W4WkNKYRwNQNSGtH4CI598Pceh4rOsqiUCIiIkiISgsRA7DSJm2HfUxybxVql2AkKrsj3r1u3Yuv1ne1D24eSuaGkiRhLxSJKi3MS1uuAdSAigiWBIccOoj2fg1SG06kcMokkfE+DXB0mLFdF1NGwXhhjxv5G7eJ4vVa6NDt2bnRq6gsLBAA7Pv7pn5K7XvJx23SeKA8mFqAawlSqkFIFrlRxrhE5jmJiJhLtESkmYXIUO6i6sKsAtBRCFopw87MIF6fHwsWRY43i2PGwMVdg7bPyM1kVZNax5bUqSHb52dxqocATxBDnhFrXFNGyVTONBjb9wf9A0yZQf24cKp1GPFFBXG3CTybsqus3qqN/8btPLF04/HSQyvU6KwQBCcMSqNuBA2KqSVw/a0zkJzLZkB25uFF1tfJCkYOkDK67oatv1fW7Ovs2bkpnBtrEESrVOoqLi6iWllwcNgFxBBFiESEHR+SLYg+BH6hEkKLAT8LXPjytAWkgGaRRWjr6lQe/8paXawDw892bo2TOW3h4fxQ0QnY2BBwIiok0E2tFnPSZfR8wDlw3oGoElC1LqQ5bKMCUSgvNpYl6VBwrxOXZ883G7D4x8awXJBJetqvdT+XXs/VeIBJsSl+5lXVCo3rsNHTGOrHCuOwpiEGagEYEb0U/kv39WHz0OBBGMMbClGtwTYt6qcz18kq0b9wyWDy1P+CcNuKsL+QEBBGhiFn5tlkpBdm+W7Id3etKF48/RzCTXjI9355OGxfVS3Oj+0uXTnz1aCK98vntvev6uvu3be8b3J5Z0d2b0/393AyBaqWCaqmIeqMCG8UEZ9nFDs0oRFgpCYs4EggT4OBk5cptOpPqWgOANQDEbekONK1wFLH1lWZJQwMw1jpuWlDTERohqYoBlupwSwuISnOxqZTPNSuTU3Fpciquz407EyqwJ4qolkj17iQ/6PAyOZ+dusqG0plYsxLdu1+I9l03Og4CjP3RR7j0jX2scymQBUQcXBTBWUG4UEL/C29FTAquFIJ9H4ADGCAFIHRUmllEbvWm/iiOB93SQtnXCZDnOyIdsKalsFaOgvbVd22+++19QbYL1Ynzd80c+/qFwoUnvqx0YrVOZOIgHVCQ6zLi7NHS/LlzcxPPHjq6/28bbW0rvM6eTTt7+rf0tOUHV3b09rT5wUoGFDXqESrlMmqVJYSNhrNxrJgFWhGstc6EEQWelwOQIgC4/uDJD4c9a95c/vohwwnWVDJwp+fAtQiuWoWt12tSryyYeqEY1wrTYX1u0dUXJlyzeNE5EOuEUspPwE/1qiB1pUpmN3hBqov8VMY0InhtOeRftUvyd+0EYkXFoxehUwkM3LwRl/7ibzDzdw+AIIAi+N15pNasRmrFEPpecieWCiGqT50D+R4ggnCyDGkYiInB2TTW3HAFFo483qxPXbpYnTw/uThx/htSa6xyrqnb1123fcMr/9P1YYlQOn+BcoMrkMqlqD5/YXH2+IOPL0weZz+RGwRcQWCLJG4OoDI5qTrTKDXDCpmwSuTn+9O5/ivb21fkurvWp/KZgcF8esDTOtmhdF7DAIXCLIpLBQAiHe391Nam5h7Y99vbCACufuzIA7Zn7YvKjzxrdcpXMlcHnhxF8dQDj8f1uaM2WjpjwoUiO5VXnGx3RLHyknnSiQT7iaxKpNaoILWalTekvGQgSkFAMGEk3S+4VXpedzdFEdH8s2dh5yrQiQRcbOB1ZDB455WY//I3ES8UkduxHaqrC44VqGkRLVTRGJmBq4UQh78HuGkAAGyBRG87Mp2d8IMAZEOYaqVZnxxZrBZnSiuueeGW0lQFCxdGobSGNCKwZskPrqL2zi4UJ56qXzzylWlrm2UQVUjEiUhEkAgi80LSJOGqONdwEiVNWK+HUXkJzhKrVLOtfag96Xe33XjD69/oq4HuM2dOCDOQyXRQZ2eyeeToX1ylAUArLxM3Iog1EOcBFjCI46h0/mkrWAR0QiX6erWfWsFecoXnJfooSPSzn+gg9vOsPYgInDNwzonEEUgpSDOk3HVbKBKN6QcPwAt8qGQC7ADle4gLFVx68AgGd92GZj1EdXQW0YER2EodEhkwGIoZzjrAOEAIEsdwUSxETCKE+qUZVEenQMKOfE2JbCaR6tg0sHLjLQPFsXEURyegPB+wtmVmnNDChfNianXpX31t6uJz9yfJuBkB6gLVQcQdLTeL1QQRAieJhIn4JHvexYS0+RCUxJqUMU2ZnHxgqrrthdXezlXdQAxAkTUxQCkvn+tNagDwFHu12ICtI3JWYECIY+PYb2Nnql6mfWeQ770V7KdJJ0DErUtaHKw4sSaWFj/iqBUq4dvPl548hBXbt0JlkgAYFBs4CGAclKchpSYu3X8QZAAYC4gDbCtZFMUQ34PSHlh50KzACGBrMbkwgm2GQg2AbQRnLaFpqVkPpTG9gCKPCjmw1l7rBAkBDiAoKBVQNtuG4tRpE1YWi34y5SAmIGIWEQMRCBARQRMBYAhIr2XxtwpEEaMO5ufE4RJlB3qcuIhZAYCQCIk4KGKGc20agO+iKEdsABHAOiB2EBeH5EyTnQPr1GqdbE+bOHQQA+cEEBBAIBLCZYZHWoE1O0DgoH2N6plREByS+TQaCxUoJjjjWifAClgY4gSwFhJo6PYMkl3tSGZTIA+ANXD1EK5SNRJZ8iQtaDSbRNkUs8cMDzYConINjUJRosUqXDMEW8ekFKyzIBGQA0Ra3JICSyqfp7ETIxWQXQSJgiP6jryWlv8kcRIRkU+OUiD4RGyJpBNQqwVmQsQ6YxrCSrV0jABxVhiKRHS7BpCxYZyBNnDOQTkHcgISRGJsTaBSICbnrLTOLDFa2LYQlWXuYxlcap19OGmZgfq5iyifv4j06l40ZkqArwAiQAAbhXBhjKAjj+zmFUh15iGlJdTPnsPCY6dRGxtHPDcfxaVyZKqlqp/rSXupPBXHDj+oUu0DfiJZ8/Pt7YnOgUyud02+vXtFj792E+KaoHRpBpWZCeGYSCkfAoAJEGOQzOTAHGN+/HhTa90AuAPkjBMrrVdBuJU4GiL4BGiQkIAsSHgZSC2QGpyxzjrH1MrmSQQsThQ0sfMDDcACIHECFiG0wAWJSOuaYvvt1/yj3JoAWq6Uk7Q4dRGQCDQE9aUy2u68Gf7qQVQvzIOXzws5galH8DrTaN+2CoGv0Dh8BOMfe1qqJ85RvFgQccaxUuQ0DBEViSRSXpBTftLzPJ/ZhvNxqe43FqZHF04fWpx2zlPpzp62ofVdHeuu2NCx8oq29sHrqDg2icr0HBQpeOzBiUAMSGKFVRtvy587PJzxKWqw9hLi3Hc0sCjNBE0QhdYFKwRyLRPBnohr2RyIJbGWIVBwUMJQICgQiEhrABErCqV12Ys41zKfRELOVYUdqGW9LyseILaVFRAhrtdBUQTyAyg/AGmGsoJGuYzu170S/W94DRafOo3G2Dw4mYStRVBpH313boefUSh87Zty8Yv3Uzw+CdIE7SfhZTIk5Ng5a5UTYYseizhyAIOcdeJikMpDUehpLX4ymSCSmrNmtDj23OTcySceTLT19fdsueUFA1c+v6d79Y1e4ewIarMFaKXQrC/h4rEjNLRhZyp/x9DVx5/5qxljolBrry4iPiDUDBfPMrg38LJdxBQxEACUBHQKIoqFgxaFRsoJSAmDHYEVwCJgtNqNWhosEpJg2TQsM28KBAaBIYAIxLW08zJXyYS41kDXi2+ByudRe+4koskZmGIFTRDW/PLr0Xn3SzD6wFPAYhk6SCIq15DdtBID16zG0rOnMPH5fZh/9EEKEhp+PgsHITECsQYgIREn5MQKEYvYUMQxCaUh0OTsEuAiCFnnhAhOA8x+kPa9ZKYbzsyMPX3f5+KpmRcNXPn8TX2bN6De3Y3C2QstZykGE6eOYeXmHamdd/722mf2/fGlOCwVWKmGtY7Xr7rzxlxmMHl25Osla+IEKfYhCEhEM6sAYrVbri/SsttnIjAAJiKCgAhVDcCSpSYxAa7lDIgAUqxEqQRZqkNc3HIUrSeJCXG9gew1WzH0jregOltG7uUvgjTraIyMw/M9dO/YjrEH9oMqEdhLIq43kL9lG9q6E7jwu3+CwpFzyA2uhd+WApyDtRZw1i6bcSciEcQ1CVg+t9IkIAkhYYDAUiaBEByJSGgBq4SSUBJCIWIVrEh1DeXY89qnTjwcl498dm7TDa/OBbm6X5ocj5n8JKmUmjh9UFZuugZXXf+mgQOP/dGF2DUXutq3bF634u6BbLIbnkq2Hzn+mUhrXzm4iKgVJrkWloCzse95hi47eAAKiiAWws2mBuDIUQ1KQZyIuJb7UvA0sU6xdXVyEi0bWBAIYiKw72PlL/4MiicvYuGZc/CzCVAmgN/dAW7PYuzrh+BqMUh5iK1Fz8tuAhUmcfKte9AYn0Jy1QpAAWJiEBgQJ0LiWleUi8hJE0TixBkC+xBiErCIsyJSJ0gIwBOBEwLBkXNa5uOlUuQqdVZe4BnTNLHrE88LZsqjj/3twfNPBR6CgLPtW71sbqOX7OsM+l6YmBw9RnF4dsZKOMLst2WCtdsujZ9xCX+Mtm25lWbnT2Nm/nDJ91NJgTQACpadD4FBCZ1wJAIFWY7dFcgZ12yWrQYgcbMR6oAgYJAjgB3ICzRIK4cIzjkHZ0HiQESIyjX0/6efhkm3ofjIfgTZTCucWqijMVtBwwlU4AOK4azF+pfcgPqFkzj1m+8Fh1FLa8OGwBgiKHy7xkhwEDQhiAGJIQQSakjLYfBy+CTS8gmyHB7GDqSVpthWq42OO2+/SW9a0+OaNgWI0ZJLaLBaoa7YCVE+FAtNLm5aeuYZR4SChl5hGzOYnnpqEhQv5dKbb8um1oDEwdmICjOTuGHzK/z7F84oJ1GdWLf4BZEYTgxA2tdBGsvhIECilCInzjln5ltdiZ43rdiDtEIHEmIhTSlWAazUis7FVYGDEMM0mshu34y2F+xC4fGTUGCwcbAEsFaA1q0kwVrEjQaGXnAt6seP4vi73tOCI9CQRs2x9h1MqOOwUiLmZEsjhMU5Iie8nJU0nHF1EEViYt8B7QKwiZoCiAhsASLaOSJ4qlQvzmaGXvWi2/NvfLVfnzcQVrBxDDhBAuoO6ywS+QCZsWks3v2tyZjiRXC8YqFw+KRQeMFT3S/oadu+npwThmNiD/Nz42hLbsf2NS/KHBr5QtX3/YBAIEJN2DXhWGvl5Z0zy2og0NoDs1cpRYVCi66MXTHWqnX5u5aWIkgw6YTvxDQBswhnW57NCDrvuRumzgjnluAnExBnW6qFVoLBINh6Ex03boat1XDxTz+OZN9KsOeDrIE1TSIvUOL5SHQPBdwi9QgAi0iaBErgQhFJkJM2EXJirQ7SHR4HWZUb2nIbCS+xmAUhSpGQFu21J7jXgyS84lRdlp4dgwo8AEQiAiZy4gSZ7jwyccypdE971utuq9fOmlo0NUnE3b25HSsy3gA5VxeChiaGIYPSUgFbV71InZ95Kl8Pi04pDSPSEGcbYGpLBllyxkARgwTwlAdC1Jw493CVAcBOT0WKW0EDWQchB0okoROpLESUs6YIGwuJJfYJMx//HLxKEb03X4Go0YQYC3LLWaAIbD2Ev7Yfmc4ELv3+XwizcjqVhPICcDIDlcwRewERARwkE5xI+yqRVhwkiRMpokQyZj9F7CVT7Cd9FaQ0+ekIQJ3FieelU8oL+rVOrNMq6PZUotPzkhnPT3vK86ssIB9MWmnSiqAVQyliTWAhsFUcpxOpS85Uzi8WnnsaaM5l/LXXdue3tDnXEAWPNBFiE6EnN4Q1A6tx6Oxn0AjLoql10ZOTZqvRk8NUkPVMFIIJYAESngdj6yEAo9HyfOeUCJgZZBxAIsr3yEtkOwCnRZxxYmJyymfFMBcu4sy7/zfW/PovoP+27Zh/6iSctJIcMg5IaAxcvQHj7/8AyscOIshlWEwMR9yyBNZA59rAPatNZfxMTWsvS04E4kIRWxKREK18RyCuBHLVOKzPZrvXXuHS7f3TF574SCLID8CKcxQtQCTkRDLdmDxf6ki97TWa9HYScWQdQxyYCABBllOmKA7t9NzRx9hxXrOfySRXbVo/8PwMx1qImBQI1oUY6liD/vZuPHTkI3KxeBRJnSGIESIGSGaMi+qpoK3D16lMLay2UjGCC7ykMtwYB1BjAGiacIRMBFY+U0sLibUCvOQV1rhArI2cFYEDrDGCwAMWl3Dh3vchnhlH5/VbgdCCnYNtRGjfvg71Zw+h8M3HJNneTkQa5PlQSrdiUFZgrUHErH0PrHSdtW6w0jXWfpO0H7EXxMoPQhX4dfYTVgdp7ViDiBuBl1j0/KCsg0TS97N5P0h7vpeINKcsQYEdLz8IbBlkCWRbBBM5kaROKF8nfd9L52IbBt2da1dsXHujx2LhkwbEoje/Ct1t7fj6sx+Q8cXDLukl5TvbFVwrQkM62bk56Se8sFETBSEFksBLwJlwell5gebJU4uoVcGeJpjlvEJrBKl2htJ5iDOIbQ0kYLEQG4MSAajeQFRYgq00IFEMFxmodBLZjiwm/+9nhcnBiYOIgTgLEQvnDGQ57RchC+sMrGmINYsiriZOLAkp51xdXDwv1kUkyDrnmiRoACDnjFjrPDhXA1knDknjxIlTeTSjBKxt+QW7HNc7gGKA4KSvr4cWv/y1KKrUO4ml6nuZxMTUs416OGO6OofImSYUEZxrwtoYlWgJSZ1T7MAEAwVmcnAEu2SsaWvP9mYTOoMobIBZASTwVQJiw4vfBnj+4a9Mu0qpzsmAxEiL1FEKXq5DEascOVd3Lp4XsXDkWtlyswka7EX7tiuxNDIBAsM2IrStHUDl2eewdOoMVJCAswbiBCLLjh9iRZyFQJaDcxZB6Jw0RCQSuJrA1khsTYSsgJ1zVANBE3l5Ji+tVHKQmJPC0jRCFQdiYiSIvDaKrcdGwEZIWYAtgS1BmkYGtmyixoNfL174k788mcxk0+LQRaQQNpcmzo4+EXd09oLA0ESoVovIJfJY13sNRXEIAoNBwsQQcTURM2+tdHS1D3Vq8hFHoTAIHvvwNVBtzE+2ACbCwpkjC3G1PusnkxDbAhgEcCqXVzoIDGzDungGTlrUolJwYYy2DWthIoYrlKFEAayQ7Mhj+uGHDNk4FojAuRjSUmNyYiASE2DIioVzApEmCZpM0ERSAcwExM4IIRQXO9Oozpl6bdY2Qg+xtCFGwoZx3jVqi6ZeW3CNRqQEHoGTzCAGi7YEZQlsADYC1CLp37KWgpGTc6d/47/+nyCTOBHD1QXcCSCfTGbSE7MHq9Y1kE91gg2DnEV5aQkrOq8EsQJDAeBlwtPMGUhRnAt6OlZlxQLOxGBySKqAgAhL5akxANB7nOO9RJGr1c/5fck1LcKHmWDES2WTXrLdjxulDOLmRUkABCYxDqZRR2b1BoRTC6CmgVOCoKcDUi6heuo06cAT54wlcTFEKhAxQlBMSoss0+nO2RYDisBBiiR2UUQigDPkoP1Me5sMpHsU3CVxcUWnO2rsZfI5WbtWKzVvGBHFcRDNLyw664y1psSORBuBMoDSBNMI0b15kDILUzj0jl97wsa2whRmg0R2g2FKsQMpFfjN5qJdWDwv3e3r6VJ1Hlp5WCzPoq97CJ7yJJQIHmuBYrg4HoW1C7C2vadtsKteq0CcEBQkkcioMKrKuflDIwCgH30UDMCoWuWw8tULoUjYCZyzwpkO8vI97VF54rAJfI1GybBO6yCbkOQ12ym5dh2Wzs+CjYOJHdq62xCOjMIVS+SlEk6ca6Cl83GL0CRxzkUizrATFhENJ01RraRZhDyIypHGXGO+YNf+4puv6f7Ze5LNxeo2gRIjVsQpIgnvhCiohAd/ZhLPvu2X/q+LGmOAGM0cayfQYLH1EB2r+pGTcvzsb/zG/fHEXENnc1u3vu7nnj/6pa9M2vLSjNKJNa3GB/Zmimdozfod0KShSKHZLCOQDK4Y2EVjhcOuETelGUeIXTgT26juBVmVTfe0l2YXWwSPY5dNtlEclQsTIw9OEAgaj97b8orF+YPaCTjQhEYMC0AHKSTb+4cqI6F19Tp6X/HKRvtNO7MqkYGwj+ZcCdHcIlhamVsykcL86JhAbEStIgcLkUCEW4QxmiJSFwcIJOfgPAGFgI1AREycFyt1EBrSrM/qnp75YoVWzB2ehvICEtMgtBhZQBQyfW3S25YjsM4zK0WMOhk4WEDqdfRsXSX5VMwHf+W3HqodPvj50MmWG9/9B28avGlX96lP33fOh5cESBPIKuXxUnnKaK100kvC2BBwDvOLl3BV3524ceAF3KQq5iqX5KHTnyiUwjFvqGdHW9rvTs2UjopmTQIruWQbymFxP4AlJ471vlbEgfLJZw53XnlLrNNJz1aaAgYRCfx812b2cxvYRmAvJ1Etg9qZi4iqdZBxYK1gqUXVkXaojo8a2HDJGC9wxtRcq1BnCTAi0gQQOxuGSjraWLx0bOozyrg5gUrZFqPtsVC7EVNnsXVTbZJbajiVMC0KcDnnczaCqSSAJCO2cVtk6oFx5UVWqIbVCNlV/ehOCD/zjv86UTny7LkQvPnqd73rxf2v2t1dPXnCiRiELiyx9QskKi9wUqrNR9Y1dSJIo1ZrQLOHcnUSleoUUjqNjnQvsn4XxS5K2DjKDPVsvSKpMqhXy8IAEWlJ+klMlhYOAcC9dzzKGnv3OojQWaJLN7/yzef9XNuW2kRB2Gc2MAg6+vM6kduGqHxq7sjB+U7Vm5MwhKeWeQdpOT7t+a2+Jy/rBSu29GrPd9ZJklpFECIRETgLgYUIvCCbJt9Hvn/LtYJ4SQArAibmvFIJLxEMxCaEL2EIjmOG34oywWglDtYCcUg2TiGXX7FNu9VbnLe+wgtRKntrHhidxf5f/p3HC0efO0uOBnf84jtfsvZVr0/NHJyQLt+n/ty6bWQsmMgXJx5I+QTFyjokPQ8NESgmeDoAE2BdJJV6kUfmnl1YimcaYN2zbsX2lRLFiKMmtKeQ8PLKuIYslM9+CwBO9swLA8DuVrhmTHHpQJDJwhE55xSsjcRv6+dEe0+ng+5y5amLCGsgVmgNnLQesAImAYcxXLMeE1B1gohJCIAloRigmMACggcQiTVFF9eagMwTVABQhoiEwQWIVCGcgJWUWk7DyQnIGFBsgeX/Y6tADmAnEQmsA+X9RKbbmxyRo7/5W3+3+PS3PiWN2sw1v/zOG7e/9RdShQOjzq9aCqCJiTuIdRuIPAJbJqlZ16y4sAFfBWAWKELruFolIKcVoWGLB4yxZc9v613Zs2FFsTiHZVZP8skOCuNKcd/YXx8CgOHhe5wGgCMveYcGYJsXzz6THdr6c+QHoDhudQUkUkj0beivTp5+PCzOzkezY7cm+jf7xi6TQss1OOM8sZGh5uzoYnNy5DQFyRzEOQiWW/lEWh2+pJyJKkG2E+muddctjB/+kuel1zsRRWIX4OIp1oqaM8V+hK/9aY1AwwAcLZNJJC11sICGJ544WiyNftk0KkUTmbb0M/t+rvKJMwcLzz39IHnpjTf/1u+8YugV9wyNPjbiqBhzcigrhBrNVMemYKIYUIogAkjNxkaFcZRlUcIAKSK0dERBkeKmWZKZ8rnjNqpPrOi7+id621Ylnjt7ULTyyFnYtky3qkSXDlanpxfu2y3qnmFqAYzzrSbu+f2PPJraflvkZVO+mS2KU4QYFpne1W0LhEUX1gtRYeK837l+qxjnoJkJrQoyhxaICCqRXiKta0r7gYjEdLlOKnAgIhE0RVBWys8TCQWJTB9TkHJwIQR5wFpSXFd+3TG8kB1pchCyrc8halVe2AoURALnk+9nVksUlRO5vDf5wFe/6ZyZDXL9r77h13/75qHnvbL94qMXhBuGlVJA5EhbDV8FSedUmyKKWvmAZAEonwPErk5MCmqZgnYiooioGC5NzMUX96NaCLetusnjOIlScVE89ggQpJIZjM9PfROAfLP9QwzAMQCcP/9AKCI0s/+Bs7JUfi7o6oETcso5iptNSXb054OuwaQir6dZnvm6n/TgJTNwVuAsQI5gGg240MFPt1VdHEfi0IRzRpyLYV0DkBCCKkhqxIiJtKfocvAuNWJUmKjcqmpzDkCgiZcQWZAjkCOwBZRxUFagYgepRiStxtI+QdwgxOedqR3iILftzt/5/Rdu2PWq9sknLoiuO/I8BTaAigGyTuAQEOBEbI0gWsSlPJ0MkjoBEzWhpFX8IRASOuMG86sQmsXTjUZVwJneLStuGipMLcCFTZCI5FMdKrJLcnL6wScAoP9DUxaAfHs6/Y57H1UAjFmY+UIiSEIUtcidsOk404X8mqs3xHFppLk4ZX1baHZvXEF9mzeIUhpoWrhmDNuwCNo6usRIghkicJFzriYEYxqNsLm0EIeLxVpzcUE16vWBuGH8RmFB6vNTp6vTl840i4UyCfkMpOBcxZE0ETmoGFAGoFhABpCmhW0YSXd3kKnWSKKw7nFq0ES2Jze0fttdv/NH2zs33qLHHjsrXgzymeDFDG0J2hA4dhBIDBEo4rwQs3NOsn6HyuosorgJYgasxbqO9di+ahNTNpQLteN1iKih/qvWdGVXb5qZOiuamZ2z0psdRC2aP37k+PCBPXuE92KvAK2qMgBg38m/EACYPvLE11f0b3qPn04ru1iEOGFjY2T71r5ghhPPaKXsuQc+dSRx8Jmbt778Dc4LfGqWKoABRUslpDsHe4n1JbFinZMGEyIJQ8lu3DqU7B5cy77MikUOfrY/EbQFwfqOjUEqlQcY8eLSUOG5/aNO3JIVU1GOI44tlHEi1hGD4CID9lkGr99MrjASHfnoB+43tUohSGa7SgsLtPOX331VbuDqxMV9x1yQSnKL8BYwBGIFyjp4MREAC4KCwGniwIqVvvwqp9hHbCMQE5TTyCc75Cvn/haHx58q1njhDEyYv2bLruflghwtLs45rTwClMuksjw6u/8hAAaPPqqxPOz494sshoftHhHeS/TswK0v/1aqY+XNpfmCJVYqrFVd28DWrszg9tdG8yc/pdPtT0ezoxtLkxc7g0yf1OM5UvAQFsrS0bc6wdm2QRc3zhBQEc3SXJo6vWHXr93QdtOL+uvzs/2sE3DGwLkYbcq7XogRZFPwzQLmjh2u6LAxp/xkHzVtgiMLZw10zDCxlY7BPhnY1MuXHv1y8+Rf//n/RWXhmG7vWiNkE8r3+j2rknahAuWItGkZoMtdR7CANgTfCBjCshzxESCwrNZ0blXG1AExYGikvRwazZqMzp9lQ7WnPSXHPNW1c+u6G24qzc+KmJjF89CW7FANW7ZnZg/8TcscPOqwrwXrP9gUcnIYBMDyzOQn/G0bd1Y8DTaEOGwCiQHp2XbDytGvH1vvpVVow8LnSxOnXt9/1fqALUFrjWixgsTK1cj2r/WKZ58a9RPZpjjkhIMBiSK/PDYj0wdOi/Y1OWdbBU8WgSVJ9Lehb20iFgmPGnZNVnqtxC7JMeBqhkSRDGxdTxk/pOMf+L3m+KNf+bSxjZF0Z9+NCm5K2DWFxGnjvCQ09LLNJuuW2zsAMYA2gIoFLOxDRBFgrLg45eXU2vZtWFoowGMfToCOZLcUGjO01Lg0KRx/qVqp9G1dd/PaTf3bceCRA+L7PokT29+2mpfqo08dOPnho7JHmPbSt2fp/sGGkOF7yGHPHi48dv/nqDK/FHT0KmeskIDrS0VqW3fVQDLfZUyzPiuKR6oT5xZ8AoJkXpwF4kZM1cWq9K7e0RcaE7OmSJOEWvttLpYcGyENIWYmT3nQSkErTZqZtTCzUQT2PGaGc/EshCIXG2kb6nKrdmyjaOSZ6Sf3vuPLFx/+3J8D6Fx180vedPsv/ParVTK/g52kGFJh4VhZgnYEZQTsBMoKtG0RQDoWeDHApAJmrYn9ILKNytqO7eWs6kaxsgCfA3jE6OnolAu147QUFh9WniyZ0mzjtqtfsb65aFBamodSGlkvj2QqSReKJz4OwL39Kx/6B/uDvnsFi1w7PaBGj3951lXnPpnv7YEjshqERqnodLpL91x159W1wviUDtKl+sLkSG1hHLm+frGxhRZGYXxSMn1bddvAxu21SiEOne2M4DpcFHoSxRBjCcYCdrmGZxxcbCHGANb51th1UdwMokZxBA6l7sE+6so6de6Tv3/m4Pve/fnyxbOndK49s/2n/tNtd/znvWs7BrYEcWQ2RM50xnHENoxFRQIVt8DUhuAZAi87Si8CvFjgxKlIrI4lSoiRxPVDL0otLszC2CacWHSmu8Upw6fnDszDo4ul8mKweu2d/Zt7b1p75uQJYVYs1kp3xwCXzMXpx05/6DMiQh869PZ/MPn6j5YJvax/yh4CqPDEZ4cH7h74hSCXY7tYhHWGqoWCdG268caJA199BNZUAd1k0nCxEEmr6SIsljisdGLoyhdfP2/1ai/X1RVnKuJTxkOz1VvBtpV3AGjlIK6VnanYk56eLTdRFG522dVVO7e47sJXPzl67kufOB0vzpfET2xdec1tPVvvfv16L7XOnzwy47p7wP0d64bYmLamLlUScZCXRgS2IN0KZaBkOdWxBGUI6dDDqvRG0tComyU30LM50Z9Zr09cfAJKCwQGzlgJOEPJVPqsVG0lbsSbX3zTT79ERz4KcxPiJQJiB9fV1qsOTn/pc4uL58vD90C1LP331mDs3bvX7RGh849+6rHm5Nkn8v2DbKyxnlNULhREtQ3mBm94xd2NcrmLEZ2YO3mkWLk0D+VEnLFQBJTGxtHRf2060b12dbO2IDaqF10YGZhWT/Dlv8kK2BIoNLDVUGzDOBPWJ8Ko0jCKgtFHvvjAsQ//7ofqU+cfT/QN9d/0k79yy6437t3KzW5/4pkTYipN5ghohOWlRlxHwzYziGL2l7VVWcAzLVA9Q/AswYsJ0jAoR8XGYjwPQ+A7N73Smy+NIrYhPFZgJjSjGp4afwhT5ZGD4ii/euX2FTdtfv7VI+eOCROxs6H0ZFfSUjRXe+bCZ/4IELpn+N5/NFL7T25p2nvPMAEkpbPP7fVcQxLZXItzMJYrc/NuxZW33xJ0DF4DuKnC6ONPmvokkXgCa8DCiBsW1ZlFGdy0y1br5bnF6ecejuNGmSwAA4GVVqd7aGDD0HnprOsaXEmmVrTF+dP7i8WRfaWlS/uXFsYmvHzfNdte9taf2fXW9+7qWneHN/r0iCuNzkjKDyhBPthYKVanTxdql87PVyeXJG5K4BS0pRbIRqANlv9N0EaEjGA+vHTxYunU+I6Vt0NpX+ZKY0j5HgQCFu3EYz4w8eXPzISz43G1ol952xte5Icsc9OTCDwPWrQb6FzD8/WTf3V2/PFR2QP6pwbF/+k1WMP32D3i+MzX/viR5tSFh/KDq5R1xiqlUZ6bJZ3pxfqdd19Xr1R8cfVDpfkDD7FYFgeBAEp5KE5MgaRTrdpwe2DjyHo6WSTTIi1N04g1ziXzKfRu2MB9q7u4cfHJpdNf+MtjxCwJL1WHdbZv662vuuMX3rt7/W1vuKJ0yWL64GmYRsxEmjgGlHPw4BnN2k+IrmhFZeWItQW85YhBLzs4Ng5sHLQRUqIBh/ZV2XX26s5bcX70BDEzwAoE7VI6w5cqJ06fKB9+UDUb81dvvXPwtvUv6z5y8KAwEzlnpC+/hmt2Yemh0S/8ye7d9yna+0/vmPiee8b23gtAhAonn36XL/U46OwkFzuQEE2OjrmBK+/q61lz1XbTbF5aKh75WL18ds5TSZBjgTiwM5gfuYBmtZYgpgixiI1i0YmkdK9YRUMbN3I6i7B0+usnjg2/58jxL37gUHn8xLNEKAso26xVeeUVO3tzuS2YeOq02LkqApWEdgyOBGQEbAGOHIOoQwhJBjEZJ164bCJMK+7Vl83DZVMRCxi6S5xaeXb8JKrNcquVAECKkyi5gntm+qEvZBKZZhzJ6t03/5eXzozNydz0JPlaw+O0HepfS5eqJ/7s1KnPXWwfKfL3mrj/3ovc9pLbes+93uhD7z9QHT3y5e6Va1gAy1Cozs1Seakpa2/b/QIbVbWv0p1LhYNfc1GTnFVOwhhkrSCMXbNULqmEnzGxXZnp6Kbu7pwylbPjF5/86wNnPv2e4VNfe/9XSqef/GSQbp8c2PK8Ozyd7ISTDJFSbKnQWKgAosDKa80hOmp1kVsGx8vps6AuRBpCvhcLayNg56AtoGwrXLscsrEh6BBQSnPkIheGNXikYSILY4x1HvPh+cefW7ILufL8ZMerdv3nV69r395+9MhTEng+xSaUoe61aqJyIvrk03s/smfPHv7QoSn7vWD8Z1cSnhw+aUWEujbf+a6tXWtf3N6/KlEcPSeaFU2dOSObrrm2bcPz3/KmMw9+6CPpdpUqLj41vmLzz6xU5FAqzHCrBmuzOui+pjZxqlifOj83N3HoS42J4xdcFAKpnN+96vqtnWt2vKZr7Q0rg2TS3//Z9xim+LiQrQMq1I6hbWsmjtCaoGC0HKSKARWSABAGpcDksW2FYdq2+FyItMbGCIBr2WFmAgmRUr7nKYXIGAxlV0tPbkB9Y/JTpeOLT35LgabXr7zlJ+7Z+eYdJw7udyZssOcHyOq868j1qG+cHb53aenUxXtxL+8F/SPb+30BDAzbO+69Vy+ceeRM6fRt7+7e8RN/WJ5OGWk0NWJDk2dH3PrrX31DcfSULU8efaDGJ6YWJ752R3v3FRu0KjYKU6fmonByTAcJf+rUA98Ia6Wk9lJeqnfzdd2rdqTb+q6+Md2xaiAyHsJKjABWCFIBE7H2hyQ2SYpbALGV5e7xVms+uWUzEFkm4RzI1QEQWWEdoaXhRCAHeMQtwt4KlF7ulSANpwjWOWzIbnOUAR9YeGDq8PQ3PhL4Cdusx1e8/RW/eXtcasrE2FlOJhOIjbHreq9WFxaf3v+Fg+/9veWs7Z/d7/MvLtXct3fvZY7ifTd0b3p175rNt0wePWI97avy7ByXu7tkx0vffMMjH3/3dGCaT0yMfflvZ8YfWsNKCDYW6ETInGxP5IZu7ll/RybXvXFjtmuTzyqLZiXE7OisNKtV5Nu7qC2dIwKSDNWvmGJEjp1xrbYnRquyQAINQOzyRJRholYPPDNxwAYatnVStEWLMF8uCigrIOu+XddjK9jSs0100udPnfzj5tMTX/7LfHv/ierFc91v/9k/+/mtPdfy177wRUkm0ohMLENtmxBytf7MyNfeSsTuXtzL+BcWKH0/yzRl7733QkQwcfQLb6Zovtk+uBpRFImvE7h44iy0P6SuefFbd5WKk7VMsj/pe/4J5eVdqu2K5ydTa15rYnPFwMa7blp3/S9coZJX+qWpmsycHXFLkxMioSFfJ4ipNdGpwB4LKSEO2EJzLC27u5zy8uX42bXsKjkBExETaQIAB1GGoSxavLGV1nuXZ1Ba77dw4pANcuJ864bPfcieLh39Yk/7WilNT6y6+/Z37n7pFa9b9diDDzsTxSRCyPmdtq97UD038/CeJ85+5OhnXmvV3u9j79r3t6107153xx33qqmDw2cWTj/5G53dHSqZ77TWGJAQnXrmoOtesbPz2pf9+s8uTR2/BA46ITSU7di6xc+sXAW4LqXS9cpcQYqjZxHWG6SgWSufAL48JApEFrEJq9Y258UYK7HzlAHYGmJrQXa5FucEygFsHdiCYhdHkY3qkTWQWJyKqeXQvvNhXSuLdAQKCQqQuinL58//jTq3dPibYIzPl2cz2zffddXrnv9rdx175rCbXZhk7StAYDev3KHPlZ558BNP/tIH9ux6RN8zTN/TsX2nfN97d/ft22t27xY1PEwfSGZ7nj+49q5XXXzuoOHIatcI+ezBw+7Km151e7Nerp3Y94ln8h1dTxXnDg4EifYbmXxto9CIM6T8ALy8HubbIgKxFtp4GGzbtIZZBm1o2vIqH3AcQy1PqDFazq61gpUAx0g7HxtyV60jZxr1RI3zqoskjqGctEYKl7WIW72wICOwYgAhatgaVSpnTjVt/Ui1WeXB9rVb/us9f/DSwoVZd27kGKXTaYRR5LYMXqsK8fjFLx7+o59l4ib2Pfp9r9H9Vy02Hh4mJyJERG+96XWf2ty3bsvmyaPPWk+RaiyWeeS5E+7qW9/wkqhS6D1/9KHHs3n9eLWydBy22WNEnuesAVlpTdJQqxew5Yhal7EzMaqNRQuKTRwbxFHYqmQ4ByXL82fLo1LkHJQzsNahFBcktqFuNurciKp82YTwch9Fa8SqNV/NImCBgMSWwtlPOthnw7CW6Ur23Lr35z9whyuJ99yRJyWTSlMYNWWofZNwgOYjI5/52fMzT8zv2SO8d+/3jhq+W/61C42F7r2XACqcevx9Py31i/X+dRs5MrELAg/FyVkeOzHibnvJr1+zcfvzrisXp5d8Tx1qNgpfZxfWmZMQghC3RqEIBBZAw0Gj5fGrcTGsRUVTbRbCKGoKpPUa5QAlBO0A5QiX5/pcFGGpMReV4kKjGBdsbEIox60oA4CW1glR0iqWpv2Us75Qtbn4ISF7oNGYv5TRab735//yjnSzM3j8kUclSOTI2Bi9uZWmp2tAPXbhb3/nwUN/+OSeXY/ofw24/xaAgb173e7dr1WliweevXji869K+HXbs2ojTBxLkEhhduQSnz9+wd1052/evGXHq3cUL52O8+3dC9MXHrq/MnvCBX4Hi2jXApaglwf4LkezmvxO5kSPx36SpOXpW9rbavBmcSCxyxqMVoTAmjT72tOeUszg5cr+5dk1iCB2kWRUTuZlhj954s9PNah0vFpbCrqTK3fsfcOn35mtdgXf/Pr9zlceGQnRkeyNVw5u9Q5Mfv59nz/8nvfu3n2fv3ff8/7VWwD/TSu5h4eH7e7d96lLhz7x4PixL765LaO5a2CTM2EkSd/H5PkRPnPyBN246z+/Zsdtb351sTCzFlHp2KXzH/vDevnZZuAlWUGEnRWSyy0TLTtJzD4LaRBYi5BnXcueXjYRIsvavPx6d3muWpiIFJYn6xkMFgfrBM46l1PtNNU86z5y+N79B+Yf+0IjjFau6Nxy47te/9HfStXTbQ89cr9opVicQdZvj9etuNp7ZvJLn/nrx9/xa/ftFjU8fE+M5Tazf438m5fLDw/fY3ftekTv2/e8j2tKpldte81fwKx2xekLkgoCLoxfojMR3PW3/uJLk9mO1d967KOHs5n8xPzMF/5MmvMv7+i4cTNTAtbFwkKkRaDBIGpNVIBArQjAQcmyTaVlYOEg0grXYN2ypl5eR0CtWREhWEsIRDntZfho4eGpr174y0+EXnXaVqsD12+5a+evvua9t1QvNbHvyQcl6QdkbISk12Y2D+7wDs48+IWPPvKWn5PdomiY/s0LQ/9d2/v37Xue2b79demjz7zvL1khXrH2NX/FWIPi9DmX8tK8NDXNJ2Ljbrj5jVu7O1cn7v/Kex72wDMLCw9/NAxntvZ23fGTyUR/0sWh02BiEeIWOU683I+0PPkPJZdra61RIRGBWk4ghCEQZyCiIaLFGYizLh3kuCFVfnTi0888fPGv/jyV7FtRmyu0vfLOX9r5phf88i3jp0fk2cNHkEokKLIRcl6b2bjyev1c4ZFP/5+Hfvpndm56U2bFUzcbAI1/EYwfBsAAcPToJ2rL4duHNenywMqX/403uDUxN3naJv20qiwu8hOPfFOuv/H2ta957R8PPPTg7/3vubnzVa3OPD02MdUY6HrxG7ryV6U0B3CxceKco+XwioRaGkuuZRpkeY6aLg+uE6i1gYDh4AQ2NJFhccTZoI0nGyfjb4x/Yv9oaf/XNKfbTXlx/Jde8+fv2rX1ZVuOPH5AxsfPUzKRQmya0p3utSt7t+vTxW998M+++ZO/sBwtVf69+PxA7j8xPEyXzcV9Lqwvrlj/8mF/9bVtMxPHTaCUto0mPfXw/W7rVdclXv2a9//2oac/9sWDhz99IZf3pibmv/jpcuPC5nV9L7o2k+wPRGxFgBSIv709RUtr/4Ja1uZWHAwArrXNBKxBnIIjCVSKG3EVT4zfd/iJhc+ed655JmrY7IaBHc9/+wv/2w0DwbrMvgfvd9XKEieTScSm4fraNqC/c4V+dvaBP/rgIz/362+79qBHROYHgc0PdEHztdd+0Dt06O3xuitffc2mzW/+jPJXrJ8cO2YkamjFQBiGsmrVZtq47UpcGPnG4qOPffBEWC+dUwEmfd1eW91322umC4c3Mjgfmqbs3PjTWJW5mgoLE/CV3wrXCGBqraHJBjmksz4+ceR3xZKh2Ma4ouOG8aVw8osH574xqjlLHKvrXn7LG6/fvfPt6xcnFnHowJNOwTJrBWudXdO1XSXTHp6b/8avfOyxX/nT3bvv84eH/9wB+/7jAQy0bo0zPHyP7era3H/NLe/5eD674a7JqbOmXiqoQAfkIiOpbLvsuPZGFi5i31Mf3f/skS9+3Qv4HDPpZKJrk69zPynA6tvX/zwGExvt3OIIB16KCK14VhHDiJM23SZt+QT/9bH/hbpdKjobP1mK5540Lp521Wr7lhW3r/2pu375567svy5/9NDTbvTieQqCBDkbw0fCbOi9TldQWNo//Xc//5VDf/CF5Y7I7ysF/n7lBw4wAGzduts/efK+GCC+5fb3fbh3aOcbK6UGFucu2AR5yjmBc05Wr9koq9as58npA6NPHvzrj45d3B+m2zuagcqubsbhuptXv/aF27ruSJaXSgCMIzhWxGBANKUoG+RQdOPuc2f/9KuxhBNCdrZcW0ikVTu/ftc7d1y39qUvaCyWcOzYtyQ2Efl+AGNj6UoOuRU9m9RI5cDxh07+7U89d+mzJ25Y/7O5/ec/Wf5BY/FDAbglrRCXiOSqa379rStX3/UHWvfnZ6fOGmmUlacCCsMmkkktWzfdROm8wqmxB048fuC+S6X6pSOZbFfIsW5fkdvStTK74yX9mXUdPlJgIlHk0UI4El0qHnvmZPHxrxoVzlYa5V6ixI5dV71q093X/vT2DqziE88+4WbnxykRJMmSQDvPrO7aqoO0jzOFb334Q4+++VcBVHbt2qP37dv7AzEJ3y0/RIBbn3/TTe9MPP30Hzf6Vt66dfvWt/xZR8eOO5cW5lBeuGiZodgpII6kp2cQ27bsoIgKeOrYF8aeee7zDzcak0/oVGfeZ50byuy4blP7dc8P/GxqrHj09LnKt4ZL4fwYmrUiwjB//VU/c/dLr3/d3Zt6r01ePHsKZ88dd0aEA0Wwxrh8okdW92xVc/Ho1NH5x9/xlWf2fHb37vvUiRPD6uTJ4eiHBsAP64P/XtYHQ0M7eGJiuAHAv+6md/3ait7bfjuhe7Pzsxdc3FiCpz2WGGCIGxpaT2vWbaDF8lj07PlvPnHgxOcO1CqXTut858qkzl+pWXtVUxyLG41xRDa6Zssrd961/bW3b+i9enBpZg5nzj3rwmaTfc+DFSM+eXaofbPWSQ8j5QOf/vCRd/0GFicnXrz+T4MjlY/o2dmjTXxXs8gPUn4EAF+WPbx79700PEy2t/eWbddc9aY9Hdktu03oUCxctBKHrNijyLQG/lYOrqHBofWomZnqmfEnnvrWsb/jQnXyOFiqSZVbecXa2697/hWv6V3ZcXVHeXYe5y4clXp9CUHQ4pi1dbarbY3qaxvAdO3suQOTD7z74aN//GkC4bW7P6OGh+/5oYH6nfIjBLj1fdde+zZ96NCHYgC49tpfeuXKvjv+Z1ty7fbaUgVLS2OWJGbFIBfH8FTCDQ6t5TXrNyNE0R48+Y35pepc9bYrX75ybfsmf3ZyBhfOnbbVyiL7vibFDmK1bUt1q4Gu9ai66crFxSPv//jj/+UPASztvumdyeGnHzPAIYMf0o1J/tEB/yi+5B/LHt6z514sU3/Z22/877/Y37nzlzN+f3+tNIdKedYyxaxYkbUiSisZ6FvDA31rkOQAxcVxTEyMSbPegNat8Wxy4jKJLjXQvgoNWnLTtbOf+dbYR/acGnns3Hdp7eVj/v8zwC3Zvfs+BbSII6TQf9fVv/eO3rYr3pL1h7oa1QIqlVnrJCbFiq2JQSKiSUGMUOD5ICJhq1wu2a5680MIUXZzjZHPHxz//B8ePn/f0wBwedoHPyJAv1t+rAAvyz8wG93d3X3Xb/nNd/Rmr3xjNtHf36yVsVSZdjauiQbz8u0InGbPtad6dE92CE1bjBebY587O//A7z987GOHAaBVUod8r46bH9nB/Ti//LuEdu16RO3b17ojYjLZMXjXjf/zp7rT696W9/o2oumwWJ2EsZF0p1dQWyqDelioVM3cR54a/fQnj4x89iDQAvbevfdi77/zFjk/KPmPBPBlod277+Ph4d2X77CSefFNv/uCvvy216cp/5KUSiWaUj+4UD7/d/tOf+Rzk4VnzgEtU3Bi+F75jwLs/xOya9cj+juX+l5/xduuu/vmvS/CdyjG7q17/D34j3ez1Mvy/wEV/yC5Oz4kkQAAAABJRU5ErkJggg==" alt="" width="19" height="19"></span>
+        <span class="ord-lbl" data-i18n="adminLbl">الإدارة</span>
+      </button>
       <button class="ord-btn" type="button" id="ordBtn" aria-label="طلباتك" title="طلباتك">
         <span class="ord-ico"><svg class="ic"><use href="#i-tag"/></svg><i class="ord-dot" id="ordDot" hidden></i></span>
         <span class="ord-lbl" data-i18n="ordLbl">طلباتك</span>
@@ -1194,7 +1208,7 @@ html[lang="ar"] .legal[data-lang="en"], html[lang="en"] .legal[data-lang="ar"]{d
       <div id="sellBlock" hidden>
         <div class="field">
           <label class="flabel"><svg class="ic"><use href="#i-tag"/></svg><span data-i18n="fSellDevice">نوع الجهاز وحالته</span></label>
-          <textarea class="area" id="orderSell" placeholder="مثال: iPhone 13، 128 جيجا، البطارية 88%، فيه خدش بسيط في الظهر" data-i18n-ph="sellPh"></textarea>
+          <textarea class="area" id="orderSell" autocomplete="off" placeholder="مثال: iPhone 13، 128 جيجا، البطارية 88%، فيه خدش بسيط في الظهر" data-i18n-ph="sellPh"></textarea>
         </div>
         <div class="field">
           <label class="flabel"><svg class="ic"><use href="#i-wallet"/></svg><span data-i18n="fSellPrice">السعر المطلوب (جنيه مصري) — للاسترشاد فقط</span></label>
@@ -1208,7 +1222,7 @@ html[lang="ar"] .legal[data-lang="en"], html[lang="en"] .legal[data-lang="ar"]{d
 
       <div class="field">
         <label class="flabel"><svg class="ic"><use href="#i-info"/></svg><span data-i18n="fDetails">تفاصيل إضافية (اختياري)</span></label>
-        <textarea class="area" id="orderIssue" placeholder="مثال: الشاشة مكسورة بعد سقوط الجهاز، واللمس شغال" data-i18n-ph="detailsPh"></textarea>
+        <textarea class="area" id="orderIssue" autocomplete="off" placeholder="مثال: الشاشة مكسورة بعد سقوط الجهاز، واللمس شغال" data-i18n-ph="detailsPh"></textarea>
       </div>
 
       <div class="form-actions">
@@ -1228,13 +1242,13 @@ html[lang="ar"] .legal[data-lang="en"], html[lang="en"] .legal[data-lang="ar"]{d
 
       <div class="field">
         <label class="flabel"><svg class="ic"><use href="#i-pin"/></svg><span data-i18n="fAddress">المنطقة أو العنوان</span></label>
-        <input class="input" type="text" id="orderAddress" placeholder="الإسكندرية، شارع …" data-i18n-ph="addressPh">
+        <input class="input" type="text" id="orderAddress" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="الإسكندرية، شارع …" data-i18n-ph="addressPh">
       </div>
 
       <div class="field two">
         <div>
           <label class="flabel"><svg class="ic"><use href="#i-user"/></svg><span data-i18n="fName">الاسم</span></label>
-          <input class="input" type="text" id="orderName" placeholder="اسمك" data-i18n-ph="namePh">
+          <input class="input" type="text" id="orderName" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="اسمك" data-i18n-ph="namePh">
         </div>
         <div>
           <label class="flabel"><svg class="ic"><use href="#i-phone"/></svg><span data-i18n="fPhone">رقم الموبايل</span></label>
@@ -1765,6 +1779,35 @@ ar:{
   delPickup:"استلام من العنوان", delBranch:"تسليم في المركز",
   shipNote:"الشحن بيتحسب عليك، وتكلفته بتتحدد حسب مكانك.",
   adminLbl:"الإدارة",
+  priceChangeH:"طلب تعديل السعر",
+  priceChangeB:"المالك عدّل السعر من {a} لـ {b}. المبلغ المتفق عليه {a} هو اللي سارٍ لحد ما توافق على الجديد.",
+  priceChangeOwner:"السعر الجديد {b} بانتظار موافقة العميل — الساري دلوقتي {a}.",
+  cmpStageH:"خطوات الشكوى",
+  cmpTakeBtn:"استلام الجهاز",
+  cmpInspectBtn:"تم الفحص",
+  cmpTakeDone:"تم استلام الجهاز · {d}",
+  cmpInspectDone:"تم الفحص · {d}",
+  cmpNeedIntake:"ابدأ باستلام الجهاز في المركز.",
+  cmpNeedInspect:"بعد الاستلام سجّل الفحص، وبعدها تحدد مجاني أو سعر.",
+  cmpCustIntake:"الجهاز عندنا في المركز — مستني الفحص",
+  cmpCustInspected:"تم فحص الجهاز",
+  cmpPartLabel:"تكلفة قطعة الغيار",
+  cmpPartNote:"الإصلاح نفسه مجاني. تكلفة قطعة الغيار بتروح للعميل كطلب موافقة لوحده.",
+  cmpPartAwait:"قطعة غيار بـ {n} بانتظار موافقة العميل",
+  cmpPartOk:"العميل وافق على تكلفة قطعة الغيار ({n})",
+  cmpPartNo:"العميل رفض تكلفة قطعة الغيار ({n})",
+  cmpPartAsk:"قطعة غيار مطلوبة: {n}",
+  cmpPartAskNote:"الإصلاح مجاني، وتكلفة القطعة لوحدها محتاجة موافقتك.",
+  payCredit:"دفعة زائدة (رصيد لك)",
+  payCreditNote:"فيه رصيد لك {n} Pi من دفعة زيادة، هيتحسب لك لما الإرجاع يشتغل.",
+  payOverOk:"المبلغ أكبر من الباقي — الزيادة بتتسجل «دفعة زائدة» كرصيد لك.",
+  payKindOver:"دفعة زائدة",
+  cmpFreeBanner:"إصلاح مجاني — المدة المتوقعة: {d}",
+  cmpFreeBannerNoDur:"إصلاح مجاني",
+  errNotInspected:"سجّل الفحص الأول، وبعدها تحدد السعر.",
+  errNotReceived:"لازم تسجل استلام الجهاز الأول.",
+  errNoPart:"مفيش تكلفة قطعة غيار على الشكوى.",
+  errPartNotAccepted:"العميل لسه ما وافقش على تكلفة قطعة الغيار.",
   confirmNeedPay:"كمّل المبلغ الأول عشان تستلم",
   ownCmpFreeDur:"المدة المتوقعة (مثال: ٣ أيام)",
   ownCmpFreeNeedDur:"اكتب المدة المتوقعة الأول",
@@ -2025,6 +2068,35 @@ en:{
   delPickup:"Pickup from my address", delBranch:"Drop off at the shop",
   shipNote:"Shipping is charged to you, and its cost depends on your location.",
   adminLbl:"Admin",
+  priceChangeH:"Price change request",
+  priceChangeB:"The owner changed the price from {a} to {b}. The agreed {a} stays in effect until you approve the new one.",
+  priceChangeOwner:"New price {b} is waiting for the customer. Current binding price {a}.",
+  cmpStageH:"Complaint steps",
+  cmpTakeBtn:"Receive device",
+  cmpInspectBtn:"Inspected",
+  cmpTakeDone:"Device received · {d}",
+  cmpInspectDone:"Inspected · {d}",
+  cmpNeedIntake:"Start by receiving the device at the centre.",
+  cmpNeedInspect:"Record the inspection next, then choose free or a price.",
+  cmpCustIntake:"Your device is at the centre — waiting for inspection",
+  cmpCustInspected:"Device inspected",
+  cmpPartLabel:"Spare part cost",
+  cmpPartNote:"The repair itself is free. The part cost goes to the customer as its own approval request.",
+  cmpPartAwait:"Part costing {n} is waiting for the customer.",
+  cmpPartOk:"Customer approved the part cost ({n})",
+  cmpPartNo:"Customer rejected the part cost ({n})",
+  cmpPartAsk:"Spare part needed: {n}",
+  cmpPartAskNote:"The repair is free; the part cost needs your approval.",
+  payCredit:"Overpayment (your credit)",
+  payCreditNote:"You have {n} Pi credit from an overpayment. It can be refunded once refunds are enabled.",
+  payOverOk:"More than the balance — the extra is recorded as an overpayment credit.",
+  payKindOver:"Overpayment",
+  cmpFreeBanner:"Free repair — expected time: {d}",
+  cmpFreeBannerNoDur:"Free repair",
+  errNotInspected:"Record the inspection first, then set the price.",
+  errNotReceived:"Receive the device first.",
+  errNoPart:"This complaint has no spare part cost.",
+  errPartNotAccepted:"The customer has not approved the part cost yet.",
   confirmNeedPay:"Settle the remaining amount first, then confirm receipt.",
   ownCmpFreeDur:"Expected time (e.g. 3 days)",
   ownCmpFreeNeedDur:"Write the expected time first.",
@@ -2834,6 +2906,12 @@ window.addEventListener("popstate", function(e){
     pushScreen(S.screen || "home");
     return;
   }
+  /* الرجوع من خطوة التسليم بيرجع لخطوة الجهاز في نفس شاشة الطلب، مش للرئيسية */
+  if(S.screen === "order" && ORDER.step === 2){
+    setStep(1);
+    pushScreen("order");
+    return;
+  }
   NAVDEPTH = Math.max(0, NAVDEPTH - 1);
   /* الرجوع بيروح للشاشة اللي في الخطوة اللي قبلها، والرئيسية هي اللي بتخرج من التطبيق */
   var st = e && e.state ? e.state : null;
@@ -2907,10 +2985,23 @@ function ticketHtml(o){
     '</div>';
 }
 /* صندوق الدفع اللي بيظهر تحت كل طلب: الرصيد وخانة المبلغ (بحد أقصى الباقي) */
+/* رصيد العميل من الدفعات الزيادة — بيتجمع من سجل الدفعات نفسه، مفيش رقم مخزّن لوحده */
+function creditOf(o){
+  var sum = 0;
+  function add(list){
+    (list || []).forEach(function(p){ var v = Number(p && p.overPi) || 0; if(v > 0) sum += v; });
+  }
+  if(!o) return 0;
+  add(o.payments);
+  (o.complaints || []).forEach(function(r){ add(r && r.payments); });
+  if(o.complaint) add(o.complaint.payments);
+  return Math.round(sum * 100) / 100;
+}
 function payRowsHtml(o){
   var total = Number(o.totalPi) || 0, paid = Number(o.paidPi) || 0;
   var rem = total > 0 ? Math.max(0, Math.round((total - paid) * 100) / 100) : 0;
   var repair = Number(o.repairPi) || 0, ship = Number(o.shipPi) || 0;
+  var credit = creditOf(o);
   var h = '<div class="paybal">';
   /* الشحن بيظهر سطر لوحده، والإجمالي بيزيد بس بعد ما العميل يوافق عليه */
   if(ship > 0){
@@ -2920,6 +3011,14 @@ function payRowsHtml(o){
   h += '<div class="payrow"><span>' + esc(t("payTotal")) + '</span><b dir="ltr">' + (total > 0 ? esc(piFmt(total) + " Pi") : "—") + '</b></div>'
     + '<div class="payrow"><span>' + esc(t("payPaid")) + '</span><b dir="ltr">' + esc(piFmt(paid) + " Pi") + '</b></div>'
     + '<div class="payrow"><span>' + esc(t("payRemain")) + '</span><b dir="ltr">' + (total > 0 ? esc(piFmt(rem) + " Pi") : "—") + '</b></div>';
+  /* دفعة زيادة: بتفضل رصيد للعميل لحد ما ترجع له */
+  if(credit > 0){
+    h += '<div class="payrow"><span>' + esc(t("payCredit")) + '</span><b dir="ltr" class="credit-v">' + esc(piFmt(credit) + " Pi") + '</b></div>';
+  }
+  /* السعر الجديد اللي المالك بعته ولسه مستني موافقة: بيتعرض من غير ما يبقى هو المُلزم */
+  if(o.pendingPrice && Number(o.pendingPrice.totalPi) > 0){
+    h += '<div class="payrow"><span>' + esc(t("priceChangeH")) + '</span><b dir="ltr">' + esc(piFmt(o.pendingPrice.totalPi) + " Pi") + '</b></div>';
+  }
   return h + '</div>';
 }
 function payBlockHtml(o){
@@ -3022,13 +3121,16 @@ function cmpSectionHtml(list, titleKey){
     /* مسودة الكارت: القيم المكتوبة بتتحفظ هنا، فأي إعادة رسم بترجّعها زي ما هي */
     var cmpD = cmpDraftGet(id);
     /* خانة التكلفة ظاهرة طول ما الشكوى مفتوحة، ومعاها زرار «احفظ التكلفة» (complaintPrice) */
-    var cmpPriceVal = cmpD.price || (Number(cpa.price) > 0 ? piFmt(cpa.price) : "");
-    var cmpPricePart = '<p class="own-cmp-plabel">' + esc(t("cmpPriceLabel")) + '</p>'
+    /* إصلاح مجاني + قطعة غيار: نفس الخانة بتتحول لتكلفة القطعة، والسيرفر بيسجلها كطلب موافقة لوحده */
+    var cmpFreeNow = !!cpa.free;
+    var cmpStageNow = cmpStage(o);
+    var cmpPriceVal = cmpD.price || (cmpFreeNow ? (Number(cpa.partPrice) > 0 ? piFmt(cpa.partPrice) : "") : (Number(cpa.price) > 0 ? piFmt(cpa.price) : ""));
+    var cmpPricePart = !cmpStageNow.ready ? '' : ('<p class="own-cmp-plabel">' + esc(t(cmpFreeNow ? "cmpPartLabel" : "cmpPriceLabel")) + '</p>'
       + '<div class="own-price">'
       +   '<input class="input latin" type="text" inputmode="decimal" dir="ltr" autocomplete="off" data-cmppricev="' + id + '" value="' + esc(cmpPriceVal) + '" placeholder="0.00">'
       +   '<span class="payunit">Pi</span>'
       +   '<button class="btn-primary" type="button" data-cmppricesave="' + id + '">' + esc(t("cmpPriceSave")) + '</button>'
-      + '</div>';
+      + '</div>');
     var accCmp = !!ACC_OWN["c:" + o.id];
     var cpPrice = Number(cpa.price) || 0, cpPaid = Number(cpa.paid) || 0;
     var cpRem = cpPrice > 0 ? Math.max(0, Math.round((cpPrice - cpPaid) * 100) / 100) : 0;
@@ -3051,6 +3153,7 @@ function cmpSectionHtml(list, titleKey){
       + '</div></div>'
       + '<div class="complaint-badge"><b>' + esc(t("ownComplaintBadge")) + '</b><p>' + esc(t("ownComplaintFrom")) + ' ' + esc(o.complaint.text || "") + '</p></div>'
       + cmpOwnerStateHtml(o)
+      + cmpStageHtml(o)
       + cmpMessagesHtml(o)
       + '<div data-cmpofferbox="' + id + '">'
       +   '<p class="own-cmp-plabel">' + esc(t("cmpMsgLabel")) + '</p>'
@@ -3064,12 +3167,12 @@ function cmpSectionHtml(list, titleKey){
       + '</div>'
       + '<div class="cmp-free-row"><input class="input" type="text" maxlength="40" data-cmpdur="' + id + '" value="' + esc(cmpD.dur || "") + '" placeholder="' + esc(t("ownCmpFreeDur")) + '"></div>'
       + '<div class="own-actions">'
-      +   '<button class="btn-primary" type="button" data-cmpoffer="' + id + '">' + esc(t("cmpSendOffer")) + '</button>'
-      +   '<button class="btn-ghost" type="button" data-cmpfree="' + id + '">' + esc(t("ownCmpFree")) + '</button>'
+      /* مفيش تسعير ولا «مجاني» قبل استلام الجهاز وفحصه */
+      +   (cmpStageNow.ready
+             ? '<button class="btn-primary" type="button" data-cmpoffer="' + id + '">' + esc(t("cmpSendOffer")) + '</button>'
+               + '<button class="btn-ghost" type="button" data-cmpfree="' + id + '">' + esc(t("ownCmpFree")) + '</button>'
+             : '<span class="paymsg fine-note">' + esc(t(cmpStageNow.intake ? "cmpNeedInspect" : "cmpNeedIntake")) + '</span>')
       +   '<button class="btn-ghost" type="button" data-cmpclose="' + id + '"' + (cpRem > 0 ? ' disabled aria-disabled="true"' : '') + '>' + esc(t("ownCmpClose")) + '</button>'
-      +   (o.deviceBack
-             ? '<span class="own-chip-back">' + esc(t("ownDeviceBack")) + ' · ' + esc(ownDate(o.deviceBackAt)) + '</span>'
-             : '<button class="btn-ghost" type="button" data-cmptake="' + id + '">' + esc(t("ownCmpTake")) + '</button>')
       + '</div>'
       + (cpRem > 0 ? '<p class="paymsg">' + esc(t("ownCmpCloseNeedPay", { n: piAmt(cpRem) })) + '</p>' : '')
       + payPart
@@ -3164,7 +3267,7 @@ function saveCmpPayment(id, full){
   var msg = document.querySelector('[data-cmpmsg="' + id + '"]');
   var amount = full ? rem : parseAmt(inp ? inp.value : "");
   if(!(amount > 0)){ setMsg(msg, t("ownErrPrice"), "bad"); return; }
-  if(amount > rem + 1e-9){ setMsg(msg, t("ownErrPaid", { n: piAmt(rem) }), "bad"); return; }
+  void rem;
   setMsg(msg, t("orderSaving"), "");
   apiCall("POST", "", { action:"complaintPayment", id:id, amount:amount }).then(function(j){
     if(j && j.order) srvPut(j.order);
@@ -3172,10 +3275,12 @@ function saveCmpPayment(id, full){
     setMsg(document.querySelector('[data-cmpmsg="' + id + '"]'), t("cmpPaySaved"), "ok");
   }).catch(function(e){ setMsg(document.querySelector('[data-cmpmsg="' + id + '"]'), cmpErrText(e), "bad"); });
 }
-function answerComplaint(id, decision){
+function answerComplaint(id, decision, scope){
   var msg = document.querySelector('[data-cmpansmsg="' + id + '"]');
   setMsg(msg, t("orderSaving"), "");
-  apiCall("POST", "", { action:"complaintAnswer", id:id, decision:decision }).then(function(j){
+  var payload = { action:"complaintAnswer", id:id, decision:decision };
+  if(scope === "part") payload.scope = "part";
+  apiCall("POST", "", payload).then(function(j){
     if(j && j.order) srvPut(j.order);
     renderStatus(); renderOwner(); renderPayBox();
   }).catch(function(e){ setMsg(document.querySelector('[data-cmpansmsg="' + id + '"]'), cmpErrText(e), "bad"); });
@@ -3202,6 +3307,23 @@ function saveCmpFree(id){
 function cmpDraft(o){
   return t("cmpDraft");
 }
+/* خطوات الشكوى عند المالك: استلام ← فحص ← بعدها مجاني أو سعر.
+   كل شكوى (التانية والتالتة كمان) بتبدأ من استلام، ومفيش حاجة بتتسجل لوحدها. */
+function cmpStageHtml(o){
+  var cp = (o && o.complaint) || {};
+  var st = cmpStage(o);
+  var id = esc(o.id);
+  var h = '<div class="cmp-stage"><div class="own-cmp-plabel">' + esc(t("cmpStageH")) + '</div><div class="own-actions">';
+  h += st.intake
+    ? '<span class="own-chip-back">' + esc(t("cmpTakeDone", { d: ownDate(cp.receivedAt) })) + '</span>'
+    : '<button class="btn-primary" type="button" data-cmptake="' + id + '">' + esc(t("cmpTakeBtn")) + '</button>';
+  if(st.intake){
+    h += st.inspect
+      ? '<span class="own-chip-back">' + esc(t("cmpInspectDone", { d: ownDate(cp.inspectedAt) })) + '</span>'
+      : '<button class="btn-primary" type="button" data-cmpinspect="' + id + '">' + esc(t("cmpInspectBtn")) + '</button>';
+  }
+  return h + '</div></div>';
+}
 function cmpMessagesHtml(o){
   var cp = o && o.complaint; if(!cp || !cp.messages || !cp.messages.length) return "";
   var rows = cp.messages.map(function(m){
@@ -3212,7 +3334,20 @@ function cmpMessagesHtml(o){
 }
 function cmpOwnerStateHtml(o){
   var cp = o && o.complaint; if(!cp) return "";
-  if(cp.free) return '<p class="paymsg ok">' + esc(t("cmpFreeNote")) + '</p>';
+  if(cp.free){
+    var hFree = '<p class="paymsg ok">' + esc(t("cmpFreeNote")) + '</p>';
+    var pPrice = Number(cp.partPrice) || 0, pPaid = Number(cp.paid) || 0;
+    if(pPrice > 0){
+      hFree += '<div class="own-bal">'
+        + '<div class="payrow"><span>' + esc(t("cmpPartLabel")) + '</span><b dir="ltr">' + esc(piFmt(pPrice) + " Pi") + '</b></div>'
+        + '<div class="payrow"><span>' + esc(t("payPaid")) + '</span><b dir="ltr">' + esc(piFmt(pPaid) + " Pi") + '</b></div>'
+        + '<div class="payrow"><span>' + esc(t("payRemain")) + '</span><b dir="ltr">' + esc(piFmt(Math.max(0, Math.round((pPrice - pPaid) * 100) / 100)) + " Pi") + '</b></div></div>';
+      if(cp.partState === "awaiting") hFree += '<p class="paymsg">' + esc(t("cmpPartAwait", { n: piAmt(pPrice) })) + '</p>';
+      if(cp.partState === "accepted") hFree += '<p class="paymsg ok">' + esc(t("cmpPartOk", { n: piAmt(pPrice) })) + '</p>';
+      if(cp.partState === "rejected") hFree += '<p class="paymsg bad">' + esc(t("cmpPartNo", { n: piAmt(pPrice) })) + '</p>';
+    }
+    return hFree;
+  }
   if(cp.state === "awaiting") return '<p class="paymsg">' + esc(t("cmpAwaitingNote")) + '</p>';
   if(cp.state === "rejected") return '<p class="paymsg bad">' + esc(t("cmpRejectedNote")) + '</p>';
   var price = Number(cp.price) || 0;
@@ -3226,14 +3361,20 @@ function cmpOwnerStateHtml(o){
 }
 function cmpChargeHtml(o){
   var cp = o && o.complaint; if(!cp) return "";
-  if(cp.free) return '<div class="cmp-charge"><div class="cmp-charge-h">' + esc(t("cmpChargeTitle")) + '</div><p class="paymsg ok">' + esc(t("cmpFreeNote")) + '</p></div>';
-  var price = Number(cp.price) || 0;
-  if(!(price > 0)) return "";
+  /* إصلاح مجاني: مفيش مبلغ غير لو العميل وافق على تكلفة قطعة الغيار */
+  var price = cp.free ? (cp.partState === "accepted" ? (Number(cp.partPrice) || 0) : 0) : (Number(cp.price) || 0);
+  if(!(price > 0)){
+    return cp.free ? '<div class="cmp-charge"><div class="cmp-charge-h">' + esc(t("cmpChargeTitle")) + '</div><p class="paymsg ok">' + esc(t("cmpFreeNote")) + '</p></div>' : "";
+  }
   var paid = Number(cp.paid) || 0, rem = Math.max(0, Math.round((price - paid) * 100) / 100);
   var h = '<div class="cmp-charge"><div class="cmp-charge-h">' + esc(t("cmpChargeTitle")) + '</div>'
     + '<div class="payrow"><span>' + esc(t("payTotal")) + '</span><b dir="ltr">' + esc(piFmt(price) + " Pi") + '</b></div>'
     + '<div class="payrow"><span>' + esc(t("payPaid")) + '</span><b dir="ltr">' + esc(piFmt(paid) + " Pi") + '</b></div>'
     + '<div class="payrow"><span>' + esc(t("payRemain")) + '</span><b dir="ltr">' + esc(piFmt(rem) + " Pi") + '</b></div>';
+  var cCredit = creditOf(o);
+  if(cCredit > 0){
+    h += '<div class="payrow"><span>' + esc(t("payCredit")) + '</span><b dir="ltr" class="credit-v">' + esc(piFmt(cCredit) + " Pi") + '</b></div>';
+  }
   if(rem > 0){
     h += '<div class="own-pay"><div class="own-pay-h">' + esc(t("claimTitle")) + '</div>'
       + '<div class="own-pay-row"><input class="input latin" type="text" inputmode="decimal" dir="ltr" autocomplete="off" data-claimamt="' + esc(o.id) + '" data-claimtarget="complaint" placeholder="' + esc(t("ownPayAmtPh")) + '"><span class="payunit">Pi</span></div>'
@@ -3245,7 +3386,30 @@ function cmpChargeHtml(o){
 }
 function cmpCustomerCmpHtml(o){
   var cp = o && o.complaint; if(!cp) return "";
-  var h = '<p class="paymsg ok">' + esc(t("complainSent")) + '</p>' + cmpMessagesHtml(o);
+  var st = cmpStage(o);
+  var h = '<p class="paymsg ok">' + esc(t("complainSent")) + '</p>';
+  if(st.inspect) h += '<p class="paymsg">' + esc(t("cmpCustInspected")) + '</p>';
+  else if(st.intake) h += '<p class="paymsg">' + esc(t("cmpCustIntake")) + '</p>';
+  /* إصلاح مجاني: الرسالة الأوتوماتيك بالمدة اللي المالك حددها */
+  if(cp.free){
+    h += '<div class="cmp-charge"><p class="paymsg ok">'
+      + esc(cp.freeDuration ? t("cmpFreeBanner", { d: cp.freeDuration }) : t("cmpFreeBannerNoDur")) + '</p></div>';
+  }
+  h += cmpMessagesHtml(o);
+  /* قطعة غيار بعد إصلاح مجاني: طلب موافقة لوحده قبل أي مبلغ */
+  if(cp.free && cp.partState === "awaiting" && Number(cp.partPrice) > 0){
+    h += '<div class="cmp-charge"><div class="cmp-charge-h">' + esc(t("cmpPartLabel")) + '</div>'
+      + '<p class="paymsg">' + esc(t("cmpPartAsk", { n: piAmt(cp.partPrice) })) + '</p>'
+      + '<p class="paymsg fine-note">' + esc(t("cmpPartAskNote")) + '</p>'
+      + '<div class="ord-actions">'
+      +   '<button class="btn-primary" type="button" data-cmpans="accept" data-cmppart="1" data-cmpid="' + esc(o.id) + '">' + esc(t("cmpAccept")) + '</button>'
+      +   '<button class="btn-ghost" type="button" data-cmpans="reject" data-cmppart="1" data-cmpid="' + esc(o.id) + '">' + esc(t("cmpReject")) + '</button>'
+      + '</div>'
+      + '<p class="paymsg" data-cmpansmsg="' + esc(o.id) + '" hidden></p></div>';
+  }
+  if(cp.free && cp.partState === "rejected"){
+    h += '<div class="cmp-charge"><p class="paymsg bad">' + esc(t("cmpPartNo", { n: piAmt(cp.partPrice) })) + '</p></div>';
+  }
   if(cp.state === "awaiting"){
     return h + '<div class="cmp-charge"><div class="cmp-charge-h">' + esc(t("cmpChargeTitle")) + '</div>'
       + '<div class="payrow"><span>' + esc(t("payTotal")) + '</span><b dir="ltr">' + esc(piFmt(cp.price) + " Pi") + '</b></div>'
@@ -3302,8 +3466,10 @@ function paymentLogHtml(o){
   if(!list.length) return '';
   var rows = list.map(function(p){
     var dep = !!(p && p.beforeApproval);
+    var over = (Number(p && p.overPi) || 0) > 0;
+    var kind = over ? t("payKindOver") : t(dep ? "payKindDeposit" : "payKindSettle");
     return '<div class="paylog-row"><b dir="ltr">' + esc(piFmt(p && p.amount) + " Pi") + '</b>'
-         + '<span class="paylog-kind' + (dep ? " dep" : "") + '">' + esc(t(dep ? "payKindDeposit" : "payKindSettle")) + '</span>'
+         + '<span class="paylog-kind' + (over ? " over" : (dep ? " dep" : "")) + '">' + esc(kind) + '</span>'
          + '<span class="latin" dir="ltr">' + esc(ownDate(p && p.at)) + '</span></div>';
   }).join("");
   return '<div class="own-paylog"><div class="own-paylog-h">' + esc(t("ownPayLog")) + '</div>' + rows + '</div>';
@@ -3484,7 +3650,12 @@ function ownCardHtml(o){
        + '<div class="payrow"><span>' + esc(t("payRemain")) + '</span><b dir="ltr">' + (total > 0 ? esc(piFmt(rem) + " Pi") : "—") + '</b></div>'
        + '</div>';
     h += paymentLogHtml(o);
-    if(o.awaitingApproval){ h += '<p class="paymsg">' + esc(t("srvAwaitApproval")) + '</p>'; }
+    if(o.awaitingApproval){
+      h += '<p class="paymsg">' + esc(t("srvAwaitApproval")) + '</p>';
+      if(o.pendingPrice && Number(o.pendingPrice.totalPi) > 0){
+        h += '<p class="paymsg">' + esc(t("priceChangeOwner", { a: piAmt(o.totalPi), b: piAmt(o.pendingPrice.totalPi) })) + '</p>';
+      }
+    }
     if(o.approvalRejected){ h += '<p class="paymsg bad">' + esc(t("ordRejectNote")) + '</p>'; }
     /* استلام من المركز: خانة واحدة (سعر الإصلاح). استلام من العنوان: خانة تانية للشحن */
     var repairV = Number(o.repairPi) || 0, shipV = Number(o.shipPi) || 0;
@@ -3715,7 +3886,7 @@ function saveOwnerPayment(card, id){
   var v = parseAmt(inp ? inp.value : "");
   var rem = Number(o.remainingPi) || 0;
   if(isNaN(v) || !(v > 0)){ setMsg(msg, t("ownErrPrice"), "bad"); return; }
-  if(v > rem + 1e-9){ setMsg(msg, t("payErrOver", { n: piAmt(rem) }), "bad"); return; }
+  void rem;
   /* العميل لسه ما وافقش على السعر: بنحذّره الأول، ودوسة تانية تسجّل الدفعة كعربون */
   if(o.awaitingApproval && btn && btn.getAttribute("data-confirm") !== "1"){
     btn.setAttribute("data-confirm", "1");
@@ -3918,7 +4089,9 @@ function renderStatus(){
     }
     var act = '';
     var claimHtml = '';
-    if(o.totalPi > 0 && o.remainingPi > 0 && o.priceApproved && !o.closed && !o.cancelled){
+    /* خانة «أنا دفعت» بتفضل ظاهرة حتى لو الباقي صفر: أي دفعة زيادة بتتسجل رصيد،
+       ومفيش داعي العميل يقول «مش وصلتني» على فلوس وصلت */
+    if(o.totalPi > 0 && o.priceApproved && !o.closed && !o.cancelled){
       var myPend = (o.claims || []).filter(function(c){ return c && c.status === "pending" && c.target !== "complaint"; });
       claimHtml = '<div class="own-pay"><div class="own-pay-h">' + esc(t("claimTitle")) + '</div>'
         + '<div class="own-pay-row"><input class="input latin" type="text" inputmode="decimal" dir="ltr" autocomplete="off" data-claimamt="' + esc(o.id) + '" placeholder="' + esc(t("ownPayAmtPh")) + '"><span class="payunit">Pi</span></div>'
@@ -3936,7 +4109,12 @@ function renderStatus(){
           + (dueCmp > 0 ? '<p class="paymsg bad">' + esc(t("confirmNeedPayCmp", { n: piAmt(dueCmp) })) + '</p>' : '')
           + (dueOrder > 0 ? '<p class="paymsg bad">' + esc(t("confirmNeedPay")) + '</p>' : '');
     } else if(o.canApprove){
-      act = '<div class="ord-actions">'
+      /* السعر الجديد بعد موافقة قديمة: بيظهر كطلب تعديل، والمبلغ القديم هو اللي سارٍ */
+      act = (o.pendingPrice && Number(o.pendingPrice.totalPi) > 0
+              ? '<div class="cmp-charge"><div class="cmp-charge-h">' + esc(t("priceChangeH")) + '</div>'
+                + '<p class="paymsg">' + esc(t("priceChangeB", { a: piAmt(o.totalPi), b: piAmt(o.pendingPrice.totalPi) })) + '</p></div>'
+              : '')
+          + '<div class="ord-actions">'
           + '<button class="btn-primary" type="button" data-approve="' + esc(o.id) + '">' + esc(t("custApprove")) + '</button>'
           + '<button class="btn-ghost" type="button" data-rejectprice="' + esc(o.id) + '">' + esc(t("ordRejectBtn")) + '</button>'
           + '<button class="btn-ghost" type="button" data-cancel="' + esc(o.id) + '">' + esc(t("custCancel")) + '</button>'
@@ -4896,6 +5074,26 @@ function sendPayout(){
     loadPayouts();
   });
 }
+/* استلام الجهاز وفحصه في الشكوى — خطوتين على السيرفر، لكل شكوى من أول وجديد */
+function apiComplaintStage(id, stage){
+  return apiCall("POST", "", { action:"complaintStage", id:id, stage:stage }).then(function(j){ return srvPut(j.order); });
+}
+function cmpTake(id, btn){
+  if(!SRV.owner) return;
+  if(btn) btn.disabled = true;
+  apiComplaintStage(id, "intake").then(function(){ renderOwner(); renderStatus(); })
+    .catch(function(e){ if(btn) btn.disabled = false; setMsg(document.querySelector('[data-cmpmsg="' + id + '"]'), cmpErrText(e), "bad"); });
+}
+function cmpInspect(id, btn){
+  if(!SRV.owner) return;
+  if(btn) btn.disabled = true;
+  apiComplaintStage(id, "inspect").then(function(){ renderOwner(); renderStatus(); })
+    .catch(function(e){ if(btn) btn.disabled = false; setMsg(document.querySelector('[data-cmpmsg="' + id + '"]'), cmpErrText(e), "bad"); });
+}
+function cmpStage(o){
+  var cp = (o && o.complaint) || {};
+  return { intake: !!cp.receivedAt, inspect: !!cp.inspectedAt, ready: !!(cp.receivedAt && cp.inspectedAt) };
+}
 function apiArchiveOrder(id, want){
   return apiCall("POST", "", { action:"archive", id:id, archived: want !== false }).then(function(j){ return j.order || null; });
 }
@@ -4977,7 +5175,8 @@ function validatePay(box, o){
   if(!raw.trim()){ setMsg(msg, ""); if(btn) btn.disabled = false; return { ok:false, quiet:true }; }
   if(isNaN(v)){ setMsg(msg, t("payErrNum"), "bad"); if(btn) btn.disabled = true; return { ok:false }; }
   if(!(v > 0)){ setMsg(msg, t("payErrEmpty"), "bad"); if(btn) btn.disabled = true; return { ok:false }; }
-  if(v > rem + 1e-9){ setMsg(msg, t("payErrOver", { n: piAmt(rem) }), "bad"); if(btn) btn.disabled = true; return { ok:false }; }
+  /* المبلغ الزيادة مقبول: بيتسجل «دفعة زائدة» وبيبقى رصيد للعميل */
+  if(v > rem + 1e-9 && rem > 0){ setMsg(msg, t("payOverOk"), ""); if(btn) btn.disabled = false; return { ok:true, amount:v }; }
   setMsg(msg, "");
   if(btn) btn.disabled = false;
   return { ok:true, amount:v };
@@ -5217,6 +5416,9 @@ function finishOrder(srvId, draft, isSell, ask, who, note){
   S.order = rec;
   S.orders = [rec].concat((S.orders||[]).filter(function(o){ return o && o.id!==id; }));
   S.draft = null;
+  /* الطلب الجاي بيبدأ من فورم فاضي: بنفضّي الفورم والمسودة على طول بعد الإرسال */
+  resetOrderForm();
+  S.draft = null;
   saveState(); renderStatus(); renderPayBox();
   note.style.color = "";
   note.textContent = (srvId ? "" : (t("orderOffline") + " ")) + t("orderSaved");
@@ -5386,6 +5588,10 @@ function cmpErrText(e){
   if(code === "not_owner" || code === "not_signed_in") return t("errCmpAuth");
   if(code === "unpaid") return t("confirmNeedPay");
   if(code === "complaint_unpaid") return t("errCmpUnpaid", { n: piAmt(rem) });
+  if(code === "complaint_not_received") return t("errNotReceived");
+  if(code === "complaint_not_inspected") return t("errNotInspected");
+  if(code === "no_part") return t("errNoPart");
+  if(code === "part_not_accepted") return t("errPartNotAccepted");
   if(code === "missing_id" || code === "order_not_found") return t("errCmpNoCmp");
   if(code === "storage_not_configured") return t("payErrStorage");
   /* أي سبب تاني من السيرفر بيتقال زي ما هو، مش «جرّب تاني» */
@@ -5637,7 +5843,9 @@ function bindAll(){
     if(sv){ e.preventDefault(); saveOwnerPrice(sv.closest(".own-card"), sv.getAttribute("data-ownsave")); return; }
     /* «استلام الجهاز تاني» بقى حالة لوحده: الجهاز رجع للمركز. مش بيرجّع المرحلة ولا بيلمس المدفوع */
     var ct = e.target.closest("[data-cmptake]");
-    if(ct){ e.preventDefault(); apiDeviceBack(ct.getAttribute("data-cmptake"), ct); return; }
+    if(ct){ e.preventDefault(); cmpTake(ct.getAttribute("data-cmptake"), ct); return; }
+    var ci = e.target.closest("[data-cmpinspect]");
+    if(ci){ e.preventDefault(); cmpInspect(ci.getAttribute("data-cmpinspect"), ci); return; }
     var otb = e.target.closest("[data-owntab]");
     if(otb){ e.preventDefault(); setOwnerTab(otb.getAttribute("data-owntab")); return; }
     var otg = e.target.closest("[data-owntabgo]");
@@ -5659,7 +5867,7 @@ function bindAll(){
     var cch = e.target.closest("[data-cmpchip]");
     if(cch){ e.preventDefault(); var tid = cch.getAttribute("data-cmpchip"); var ta2 = document.querySelector('[data-cmpmsgtext="' + tid + '"]'); if(ta2){ ta2.value = cch.getAttribute("data-chiptext"); cmpDraftGet(tid).text = ta2.value; } return; }
     var can = e.target.closest("[data-cmpans]");
-    if(can){ e.preventDefault(); answerComplaint(can.getAttribute("data-cmpid"), can.getAttribute("data-cmpans")); return; }
+    if(can){ e.preventDefault(); answerComplaint(can.getAttribute("data-cmpid"), can.getAttribute("data-cmpans"), can.getAttribute("data-cmppart") ? "part" : ""); return; }
     var cpy = e.target.closest("[data-cmpay]");
     if(cpy){ e.preventDefault(); doPayComplaint(cpy.getAttribute("data-cmpay"), cpy); return; }
     var arc = e.target.closest("[data-ownarchive]");
