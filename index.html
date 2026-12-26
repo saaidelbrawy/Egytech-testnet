@@ -2874,18 +2874,16 @@ function pushScreen(name){
    الأول عشان نلغي تنقل المتصفح، وبعدها نغيّر الخطوة — فمفيش خروج من الموقع
    ولا رجوع مزدوج، والخطوة اللي بعدها بترجع للرئيسية زي الأول.
    منPop=false لما الزرار جوه التطبيق: بنغيّر الخطوة بس، مفيش لمسة للتاريخ. */
-function orderBackStep(fromPop){
+/* زرار الرجوع جوه شاشة الطلب من خطوة التسليم: بنرسم خطوة 1 وبعدين بنرجع خطوة
+   واحدة في تاريخ المتصفح، فالخطوة اللي في التاريخ هي اللي على الشاشة بالظبط. */
+function orderBackStep(){
   if(S.screen !== "order" || ORDER.step !== 2) return false;
-  if(fromPop){
-    /* الرجوع اللي المتصفح عمله بيتلغي بخطوة جديدة بنفس حالة شاشة الطلب،
-       فالرجوع بيفضل خطوة واحدة ومابيكملش لحد ما التطبيق يخرج من الموقع */
-    try{ history.pushState({egytech:"app", screen:"order"}, ""); }catch(e){}
-  }
   setStep(1);
+  try{ history.back(); }catch(e){}
   return true;
 }
 function goBack(){
-  if(orderBackStep(false)) return;
+  if(orderBackStep()) return;
   if(NAVDEPTH > 0){ try{ history.back(); return; }catch(e){} }
   go("home");
 }
@@ -2928,10 +2926,13 @@ window.addEventListener("popstate", function(e){
     pushScreen(S.screen || "home");
     return;
   }
-  /* الرجوع من خطوة التسليم بيرجع لخطوة الجهاز في نفس شاشة الطلب، مش للرئيسية.
-     بنعيد تسمية الخطوة اللي المتصفح رجع لها (replaceState) قبل أي حاجة، فالرجوع
-     بيخلص هنا ومابيكملش لحد ما التطبيق يخرج من الموقع. */
-  if(orderBackStep(true)) return;
+  /* الرجوع من خطوة التسليم: الخطوة اللي تحتها في التاريخ خطوة 1 حقيقية،
+     فبنرسمها وخلاص — مفيش pushState ولا إلغاء لأي تنقّل. */
+  if(S.screen === "order" && ORDER.step === 2 && e && e.state && e.state.screen === "order" && e.state.step === 1){
+    NAVDEPTH = Math.max(0, NAVDEPTH - 1);
+    setStep(1);
+    return;
+  }
   NAVDEPTH = Math.max(0, NAVDEPTH - 1);
   /* الرجوع بيروح للشاشة اللي في الخطوة اللي قبلها، والرئيسية هي اللي بتخرج من التطبيق */
   var st = e && e.state ? e.state : null;
@@ -4844,7 +4845,22 @@ function updateSummary(){
   el("sumEta").textContent = t(etaMap[svc]||"etaFast");
 }
 function setStep(n){
+  var prevStep = ORDER.step;
   ORDER.step = n;
+  /* خطوة التسليم ليها خطوة حقيقية في تاريخ المتصفح: بنثبّت الخطوة الحالية كـ«خطوة 1»
+     وبعدين بنضيف خطوة جديدة لـ«خطوة 2». كده الرجوع من التسليم رجوع عادي لخطوة
+     موجودة أصلاً، ومفيش أي إلغاء لتنقّل المتصفح من جوه popstate. */
+  if(n === 2 && prevStep !== 2){
+    try{
+      /* لو الخطوة الحالية في التاريخ هي أصلاً خطوة 2، مفيش داعي نضيف خطوة تانية */
+      var st = history.state;
+      if(!(st && st.screen === "order" && st.step === 2)){
+        history.replaceState({egytech:"app", screen:"order", step:1}, "");
+        history.pushState({egytech:"app", screen:"order", step:2}, "");
+        NAVDEPTH++;
+      }
+    }catch(e){}
+  }
   el("orderStep1").hidden = n!==1;
   el("orderStep2").hidden = n!==2;
   el("p1bar").classList.toggle("on", n>=1);
@@ -5865,7 +5881,8 @@ function bindAll(){
     if(!el("orderModel").value){ el("orderModel").focus(); return; }
     setStep(2);
   });
-  el("backStep1").addEventListener("click", function(){ setStep(1); });
+  /* «رجوع» جوه الفورم بتمشي بنفس منطق الزرار اللي فوق، فالتاريخ بيفضل متطابق مع الشاشة */
+  el("backStep1").addEventListener("click", function(){ if(!orderBackStep()) setStep(1); });
   el("orderSubmit").addEventListener("click", submitOrder);
   /* أي كتابة في فورم الطلب بتتحفظ على طول، عشان الرجوع للتطبيق ما يضيّعش حاجة */
   function draftMaybe(e){
