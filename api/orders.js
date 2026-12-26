@@ -21,7 +21,7 @@ const auth = require("./_auth");
 const U = require("./_util");
 
 /* علامة النسخة: بترجع في ردود السيرفر عشان نتأكد من بره أي نسخة شغالة */
-const BUILD = "egytech-v6t-2026-12-25";
+const BUILD = "egytech-v8t-2026-12-26";
 
 const MAX_PER_USER = 30;
 const MAX_TOTAL = 100000;
@@ -201,23 +201,52 @@ async function onPost(req, res, user) {
       return U.send(res, 409, { ok: false, error: "price_below_paid", paidPi: paid });
     }
 
-    order.totalPi = total;
-    order.shipPi = ship;
-    /* أي سعر جديد (أو تغيير في السعر) بيرجّع الموافقة لانتظار العميل */
-    var prevAppr = order.approval;
-    if (!prevAppr || U.round2(prevAppr.totalPi || 0) !== total) {
-      order.approval = { status: "pending", totalPi: total, at: new Date().toISOString(), by: user.username || "owner" };
-    }
-    /* الشحن سطر مستقل: أي رقم جديد للشحن بيرجّع موافقته لانتظار العميل */
-    if (ship > 0) {
-      const prevShip = order.shipApproval;
-      const same = !!(prevShip && prevShip.status === "approved" && U.round2(prevShip.shipPi || 0) === ship);
-      if (!same) {
-        order.shipApproval = { status: "pending", shipPi: ship, at: new Date().toISOString(), by: user.username || "owner" };
+    /* السعر اللي العميل وافق عليه هو المُلزم. أي تغيير بعده مش بينفذ على طول:
+       الطلب بيرجع «بانتظار موافقة العميل»، والمبلغ القديم هو اللي بيفضل سارٍ
+       (totalPi و shipPi ما بيتلمسوش) لحد ما العميل يوافق على الجديد. */
+    const prevAppr = order.approval;
+    const wasApproved = !!(prevAppr && prevAppr.status === "approved");
+    const atPrice = new Date().toISOString();
+    const byPrice = user.username || "owner";
+    const shipApprovedNow = !!(order.shipApproval && order.shipApproval.status === "approved");
+    const sameAsBinding = (U.round2(order.totalPi || 0) === total) && (U.round2(order.shipPi || 0) === ship);
+    if (wasApproved && !sameAsBinding) {
+      order.pendingPrice = {
+        totalPi: total,
+        shipPi: ship,
+        fromTotalPi: U.round2(order.totalPi || 0),
+        fromShipPi: U.round2(order.shipPi || 0),
+        at: atPrice,
+        by: byPrice
+      };
+      order.approval = {
+        status: "pending",
+        totalPi: total,
+        requestedAt: prevAppr.at || null,
+        at: atPrice,
+        by: byPrice,
+        isChange: true,
+        bindingTotalPi: U.round2(order.totalPi || 0)
+      };
+    } else if (!wasApproved) {
+      order.totalPi = total;
+      order.shipPi = ship;
+      order.pendingPrice = null;
+      order.approval = { status: "pending", totalPi: total, at: atPrice, by: byPrice };
+      if (ship > 0) {
+        const prevShip = order.shipApproval;
+        const same = !!(prevShip && prevShip.status === "approved" && U.round2(prevShip.shipPi || 0) === ship);
+        if (!same) order.shipApproval = { status: "pending", shipPi: ship, at: atPrice, by: byPrice };
+      } else {
+        order.shipApproval = null;
       }
     } else {
-      order.shipApproval = null;
+      /* نفس السعر المتفق عليه: مفيش أي تغيير في الموافقة */
+      order.totalPi = total;
+      order.shipPi = ship;
+      order.pendingPrice = null;
     }
+    void shipApprovedNow;
     if (!(Number(order.stage) > 0)) order.stage = 1;
     order.pricedAt = new Date().toISOString();
     order.pricedBy = user.username || "owner";
@@ -255,6 +284,7 @@ async function onPost(req, res, user) {
     if (!order.approval || order.approval.status !== "pending") {
       return U.send(res, 409, { ok: false, error: "not_pending" });
     }
+    applyPendingPrice(order);
     order.approval = {
       status: "approved",
       totalPi: U.round2(order.totalPi),
@@ -319,7 +349,25 @@ async function onPost(req, res, user) {
       order.complaints = Array.isArray(order.complaints) ? order.complaints : [];
       order.complaints.push(order.complaint);
     }
-    order.complaint = { text: text, at: new Date().toISOString(), by: user.username || "", deliveryAt: order.deliveredAt || null };
+    /* كل شكوى بتبدأ من الصفر: استلام الجهاز بعدين فحص، حتى لو دي الشكوى التانية
+       أو التالتة على نفس الطلب — مفيش أي حاجة بتتسجل لوحدها. */
+    order.complaint = {
+      text: text,
+      at: new Date().toISOString(),
+      by: user.username || "",
+      deliveryAt: order.deliveredAt || null,
+      receivedAt: null,
+      receivedBy: null,
+      inspectedAt: null,
+      inspectedBy: null,
+      partPrice: null,
+      partState: null,
+      partPaid: 0
+    };
+    /* الجهاز رجع للمركز من جديد: العلامة دي بتتسجل لما المالك يدوس «استلام» في الشكوى الجديدة */
+    order.deviceBack = false;
+    order.deviceBackAt = null;
+    order.deviceBackBy = null;
     order.forceOpen = false;
     const saved = await store.saveOrder(order);
     return U.send(res, 200, { ok: true, order: U.decorate(saved) });
@@ -334,11 +382,26 @@ async function onPost(req, res, user) {
     if (!(total > 0) || total > MAX_TOTAL) return U.send(res, 400, { ok: false, error: "bad_price" });
     const order = await store.getOrder(id);
     if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
-    if (!order.complaint) return U.send(res, 409, { ok: false, error: "no_complaint" });
-    order.complaint.price = total;
-    order.complaint.free = false;
-    order.complaint.pricedAt = new Date().toISOString();
-    order.complaint.pricedBy = user.username || "owner";
+    const cp = order.complaint;
+    if (!cp) return U.send(res, 409, { ok: false, error: "no_complaint" });
+    /* الشكوى لازم تكون عدّت استلام وفحص الأول */
+    const gate = complaintGate(cp);
+    if (gate) return U.send(res, 409, { ok: false, error: gate });
+    /* الإصلاح مجاني وطلع محتاج قطعة غيار: التكلفة دي طلب موافقة لوحده،
+       والإصلاح نفسه بيفضل مجاني زي ما هو. */
+    if (cp.free) {
+      cp.partPrice = total;
+      cp.partState = "awaiting";
+      cp.partAt = new Date().toISOString();
+      cp.partBy = user.username || "owner";
+      const savedPart = await store.saveOrder(order);
+      return U.send(res, 200, { ok: true, order: U.decorate(savedPart), part: true });
+    }
+    cp.price = total;
+    cp.free = false;
+    cp.pricedAt = new Date().toISOString();
+    cp.pricedBy = user.username || "owner";
+    if (cp.state !== "accepted") cp.state = "awaiting";
     const saved = await store.saveOrder(order);
     return U.send(res, 200, { ok: true, order: U.decorate(saved) });
   }
@@ -398,21 +461,16 @@ async function onPost(req, res, user) {
     if (target === "complaint") {
       const cp = order.complaint;
       if (!cp) return U.send(res, 409, { ok: false, error: "no_complaint" });
-      if (cp.free) return U.send(res, 409, { ok: false, error: "warranty_free" });
-      const cprice = U.round2(cp.price);
+      const cprice = complaintTotal(cp);
       if (!(cprice > 0)) return U.send(res, 409, { ok: false, error: "no_price" });
-      const cpaid = U.round2(cp.paid || 0);
-      const crem = U.round2(cprice - cpaid);
-      if (!(crem > 0)) return U.send(res, 409, { ok: false, error: "already_paid", remainingPi: 0 });
-      if (amount > crem + 1e-9) return U.send(res, 409, { ok: false, error: "over_balance", remainingPi: crem });
+      /* مفيش رفض لدفعة زيادة: بتتسجل وبتتحسب رصيد للعميل */
+      void complaintDue(order);
     } else {
       const total = U.effTotal(order);
       if (!(total > 0)) return U.send(res, 409, { ok: false, error: "no_price" });
       if (order.approval && order.approval.status === "rejected") return U.send(res, 409, { ok: false, error: "not_accepted" });
-      const paid = U.round2(order.paidPi || 0);
-      const rem = U.round2(total - paid);
-      if (!(rem > 0)) return U.send(res, 409, { ok: false, error: "already_paid", remainingPi: 0 });
-      if (amount > rem + 1e-9) return U.send(res, 409, { ok: false, error: "over_balance", remainingPi: rem });
+      /* الدفعة الزيادة مقبولة: بتتسجل «دفعة زائدة» وبتتحسب رصيد للعميل */
+      void total;
     }
     order.claims = Array.isArray(order.claims) ? order.claims : [];
     const at = new Date().toISOString();
@@ -453,18 +511,18 @@ async function onPost(req, res, user) {
     if (claim.target === "complaint") {
       const cp = order.complaint;
       if (!cp) return U.send(res, 409, { ok: false, error: "no_complaint" });
-      const cprice = U.round2(cp.price);
+      const ctotal = complaintTotal(cp);
       const cpaid = U.round2(cp.paid || 0);
-      if (amount > U.round2(cprice - cpaid) + 1e-9) return U.send(res, 409, { ok: false, error: "over_balance" });
+      const cover = ctotal > 0 ? Math.max(0, U.round2(amount - Math.max(0, U.round2(ctotal - cpaid)))) : U.round2(amount);
       cp.payments = Array.isArray(cp.payments) ? cp.payments : [];
-      cp.payments.push({ kind: "claim", amount: amount, at: at, by: claim.by || "", claimId: claim.id, confirmedBy: user.username || "owner" });
+      cp.payments.push({ kind: cover > 0 ? "over" : "claim", amount: amount, at: at, by: claim.by || "", claimId: claim.id, confirmedBy: user.username || "owner", overPi: cover });
       cp.paid = U.round2(cpaid + amount);
     } else {
       const paid = U.round2(order.paidPi || 0);
       const total = U.effTotal(order);
-      if (amount > U.round2(total - paid) + 1e-9) return U.send(res, 409, { ok: false, error: "over_balance" });
+      const overOrd = total > 0 ? Math.max(0, U.round2(amount - Math.max(0, U.round2(total - paid)))) : U.round2(amount);
       order.payments = Array.isArray(order.payments) ? order.payments : [];
-      order.payments.push({ kind: "claim", amount: amount, at: at, by: claim.by || "", claimId: claim.id, confirmedBy: user.username || "owner" });
+      order.payments.push({ kind: overOrd > 0 ? "over" : "claim", amount: amount, at: at, by: claim.by || "", claimId: claim.id, confirmedBy: user.username || "owner", overPi: overOrd });
       order.paidPi = U.round2(paid + amount);
     }
     claim.status = "accepted";
@@ -513,6 +571,7 @@ async function onPost(req, res, user) {
     const at = new Date().toISOString();
     order.thread = Array.isArray(order.thread) ? order.thread : [];
     if (decision === "accept") {
+      applyPendingPrice(order);
       order.approval = { status: "approved", totalPi: U.round2(order.totalPi), requestedAt: order.approval.at || null, at: at, by: user.username || "" };
       order.thread.push({ by: "customer", text: "موافق على السعر", at: at });
     } else {
@@ -535,6 +594,11 @@ async function onPost(req, res, user) {
     if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
     const cp = order.complaint;
     if (!cp) return U.send(res, 409, { ok: false, error: "no_complaint" });
+    /* سعر جديد في الشكوى مش بيتحدد غير بعد الاستلام والفحص. الرسالة النص بس مسموحة في أي وقت. */
+    if (total > 0) {
+      const gateOffer = complaintGate(cp);
+      if (gateOffer) return U.send(res, 409, { ok: false, error: gateOffer });
+    }
     /* تكلفة الإصلاح المتفق عليها أو المدفوعة مش بتتغير برسالة */
     const cmpAgreed = cp.state === "accepted" || U.round2(cp.paid || 0) > 0;
     cp.messages = Array.isArray(cp.messages) ? cp.messages : [];
@@ -572,6 +636,24 @@ async function onPost(req, res, user) {
     if (order.uid !== user.uid) return U.send(res, 403, { ok: false, error: "not_your_order" });
     const cp = order.complaint;
     if (!cp) return U.send(res, 409, { ok: false, error: "no_complaint" });
+    /* موافقة/رفض تكلفة قطعة الغيار بعد إصلاح مجاني */
+    if (body.scope === "part") {
+      if (!cp.free || !(U.round2(cp.partPrice) > 0)) return U.send(res, 409, { ok: false, error: "no_part" });
+      if (cp.partState !== "awaiting") return U.send(res, 409, { ok: false, error: "not_awaiting" });
+      const atP = new Date().toISOString();
+      cp.messages = Array.isArray(cp.messages) ? cp.messages : [];
+      if (decision === "accept") {
+        cp.partState = "accepted";
+        cp.partAcceptedAt = atP;
+        cp.messages.push({ by: "customer", text: partAnswerText(cp.partPrice, true), at: atP });
+      } else {
+        cp.partState = "rejected";
+        cp.partRejectedAt = atP;
+        cp.messages.push({ by: "customer", text: partAnswerText(cp.partPrice, false), at: atP });
+      }
+      const savedPartAns = await store.saveOrder(order);
+      return U.send(res, 200, { ok: true, order: U.decorate(savedPartAns) });
+    }
     if (cp.state !== "awaiting") return U.send(res, 409, { ok: false, error: "not_awaiting" });
     cp.messages = Array.isArray(cp.messages) ? cp.messages : [];
     cp.answeredAt = new Date().toISOString();
@@ -598,6 +680,8 @@ async function onPost(req, res, user) {
     const order = await store.getOrder(id);
     if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
     if (!order.complaint) return U.send(res, 409, { ok: false, error: "no_complaint" });
+    const gateFree = complaintGate(order.complaint);
+    if (gateFree) return U.send(res, 409, { ok: false, error: gateFree });
     if (U.round2(order.complaint.paid || 0) > 0) {
       return U.send(res, 409, { ok: false, error: "has_payments", paidPi: U.round2(order.complaint.paid || 0) });
     }
@@ -632,18 +716,16 @@ async function onPost(req, res, user) {
     if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
     const cp = order.complaint;
     if (!cp) return U.send(res, 409, { ok: false, error: "no_complaint" });
-    if (cp.free) return U.send(res, 409, { ok: false, error: "warranty_free" });
-    if (cp.state && cp.state !== "accepted") return U.send(res, 409, { ok: false, error: "not_accepted" });
-    const total = U.round2(cp.price);
-    if (!(total > 0)) return U.send(res, 409, { ok: false, error: "no_price" });
+    const ctotal = complaintTotal(cp);
+    if (!(ctotal > 0)) return U.send(res, 409, { ok: false, error: "no_price" });
+    if (!cp.free && cp.state && cp.state !== "accepted") return U.send(res, 409, { ok: false, error: "not_accepted" });
+    if (cp.free && cp.partState !== "accepted") return U.send(res, 409, { ok: false, error: "part_not_accepted" });
     const paid = U.round2(cp.paid || 0);
-    const remaining = U.round2(total - paid);
-    if (!(remaining > 0)) return U.send(res, 409, { ok: false, error: "already_paid", remainingPi: 0 });
-    if (amount > remaining + 1e-9) {
-      return U.send(res, 409, { ok: false, error: "over_balance", remainingPi: remaining });
-    }
+    const remaining = U.round2(ctotal - paid);
+    /* أي دفعة بتتسجل زي ما هي — الزيادة عن الباقي بتبقى «دفعة زائدة» رصيد للعميل */
+    const over = remaining > 0 ? Math.max(0, U.round2(amount - remaining)) : U.round2(amount);
     cp.payments = Array.isArray(cp.payments) ? cp.payments : [];
-    cp.payments.push({ kind: "manual", amount: amount, at: new Date().toISOString(), by: user.username || "owner" });
+    cp.payments.push({ kind: over > 0 ? "over" : "manual", amount: amount, at: new Date().toISOString(), by: user.username || "owner", overPi: over });
     cp.paid = U.round2(paid + amount);
     const saved = await store.saveOrder(order);
     return U.send(res, 200, { ok: true, order: U.decorate(saved) });
@@ -681,6 +763,41 @@ async function onPost(req, res, user) {
     order.forceOpen = true;
     const saved = await store.saveOrder(order);
     return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+  }
+
+  /* استلام الجهاز وفحصه في الشكوى — المالك بس، وكل شكوى بتمر بالخطوتين
+     حتى لو دي الشكوى التانية أو التالتة على نفس الطلب. */
+  if (action === "complaintStage") {
+    if (!owner) return U.send(res, 403, { ok: false, error: "not_owner" });
+    const id = U.str(body.id, 40);
+    const stage = U.str(body.stage, 20);
+    if (!id) return U.send(res, 400, { ok: false, error: "missing_id" });
+    if (stage !== "intake" && stage !== "inspect") return U.send(res, 400, { ok: false, error: "bad_stage" });
+    const order = await store.getOrder(id);
+    if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
+    const cp = order.complaint;
+    if (!cp || cp.resolved) return U.send(res, 409, { ok: false, error: "no_complaint" });
+    const atSt = new Date().toISOString();
+    const whoSt = user.username || "owner";
+    cp.messages = Array.isArray(cp.messages) ? cp.messages : [];
+    if (stage === "intake") {
+      if (!cp.receivedAt) {
+        cp.receivedAt = atSt;
+        cp.receivedBy = whoSt;
+        cp.messages.push({ by: "owner", text: "استلمنا الجهاز في المركز.", at: atSt, kind: "intake" });
+      }
+    } else {
+      if (!cp.receivedAt) return U.send(res, 409, { ok: false, error: "complaint_not_received" });
+      if (!cp.inspectedAt) {
+        cp.inspectedAt = atSt;
+        cp.inspectedBy = whoSt;
+        cp.messages.push({ by: "owner", text: "خلصنا فحص الجهاز.", at: atSt, kind: "inspect" });
+      }
+    }
+    /* الجهاز رجع للمركز: علامة على الطلب نفسه كمان (زي الأول) */
+    if (!order.deviceBack) { order.deviceBack = true; order.deviceBackAt = atSt; order.deviceBackBy = whoSt; }
+    const savedSt = await store.saveOrder(order);
+    return U.send(res, 200, { ok: true, order: U.decorate(savedSt) });
   }
 
   /* أرشفة الطلب — المالك بس. بيختفي من لوحة المالك، والعميل لسه شايفه زي ما هو */
@@ -747,21 +864,20 @@ async function onPost(req, res, user) {
     if (!(total > 0)) return U.send(res, 409, { ok: false, error: "no_price" });
     const paid = U.round2(order.paidPi || 0);
     const remaining = U.round2(total - paid);
-    if (!(remaining > 0)) return U.send(res, 409, { ok: false, error: "already_paid", remainingPi: 0 });
-    if (amount > remaining + 1e-9) {
-      return U.send(res, 409, { ok: false, error: "over_balance", remainingPi: remaining });
-    }
+    /* دفعة زيادة عن الباقي بتتقبل وبتتسجل «دفعة زائدة» رصيد للعميل */
+    const overPay = remaining > 0 ? Math.max(0, U.round2(amount - remaining)) : U.round2(amount);
 
     order.payments = Array.isArray(order.payments) ? order.payments : [];
     /* هل الدفعة دي بتتسجل قبل ما العميل يوافق على السعر؟ السيرفر هو اللي بيحدد */
     const beforeApproval = !!(order.approval && order.approval.status === "pending");
     order.payments.push({
-      kind: "pi",
+      kind: overPay > 0 ? "over" : "pi",
       amount: amount,
       at: new Date().toISOString(),
       by: user.username || "owner",
       recordedByOwner: true,
-      beforeApproval: beforeApproval
+      beforeApproval: beforeApproval,
+      overPi: overPay
     });
     order.paidPi = U.round2(paid + amount);
     const saved = await store.saveOrder(order);
@@ -862,11 +978,50 @@ async function onPost(req, res, user) {
 function complaintDue(order) {
   const cp = order && order.complaint;
   if (!cp || cp.resolved) return 0;
-  if (cp.free) return 0;
-  const price = U.round2(cp.price);
-  if (!(price > 0)) return 0;
+  const total = complaintTotal(cp);
+  if (!(total > 0)) return 0;
   const paid = U.round2(cp.paid || 0);
-  return Math.max(0, U.round2(price - paid));
+  return Math.max(0, U.round2(total - paid));
+}
+
+/* إجمالي الشكوى: سعر الإصلاح (أو صفر لو مجاني) + تكلفة قطعة الغيار لو العميل وافق عليها */
+function complaintTotal(cp) {
+  if (!cp) return 0;
+  let total = cp.free ? 0 : U.round2(cp.price);
+  if (cp.free && cp.partState === "accepted") total = U.round2(total + U.round2(cp.partPrice));
+  return U.round2(total);
+}
+
+/* الاستلام والفحص قبل أي تسعير: بترجع كود الخطأ أو null لو تمام */
+function complaintGate(cp) {
+  if (!cp) return "no_complaint";
+  if (!cp.receivedAt) return "complaint_not_received";
+  if (!cp.inspectedAt) return "complaint_not_inspected";
+  return null;
+}
+
+function partAnswerText(amount, accepted) {
+  const v = U.round2(amount);
+  return accepted
+    ? ("موافق على تكلفة قطعة الغيار " + v + " Pi")
+    : ("رافض تكلفة قطعة الغيار " + v + " Pi");
+}
+
+/* السعر الجديد بعد موافقة العميل: بقى هو المُلزم، والطلب بيخرج من «بانتظار الموافقة» */
+function applyPendingPrice(order) {
+  const pp = order && order.pendingPrice;
+  if (!pp) return false;
+  order.totalPi = U.round2(pp.totalPi);
+  order.shipPi = U.round2(pp.shipPi || 0);
+  const at = new Date().toISOString();
+  if (order.shipPi > 0) {
+    order.shipApproval = { status: "approved", shipPi: order.shipPi, at: at, by: pp.by || "owner" };
+  } else {
+    order.shipApproval = null;
+  }
+  order.pendingPrice = null;
+  order.priceApprovedAt = at;
+  return true;
 }
 
 /* نص رسالة الإصلاح المجاني اللي بتوصل للعميل، ومعاها المدة المتوقعة */
@@ -891,6 +1046,10 @@ function closeComplaintInto(order, who, atIso) {
     paid: U.round2(cp.paid || 0),
     free: !!cp.free,
     freeDuration: cp.freeDuration || null,
+    receivedAt: cp.receivedAt || null,
+    inspectedAt: cp.inspectedAt || null,
+    partPrice: U.round2(cp.partPrice || 0),
+    partState: cp.partState || null,
     state: cp.state || (cp.free ? "free" : "closed"),
     messages: Array.isArray(cp.messages) ? cp.messages : [],
     payments: Array.isArray(cp.payments) ? cp.payments : [],
