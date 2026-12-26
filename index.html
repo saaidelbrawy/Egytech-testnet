@@ -1802,6 +1802,9 @@ ar:{
   payCreditNote:"فيه رصيد لك {n} Pi من دفعة زيادة، هيتحسب لك لما الإرجاع يشتغل.",
   payOverOk:"المبلغ أكبر من الباقي — الزيادة بتتسجل «دفعة زائدة» كرصيد لك.",
   payKindOver:"دفعة زائدة",
+  payKindCredit:"رصيد مستخدم",
+  payCreditUsed:"رصيد سابق مستخدم",
+  payCreditLeft:"رصيدك المتاح",
   cmpFreeBanner:"إصلاح مجاني — المدة المتوقعة: {d}",
   cmpFreeBannerNoDur:"إصلاح مجاني",
   errNotInspected:"سجّل الفحص الأول، وبعدها تحدد السعر.",
@@ -2091,6 +2094,9 @@ en:{
   payCreditNote:"You have {n} Pi credit from an overpayment. It can be refunded once refunds are enabled.",
   payOverOk:"More than the balance — the extra is recorded as an overpayment credit.",
   payKindOver:"Overpayment",
+  payKindCredit:"Credit used",
+  payCreditUsed:"Previous credit used",
+  payCreditLeft:"Your available credit",
   cmpFreeBanner:"Free repair — expected time: {d}",
   cmpFreeBannerNoDur:"Free repair",
   errNotInspected:"Record the inspection first, then set the price.",
@@ -2863,7 +2869,23 @@ function pushScreen(name){
   try{ history.pushState({egytech:"app", screen:name}, ""); NAVDEPTH++; }catch(e){}
 }
 /* زرار الرجوع الظاهر: بيمشي على نفس تاريخ المتصفح، ولو مفيش حاجة قبله بيرجع للرئيسية */
+/* رجوع خطوة واحدة في شاشة الطلب: من «التسليم» لخطوة الجهاز والعطل.
+   منPop=true لما المتصفح هو اللي رجع (popstate): بنضيف خطوة بنفس حالة الشاشة
+   الأول عشان نلغي تنقل المتصفح، وبعدها نغيّر الخطوة — فمفيش خروج من الموقع
+   ولا رجوع مزدوج، والخطوة اللي بعدها بترجع للرئيسية زي الأول.
+   منPop=false لما الزرار جوه التطبيق: بنغيّر الخطوة بس، مفيش لمسة للتاريخ. */
+function orderBackStep(fromPop){
+  if(S.screen !== "order" || ORDER.step !== 2) return false;
+  if(fromPop){
+    /* الرجوع اللي المتصفح عمله بيتلغي بخطوة جديدة بنفس حالة شاشة الطلب،
+       فالرجوع بيفضل خطوة واحدة ومابيكملش لحد ما التطبيق يخرج من الموقع */
+    try{ history.pushState({egytech:"app", screen:"order"}, ""); }catch(e){}
+  }
+  setStep(1);
+  return true;
+}
 function goBack(){
+  if(orderBackStep(false)) return;
   if(NAVDEPTH > 0){ try{ history.back(); return; }catch(e){} }
   go("home");
 }
@@ -2906,12 +2928,10 @@ window.addEventListener("popstate", function(e){
     pushScreen(S.screen || "home");
     return;
   }
-  /* الرجوع من خطوة التسليم بيرجع لخطوة الجهاز في نفس شاشة الطلب، مش للرئيسية */
-  if(S.screen === "order" && ORDER.step === 2){
-    setStep(1);
-    pushScreen("order");
-    return;
-  }
+  /* الرجوع من خطوة التسليم بيرجع لخطوة الجهاز في نفس شاشة الطلب، مش للرئيسية.
+     بنعيد تسمية الخطوة اللي المتصفح رجع لها (replaceState) قبل أي حاجة، فالرجوع
+     بيخلص هنا ومابيكملش لحد ما التطبيق يخرج من الموقع. */
+  if(orderBackStep(true)) return;
   NAVDEPTH = Math.max(0, NAVDEPTH - 1);
   /* الرجوع بيروح للشاشة اللي في الخطوة اللي قبلها، والرئيسية هي اللي بتخرج من التطبيق */
   var st = e && e.state ? e.state : null;
@@ -2997,6 +3017,35 @@ function creditOf(o){
   if(o.complaint) add(o.complaint.payments);
   return Math.round(sum * 100) / 100;
 }
+/* الرصيد اللي اتخصم على الطلب أو الشكوى (دفعات kind="credit" اللي السيرفر بيكتبها) */
+function creditUsedOf(o){
+  var sum = 0;
+  function add(list){
+    (list || []).forEach(function(p){ if(p && p.kind === "credit") sum += Number(p.amount) || 0; });
+  }
+  if(!o) return 0;
+  add(o.payments);
+  (o.complaints || []).forEach(function(r){ add(r && r.payments); });
+  if(o.complaint) add(o.complaint.payments);
+  return Math.round(sum * 100) / 100;
+}
+/* رصيد العميل المتاح دلوقتي: كل الدفعات الزيادة ناقص اللي اتخصم منها، على كل طلباته */
+function creditLeftAll(){
+  var over = 0, used = 0;
+  function add(list){
+    (list || []).forEach(function(p){
+      if(!p) return;
+      if(p.kind === "over") over += Number(p.overPi !== undefined ? p.overPi : p.amount) || 0;
+      if(p.kind === "credit") used += Number(p.amount) || 0;
+    });
+  }
+  srvList().forEach(function(o){
+    add(o && o.payments);
+    ((o && o.complaints) || []).forEach(function(r){ add(r && r.payments); });
+    if(o && o.complaint) add(o.complaint.payments);
+  });
+  return Math.max(0, Math.round((over - used) * 100) / 100);
+}
 function payRowsHtml(o){
   var total = Number(o.totalPi) || 0, paid = Number(o.paidPi) || 0;
   var rem = total > 0 ? Math.max(0, Math.round((total - paid) * 100) / 100) : 0;
@@ -3011,9 +3060,17 @@ function payRowsHtml(o){
   h += '<div class="payrow"><span>' + esc(t("payTotal")) + '</span><b dir="ltr">' + (total > 0 ? esc(piFmt(total) + " Pi") : "—") + '</b></div>'
     + '<div class="payrow"><span>' + esc(t("payPaid")) + '</span><b dir="ltr">' + esc(piFmt(paid) + " Pi") + '</b></div>'
     + '<div class="payrow"><span>' + esc(t("payRemain")) + '</span><b dir="ltr">' + (total > 0 ? esc(piFmt(rem) + " Pi") : "—") + '</b></div>';
-  /* دفعة زيادة: بتفضل رصيد للعميل لحد ما ترجع له */
+  /* دفعة زيادة، والرصيد اللي اتخصم منها على الطلب، والرصيد الباقي للعميل */
   if(credit > 0){
     h += '<div class="payrow"><span>' + esc(t("payCredit")) + '</span><b dir="ltr" class="credit-v">' + esc(piFmt(credit) + " Pi") + '</b></div>';
+  }
+  var usedCredit = creditUsedOf(o);
+  if(usedCredit > 0){
+    h += '<div class="payrow"><span>' + esc(t("payCreditUsed")) + '</span><b dir="ltr" class="credit-v">' + esc(piFmt(usedCredit) + " Pi") + '</b></div>';
+  }
+  var leftCredit = creditLeftAll();
+  if(leftCredit > 0){
+    h += '<div class="payrow"><span>' + esc(t("payCreditLeft")) + '</span><b dir="ltr" class="credit-v">' + esc(piFmt(leftCredit) + " Pi") + '</b></div>';
   }
   /* السعر الجديد اللي المالك بعته ولسه مستني موافقة: بيتعرض من غير ما يبقى هو المُلزم */
   if(o.pendingPrice && Number(o.pendingPrice.totalPi) > 0){
@@ -3375,6 +3432,12 @@ function cmpChargeHtml(o){
   if(cCredit > 0){
     h += '<div class="payrow"><span>' + esc(t("payCredit")) + '</span><b dir="ltr" class="credit-v">' + esc(piFmt(cCredit) + " Pi") + '</b></div>';
   }
+  if(creditUsedOf(o) > 0){
+    h += '<div class="payrow"><span>' + esc(t("payCreditUsed")) + '</span><b dir="ltr" class="credit-v">' + esc(piFmt(creditUsedOf(o)) + " Pi") + '</b></div>';
+  }
+  if(creditLeftAll() > 0){
+    h += '<div class="payrow"><span>' + esc(t("payCreditLeft")) + '</span><b dir="ltr" class="credit-v">' + esc(piFmt(creditLeftAll()) + " Pi") + '</b></div>';
+  }
   if(rem > 0){
     h += '<div class="own-pay"><div class="own-pay-h">' + esc(t("claimTitle")) + '</div>'
       + '<div class="own-pay-row"><input class="input latin" type="text" inputmode="decimal" dir="ltr" autocomplete="off" data-claimamt="' + esc(o.id) + '" data-claimtarget="complaint" placeholder="' + esc(t("ownPayAmtPh")) + '"><span class="payunit">Pi</span></div>'
@@ -3467,7 +3530,8 @@ function paymentLogHtml(o){
   var rows = list.map(function(p){
     var dep = !!(p && p.beforeApproval);
     var over = (Number(p && p.overPi) || 0) > 0;
-    var kind = over ? t("payKindOver") : t(dep ? "payKindDeposit" : "payKindSettle");
+    var isCredit = !!(p && p.kind === "credit");
+    var kind = isCredit ? t("payKindCredit") : (over ? t("payKindOver") : t(dep ? "payKindDeposit" : "payKindSettle"));
     return '<div class="paylog-row"><b dir="ltr">' + esc(piFmt(p && p.amount) + " Pi") + '</b>'
          + '<span class="paylog-kind' + (over ? " over" : (dep ? " dep" : "")) + '">' + esc(kind) + '</span>'
          + '<span class="latin" dir="ltr">' + esc(ownDate(p && p.at)) + '</span></div>';
@@ -3501,6 +3565,7 @@ function ownArchCardHtml(o){
     h += '<div class="own-bal">'
        + '<div class="payrow"><span>' + esc(t("payTotal")) + '</span><b dir="ltr">' + (total > 0 ? esc(piFmt(total) + " Pi") : esc(t("ownNoPrice"))) + '</b></div>'
        + '<div class="payrow"><span>' + esc(t("payPaid")) + '</span><b dir="ltr">' + esc(piFmt(paid) + " Pi") + '</b></div>'
+       + (creditUsedOf(o) > 0 ? '<div class="payrow"><span>' + esc(t("payCreditUsed")) + '</span><b dir="ltr" class="credit-v">' + esc(piFmt(creditUsedOf(o)) + " Pi") + '</b></div>' : '')
        + '<div class="payrow"><span>' + esc(t("payRemain")) + '</span><b dir="ltr">' + (total > 0 ? esc(piFmt(rem) + " Pi") : "—") + '</b></div>'
        + '</div>';
     h += paymentLogHtml(o);
@@ -3647,6 +3712,7 @@ function ownCardHtml(o){
     h += '<div class="own-bal">'
        + '<div class="payrow"><span>' + esc(t("payTotal")) + '</span><b dir="ltr">' + (total > 0 ? esc(piFmt(total) + " Pi") : esc(t("ownNoPrice"))) + '</b></div>'
        + '<div class="payrow"><span>' + esc(t("payPaid")) + '</span><b dir="ltr">' + esc(piFmt(paid) + " Pi") + '</b></div>'
+       + (creditUsedOf(o) > 0 ? '<div class="payrow"><span>' + esc(t("payCreditUsed")) + '</span><b dir="ltr" class="credit-v">' + esc(piFmt(creditUsedOf(o)) + " Pi") + '</b></div>' : '')
        + '<div class="payrow"><span>' + esc(t("payRemain")) + '</span><b dir="ltr">' + (total > 0 ? esc(piFmt(rem) + " Pi") : "—") + '</b></div>'
        + '</div>';
     h += paymentLogHtml(o);
@@ -5700,6 +5766,8 @@ function updateOrderTitle(){
 function bindAll(){
   el("langBtn").addEventListener("click", openLang);
   el("brandHome").addEventListener("click", function(){ closeOverlays(); go("home"); });
+  /* زرار الرجوع في شاشة الطلب: من خطوة التسليم بيرجع لخطوة الجهاز على طول،
+     من غير history.back() (اللي كان بيعمل popstate ورجوع مزدوج) */
   if(el("orderBack")) el("orderBack").addEventListener("click", function(){ goBack(); });
   el("langClose").addEventListener("click", function(){ el("langSheet").hidden = true; });
   el("langSheet").addEventListener("click", function(e){ if(e.target===el("langSheet")) el("langSheet").hidden = true; });
