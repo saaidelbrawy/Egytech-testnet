@@ -88,10 +88,9 @@ async function onGet(req, res, user) {
     let order = await store.getOrder(U.str(q.id, 40));
     if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
     if (!owner && order.uid !== user.uid) return U.send(res, 403, { ok: false, error: "not_your_order" });
-    const allForCredit = await store.listOrders(500);
-    if (applyCreditToOrder(order, allForCredit, null, "credit") + applyCreditToComplaint(order, allForCredit, null, "credit") > 0) {
-      order = await store.saveOrder(order);
-    }
+    /* التسوية على القراءة: قفل + قراءة حديثة + خصم، عشان أي طلب أو شكوى متبقيها
+       مغطى بالرصيد تتسوى أول ما حد يفتحها */
+    await applyCredit(order, null, "credit");
     return U.send(res, 200, { ok: true, order: U.decorate(order) });
   }
 
@@ -300,7 +299,7 @@ async function onPost(req, res, user) {
       by: user.username || ""
     };
     /* السعر بقى مُلزم: رصيد العميل بيتخصم منه على طول */
-    applyCreditToOrder(order, await store.listOrders(500), null, "credit");
+    await applyCredit(order, null, "credit");
     const saved = await store.saveOrder(order);
     return U.send(res, 200, { ok: true, order: U.decorate(saved) });
   }
@@ -320,7 +319,7 @@ async function onPost(req, res, user) {
     }
     const at = new Date().toISOString();
     order.shipApproval = { status: "approved", shipPi: U.round2(order.shipPi), requestedAt: order.shipApproval.at || null, at: at, by: user.username || "" };
-    applyCreditToOrder(order, await store.listOrders(500), at, "credit");
+    await applyCredit(order, at, "credit");
     order.thread = Array.isArray(order.thread) ? order.thread : [];
     order.thread.push({ by: "customer", text: "موافق على الشحن", at: at });
     const savedShip = await store.saveOrder(order);
@@ -527,7 +526,7 @@ async function onPost(req, res, user) {
       cp.payments = Array.isArray(cp.payments) ? cp.payments : [];
       cp.payments.push({ kind: cover > 0 ? "over" : "claim", id: "ov" + String(Date.now()) + "-" + Math.random().toString(36).slice(2, 8), amount: amount, at: at, by: claim.by || "", claimId: claim.id, confirmedBy: user.username || "owner", overPi: cover });
       cp.paid = U.round2(cpaid + amount);
-      applyCreditToComplaint(order, await store.listOrders(500), at, "credit");
+      await applyCredit(order, at, "credit");
     } else {
       const paid = U.round2(order.paidPi || 0);
       const total = U.effTotal(order);
@@ -535,7 +534,7 @@ async function onPost(req, res, user) {
       order.payments = Array.isArray(order.payments) ? order.payments : [];
       order.payments.push({ kind: overOrd > 0 ? "over" : "claim", id: "ov" + String(Date.now()) + "-" + Math.random().toString(36).slice(2, 8), amount: amount, at: at, by: claim.by || "", claimId: claim.id, confirmedBy: user.username || "owner", overPi: overOrd });
       order.paidPi = U.round2(paid + amount);
-      applyCreditToOrder(order, await store.listOrders(500), at, "credit");
+      await applyCredit(order, at, "credit");
     }
     claim.status = "accepted";
     claim.decidedAt = at;
@@ -586,7 +585,7 @@ async function onPost(req, res, user) {
       applyPendingPrice(order);
       order.approval = { status: "approved", totalPi: U.round2(order.totalPi), requestedAt: order.approval.at || null, at: at, by: user.username || "" };
       order.thread.push({ by: "customer", text: "موافق على السعر", at: at });
-      applyCreditToOrder(order, await store.listOrders(500), at, "credit");
+      await applyCredit(order, at, "credit");
     } else {
       order.approval = { status: "rejected", totalPi: U.round2(order.totalPi), requestedAt: order.approval.at || null, at: at, by: user.username || "" };
       order.thread.push({ by: "customer", text: "رافض السعر", at: at });
@@ -659,7 +658,7 @@ async function onPost(req, res, user) {
         cp.partState = "accepted";
         cp.partAcceptedAt = atP;
         cp.messages.push({ by: "customer", text: partAnswerText(cp.partPrice, true), at: atP });
-        applyCreditToComplaint(order, await store.listOrders(500), atP, "credit");
+        await applyCredit(order, atP, "credit");
       } else {
         cp.partState = "rejected";
         cp.partRejectedAt = atP;
@@ -675,7 +674,7 @@ async function onPost(req, res, user) {
       cp.state = "accepted";
       cp.messages.push({ by: "customer", text: "موافق على الإصلاح", at: cp.answeredAt });
       /* تكلفة الإصلاح اتفق عليها: الرصيد بيتخصم منها على طول */
-      applyCreditToComplaint(order, await store.listOrders(500), cp.answeredAt, "credit");
+      await applyCredit(order, cp.answeredAt, "credit");
     } else {
       cp.state = "rejected";
       cp.price = 0;
@@ -743,7 +742,7 @@ async function onPost(req, res, user) {
     cp.payments = Array.isArray(cp.payments) ? cp.payments : [];
     cp.payments.push({ kind: over > 0 ? "over" : "manual", id: "ov" + String(Date.now()) + "-" + Math.random().toString(36).slice(2, 8), amount: amount, at: new Date().toISOString(), by: user.username || "owner", overPi: over });
     cp.paid = U.round2(paid + amount);
-    applyCreditToComplaint(order, await store.listOrders(500), null, "credit");
+    await applyCredit(order, null, "credit");
     const saved = await store.saveOrder(order);
     return U.send(res, 200, { ok: true, order: U.decorate(saved) });
   }
@@ -898,7 +897,7 @@ async function onPost(req, res, user) {
       overPi: overPay
     });
     order.paidPi = U.round2(paid + amount);
-    applyCreditToOrder(order, await store.listOrders(500), null, "credit");
+    await applyCredit(order, null, "credit");
     const saved = await store.saveOrder(order);
     return U.send(res, 200, { ok: true, order: U.decorate(saved) });
   }
@@ -1088,14 +1087,44 @@ function applyCreditToComplaint(order, all, at, who) {
   return got.amount;
 }
 /* تسوية الرصيد على قايمة طلبات (بتتنادى قبل أي رد، عشان المتبقي يبقى صح في أي مكان) */
+/* ---------- القفل ----------
+   الستور بيوفّر عملية واحدة atomic: claimRequest (نفس اللي بتمنع تكرار الطلب)،
+   وهي SET NX في Redis. بنستخدمها قفل قصير لكل حساب (uid) عشان الخصم مايتنفذش
+   مرتين من تابين مفتوحين أو من طلب وشكوى في نفس اللحظة. مفيش release في الستور،
+   فالقفل بيسقط لوحده بعد ثانيتين، وأي حد يلاقيه مقفول بيستنى شوية ولو ماقدرش
+   بيسيب الخصم للتسوية اللي بتحصل على أول قراءة. */
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+async function creditLock(uid) {
+  const key = "creditlock:" + String(uid || "");
+  for (let i = 0; i < 4; i++) {
+    const got = await store.claimRequest(key, 1);
+    if (got) return true;
+    await wait(40);
+  }
+  return false;
+}
+/* الخصم الآمن: قفل الحساب، إعادة قراءة الطلب من الستور، حساب الرصيد على أحدث نسخة،
+   وبعدين الحفظ. الحقول بتتنسخ على نفس الكائن عشان الرد يرجّع الأرقام الصح. */
+async function applyCredit(order, at, who) {
+  if (!order || !order.id) return 0;
+  if (!(await creditLock(order.uid))) return 0;
+  const fresh = await store.getOrder(order.id);
+  if (!fresh) return 0;
+  const all = await store.listOrders(500);
+  const idx = all.findIndex(function (o) { return o && o.id === fresh.id; });
+  if (idx >= 0) all[idx] = fresh; else all.push(fresh);
+  const did = applyCreditToOrder(fresh, all, at, who) + applyCreditToComplaint(fresh, all, at, who);
+  if (did > 0) {
+    await store.saveOrder(fresh);
+    Object.keys(fresh).forEach(function (k) { order[k] = fresh[k]; });
+  }
+  return did;
+}
 async function settleCredits(list, uid) {
   const changed = [];
   for (const o of (list || [])) {
     if (!o || (uid && o.uid !== uid)) continue;
-    let did = 0;
-    did += applyCreditToOrder(o, list, null, "credit");
-    did += applyCreditToComplaint(o, list, null, "credit");
-    if (did > 0) changed.push(await store.saveOrder(o));
+    if (await applyCredit(o, null, "credit") > 0) changed.push(o);
   }
   return changed;
 }
