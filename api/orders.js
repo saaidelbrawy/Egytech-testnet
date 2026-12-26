@@ -67,31 +67,40 @@ async function onGet(req, res, user) {
   if (q.scope === "all") {
     if (!owner) return U.send(res, 403, { ok: false, error: "not_owner" });
     const wantArchived = q.archived === "1" || q.archived === true;
-    const orders = await store.listOrders(200);
+    const orders = realOrders(await store.listOrders(200));
     /* الرصيد بيتخصم قبل العرض، فأي طلب أو شكوى متبقيها مغطى بالرصيد بتتقفل على طول */
     await settleCredits(orders, null);
     /* المؤرشف بيختفي من لوحة المالك، وبيظهر بس في عرض المؤرشفة */
     const list = orders.filter(function (o) { return !!o.archived === wantArchived; });
-    return U.send(res, 200, { ok: true, archived: wantArchived, orders: list.map(U.decorate) });
+    /* رصيد كل عميل من سجله المخزّن، عشان الشاشة تعرض المتاح الحقيقي */
+    const leftBy = {};
+    for (const u of Object.keys(list.reduce(function (m, o) { if (o && o.uid) m[o.uid] = 1; return m; }, {}))) {
+      leftBy[u] = creditLeftTotal(await loadCredit(u));
+    }
+    return U.send(res, 200, { ok: true, archived: wantArchived,
+      orders: list.map(function (o) { const d = U.decorate(o); d.creditLeft = leftBy[o.uid] || 0; return d; }) });
   }
 
   if (q.scope === "mine") {
-    const orders = await store.listOrders(200);
+    const orders = realOrders(await store.listOrders(200));
     await settleCredits(orders, user.uid);
     /* الطلب الملغي بيختفي من قايمة العميل */
     /* الملغي وكل اللي العميل شاله من عنده بيختفوا من قايمته */
     const mine = orders.filter(function (o) { return o && o.uid === user.uid && !o.cancelled && !o.customerHidden; });
-    return U.send(res, 200, { ok: true, orders: mine.map(U.decorate) });
+    const left = creditLeftTotal(await loadCredit(user.uid));
+    return U.send(res, 200, { ok: true, orders: mine.map(function (o) { const d = U.decorate(o); d.creditLeft = left; return d; }) });
   }
 
   if (q.id) {
     let order = await store.getOrder(U.str(q.id, 40));
-    if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
+    if (!order || isCreditRec(order)) return U.send(res, 404, { ok: false, error: "order_not_found" });
     if (!owner && order.uid !== user.uid) return U.send(res, 403, { ok: false, error: "not_your_order" });
     /* التسوية على القراءة: قفل + قراءة حديثة + خصم، بس للسعر اللي العميل وافق عليه.
        السعر اللي لسه مستني موافقة ما بيلمسش الرصيد */
     await applyCredit(order, null, "credit");
-    return U.send(res, 200, { ok: true, order: U.decorate(order) });
+    const dOne = U.decorate(order);
+    dOne.creditLeft = creditLeftTotal(await loadCredit(order.uid));
+    return U.send(res, 200, { ok: true, order: dOne });
   }
 
   return U.send(res, 400, { ok: false, error: "bad_request" });
@@ -125,7 +134,7 @@ async function onPost(req, res, user) {
         return U.send(res, 409, { ok: false, error: "duplicate_in_flight" });
       }
     }
-    const all = await store.listOrders(500);
+    const all = realOrders(await store.listOrders(500));
     const mine = all.filter(function (o) { return o && o.uid === user.uid; });
     if (mine.length >= MAX_PER_USER) return U.send(res, 429, { ok: false, error: "too_many_orders" });
 
@@ -211,13 +220,18 @@ async function onPost(req, res, user) {
        الطلب بيرجع «بانتظار موافقة العميل»، والمبلغ القديم هو اللي بيفضل سارٍ
        (totalPi و shipPi ما بيتلمسوش) لحد ما العميل يوافق على الجديد. */
     const prevAppr = order.approval;
-    const wasApproved = !!(prevAppr && prevAppr.status === "approved");
+    /* «متفق عليه» مش معناها إن آخر حالة موافقة، لأن الرفض بيسيب الطلب متسعر.
+       العلامة الحقيقية إن العميل وافق على سعر قبل كده (priceApprovedAt أو موافقة سارية). */
+    const wasApproved = !!(order.priceApprovedAt || (prevAppr && prevAppr.status === "approved"));
     const atPrice = new Date().toISOString();
     const byPrice = user.username || "owner";
     const shipApprovedNow = !!(order.shipApproval && order.shipApproval.status === "approved");
     const sameAsBinding = (U.round2(order.totalPi || 0) === total) && (U.round2(order.shipPi || 0) === ship);
     if (wasApproved && !sameAsBinding) {
+      /* التعديل على سعر الإصلاح بس: الشحن اللي العميل وافق عليه بيفضل زي ما هو */
       order.pendingPrice = {
+        repairPi: total,
+        fromRepairPi: U.round2(order.totalPi || 0),
         totalPi: total,
         shipPi: ship,
         fromTotalPi: U.round2(order.totalPi || 0),
@@ -225,6 +239,8 @@ async function onPost(req, res, user) {
         at: atPrice,
         by: byPrice
       };
+      order.priceChange = null;
+      order.priceReject = null;
       order.approval = {
         status: "pending",
         totalPi: total,
@@ -298,6 +314,7 @@ async function onPost(req, res, user) {
       at: new Date().toISOString(),
       by: user.username || ""
     };
+    order.priceApprovedAt = new Date().toISOString();
     /* السعر بقى مُلزم: رصيد العميل بيتخصم منه على طول.
        بنحفظ الموافقة الأول عشان الخصم يقرا نسخة السيرفر اللي فيها الموافقة. */
     await store.saveOrder(order);
@@ -552,6 +569,8 @@ async function onPost(req, res, user) {
       cp.payments = Array.isArray(cp.payments) ? cp.payments : [];
       cp.payments.push({ kind: cover > 0 ? "over" : "claim", id: "ov" + String(Date.now()) + "-" + Math.random().toString(36).slice(2, 8), amount: amount, at: at, by: claim.by || "", claimId: claim.id, confirmedBy: user.username || "owner", overPi: cover });
       cp.paid = U.round2(cpaid + amount);
+      /* الزيادة بتتسجل في رصيد العميل المخزّن على طول */
+      if (cover > 0) await creditAddPiece(order.uid, overKey(order.id, cp.payments[cp.payments.length - 1]), cover, order.id, at);
       await applyCredit(order, at, "credit");
     } else {
       const paid = U.round2(order.paidPi || 0);
@@ -560,6 +579,8 @@ async function onPost(req, res, user) {
       order.payments = Array.isArray(order.payments) ? order.payments : [];
       order.payments.push({ kind: overOrd > 0 ? "over" : "claim", id: "ov" + String(Date.now()) + "-" + Math.random().toString(36).slice(2, 8), amount: amount, at: at, by: claim.by || "", claimId: claim.id, confirmedBy: user.username || "owner", overPi: overOrd });
       order.paidPi = U.round2(paid + amount);
+      /* الزيادة بتتسجل في رصيد العميل المخزّن على طول */
+      if (overOrd > 0) await creditAddPiece(order.uid, overKey(order.id, order.payments[order.payments.length - 1]), overOrd, order.id, at);
       await applyCredit(order, at, "credit");
     }
     claim.status = "accepted";
@@ -610,12 +631,23 @@ async function onPost(req, res, user) {
     if (decision === "accept") {
       applyPendingPrice(order);
       order.approval = { status: "approved", totalPi: U.round2(order.totalPi), requestedAt: order.approval.at || null, at: at, by: user.username || "" };
+      order.priceApprovedAt = at;
       order.thread.push({ by: "customer", text: "موافق على السعر", at: at });
+      if (order.priceChange && order.priceChange.fromRepairPi !== order.priceChange.toRepairPi) {
+        order.thread.push({ by: "system", kind: "priceChangeOk",
+          text: "السعر الجديد " + piText(order.priceChange.toRepairPi) + " بقى نافذ — كان " + piText(order.priceChange.fromRepairPi), at: at });
+      }
       await store.saveOrder(order);
       await applyCredit(order, at, "credit");
     } else {
-      order.approval = { status: "rejected", totalPi: U.round2(order.totalPi), requestedAt: order.approval.at || null, at: at, by: user.username || "" };
-      order.thread.push({ by: "customer", text: "رافض السعر", at: at });
+      const askedReject = order.pendingPrice ? U.round2(order.pendingPrice.repairPi !== undefined ? order.pendingPrice.repairPi : order.pendingPrice.totalPi) : 0;
+      const bindingReject = U.round2(order.totalPi || 0);
+      order.approval = { status: "rejected", totalPi: bindingReject, requestedAt: order.approval.at || null, at: at, by: user.username || "", askedRepairPi: askedReject };
+      /* السعر القديم هو اللي بيفضل ساري، وطلب التعديل المرفوض بيتشال من الفاتورة */
+      order.pendingPrice = null;
+      order.priceReject = { askedRepairPi: askedReject, bindingRepairPi: bindingReject, at: at };
+      order.thread.push({ by: "customer", kind: "priceRejected",
+        text: "رافض تعديل السعر — السعر المتفق عليه " + piText(bindingReject) + " هو اللي ساري", at: at });
     }
     const saved = await store.saveOrder(order);
     return U.send(res, 200, { ok: true, order: U.decorate(saved) });
@@ -700,6 +732,7 @@ async function onPost(req, res, user) {
     cp.answeredAt = new Date().toISOString();
     /* تعديل سعر على شكوى متفق عليها: الموافقة هي اللي بتنفذ الجديد */
     const hadChange = !!(cp.pendingPrice && U.round2(cp.pendingPrice.price) > 0);
+    const cmpOldPrice = U.round2(cp.price);
     if (decision === "accept") {
       if (hadChange) {
         cp.price = U.round2(cp.pendingPrice.price);
@@ -708,6 +741,7 @@ async function onPost(req, res, user) {
       }
       cp.state = "accepted";
       cp.messages.push({ by: "customer", text: "موافق على الإصلاح", at: cp.answeredAt });
+      if (hadChange) cp.messages.push({ by: "system", kind: "priceChangeOk", text: "السعر الجديد " + piText(cp.price) + " بقى نافذ — كان " + piText(cmpOldPrice), at: cp.answeredAt });
       /* تكلفة الإصلاح اتفق عليها: الرصيد بيتخصم منها على طول */
       await store.saveOrder(order);
       await applyCredit(order, cp.answeredAt, "credit");
@@ -783,6 +817,7 @@ async function onPost(req, res, user) {
     cp.payments = Array.isArray(cp.payments) ? cp.payments : [];
     cp.payments.push({ kind: over > 0 ? "over" : "manual", id: "ov" + String(Date.now()) + "-" + Math.random().toString(36).slice(2, 8), amount: amount, at: new Date().toISOString(), by: user.username || "owner", overPi: over });
     cp.paid = U.round2(paid + amount);
+    if (over > 0) await creditAddPiece(order.uid, overKey(order.id, cp.payments[cp.payments.length - 1]), over, order.id, cp.payments[cp.payments.length - 1].at);
     await applyCredit(order, null, "credit");
     const saved = await store.saveOrder(order);
     return U.send(res, 200, { ok: true, order: U.decorate(saved) });
@@ -879,7 +914,7 @@ async function onPost(req, res, user) {
   /* أرشفة كل الطلبات اللي خلصت ونافذة الشكوى بتاعتها عدّت — المالك بس، مرة واحدة */
   if (action === "archiveDone") {
     if (!owner) return U.send(res, 403, { ok: false, error: "not_owner" });
-    const all = await store.listOrders(200);
+    const all = realOrders(await store.listOrders(200));
     const at = new Date().toISOString();
     const done = [];
     for (const o of all) {
@@ -903,7 +938,12 @@ async function onPost(req, res, user) {
     const id = U.str(body.id, 40);
     if (!id) return U.send(res, 400, { ok: false, error: "missing_id" });
     const order = await store.getOrder(id);
-    if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
+    if (!order || isCreditRec(order)) return U.send(res, 404, { ok: false, error: "order_not_found" });
+    /* أي طلب عليه فلوس ما بيتحذفش: الحذف بيمسح سجل الدفعات، وده اللي رصيد العميل متبني عليه.
+       المالك بينضّف بالأرشفة، والأرشيف مابيلمسش لا الدفعات ولا الرصيد. */
+    if (orderHasMoney(order)) {
+      return U.send(res, 409, { ok: false, error: "order_has_payments", paidPi: U.round2(order.paidPi || 0) });
+    }
     await store.deleteOrder(id);
     return U.send(res, 200, { ok: true, deleted: id });
   }
@@ -942,6 +982,7 @@ async function onPost(req, res, user) {
       overPi: overPay
     });
     order.paidPi = U.round2(paid + amount);
+    if (overPay > 0) await creditAddPiece(order.uid, overKey(order.id, order.payments[order.payments.length - 1]), overPay, order.id, order.payments[order.payments.length - 1].at);
     await applyCredit(order, null, "credit");
     const saved = await store.saveOrder(order);
     return U.send(res, 200, { ok: true, order: U.decorate(saved) });
@@ -1061,31 +1102,114 @@ function paymentListsOf(o) {
   }
   return lists;
 }
-/* قطع الرصيد المتاحة للمستخدم، كل قطعة من دفعة زيادة ناقص اللي اتخصم منها */
-function creditPieces(all, uid) {
-  const pieces = [], used = {};
-  (all || []).forEach(function (o) {
+/* ---------- رصيد العميل: سجل مخزّن لوحده لكل حساب ----------
+   الرصيد بقى في سجل مستقل (id = CREDIT-<uid>) في نفس الستور، فيه القطع (pieces)
+   واللي اتخصم منها (used). الطلبات بتشاور عليه ومش بتحسبه، فحذف أي طلب
+   مش بيلمس رصيد العميل، والخصم مستحيل يتكرر. */
+const CREDIT_PREFIX = "CREDIT-";
+function creditRecId(uid) { return CREDIT_PREFIX + String(uid || ""); }
+function isCreditRec(o) { return !!(o && o.creditRecord); }
+/* قايمة الطلبات الحقيقية بس (سجل الرصيد مش طلب) */
+function realOrders(list) {
+  return (list || []).filter(function (o) { return o && !isCreditRec(o); });
+}
+function emptyCreditRec(uid) {
+  return { id: creditRecId(uid), creditRecord: true, uid: uid, pieces: [], used: [] };
+}
+/* بناء الرصيد من سجل الطلبات — مرة واحدة لأي حساب قديم، وبعد كده السجل هو المرجع */
+async function buildCreditRec(uid) {
+  const all = realOrders(await store.listOrders(500));
+  const rec = emptyCreditRec(uid);
+  const seen = {};
+  all.forEach(function (o) {
     if (!o || o.uid !== uid) return;
     paymentListsOf(o).forEach(function (list) {
       list.forEach(function (p) {
         if (!p) return;
-        /* في الدفعة الزيادة الرصيد هو الزيادة نفسها (overPi) مش مبلغ الدفعة كله */
-        if (p.kind === "over") pieces.push({ key: overKey(o.id, p), amount: U.round2((p.overPi !== undefined ? p.overPi : p.amount)) });
+        if (p.kind === "over") {
+          const k = overKey(o.id, p);
+          if (seen[k]) return;
+          seen[k] = 1;
+          rec.pieces.push({ key: k, amount: U.round2(p.overPi !== undefined ? p.overPi : p.amount), orderId: o.id, at: p.at || null });
+        }
         if (p.kind === "credit" && Array.isArray(p.consumed)) {
           p.consumed.forEach(function (c) {
-            if (c && c.key) used[c.key] = U.round2((used[c.key] || 0) + U.round2(c.amount));
+            if (c && c.key) rec.used.push({ key: c.key, amount: U.round2(c.amount), orderId: o.id, at: p.at || null });
           });
         }
       });
     });
   });
-  return pieces
-    .map(function (p) { return { key: p.key, left: Math.max(0, U.round2(p.amount - (used[p.key] || 0))) }; })
+  rec.builtAt = new Date().toISOString();
+  return rec;
+}
+async function loadCredit(uid) {
+  if (!uid) return emptyCreditRec(uid);
+  const rec = await store.getOrder(creditRecId(uid));
+  if (rec && isCreditRec(rec)) return rec;
+  const built = await buildCreditRec(uid);
+  await saveCredit(built);
+  return built;
+}
+async function saveCredit(rec) {
+  if (!rec) return rec;
+  rec.id = creditRecId(rec.uid);
+  rec.creditRecord = true;
+  await store.saveOrder(rec);
+  return rec;
+}
+/* هل الطلب ده عليه فلوس مسجلة؟ الحذف النهائي ممنوع لو الإجابة آه */
+function orderHasMoney(o) {
+  if (!o) return false;
+  if (U.round2(o.paidPi || 0) > 0) return true;
+  const lists = paymentListsOf(o);
+  for (let i = 0; i < lists.length; i++) {
+    for (let j = 0; j < lists[i].length; j++) {
+      const p = lists[i][j];
+      if (p && U.round2(p.amount) > 0) return true;
+    }
+  }
+  if (Array.isArray(o.claims) && o.claims.some(function (c) { return c && c.status === "accepted"; })) return true;
+  return false;
+}
+/* قطع الرصيد المتاحة: كل دفعة زيادة ناقص اللي اتخصم منها */
+function creditLeftPieces(rec) {
+  const used = {};
+  ((rec && rec.used) || []).forEach(function (u) {
+    if (!u || !u.key) return;
+    used[u.key] = U.round2((used[u.key] || 0) + U.round2(u.amount));
+  });
+  return ((rec && rec.pieces) || [])
+    .map(function (p) { return { key: p.key, left: Math.max(0, U.round2(U.round2(p.amount) - (used[p.key] || 0))) }; })
     .filter(function (p) { return p.left > 0; })
     .sort(function (a, b) { return String(a.key).localeCompare(String(b.key)); });
 }
-function creditAvailable(all, uid) {
-  return creditPieces(all, uid).reduce(function (s, p) { return U.round2(s + p.left); }, 0);
+function creditLeftTotal(rec) {
+  return creditLeftPieces(rec).reduce(function (s, p) { return U.round2(s + p.left); }, 0);
+}
+/* تسجيل دفعة زيادة في رصيد العميل */
+async function creditAddPiece(uid, key, amount, orderId, at) {
+  const amt = U.round2(amount);
+  if (!uid || !key || !(amt > 0)) return null;
+  const rec = await loadCredit(uid);
+  rec.pieces = Array.isArray(rec.pieces) ? rec.pieces : [];
+  if (!rec.pieces.some(function (p) { return p && p.key === String(key); })) {
+    rec.pieces.push({ key: String(key), amount: amt, orderId: orderId || null, at: at || new Date().toISOString() });
+    await saveCredit(rec);
+  }
+  return rec;
+}
+/* تسجيل الخصم على الرصيد */
+async function creditAddUsed(rec, consumed, orderId, at) {
+  if (!rec) return rec;
+  rec.used = Array.isArray(rec.used) ? rec.used : [];
+  (consumed || []).forEach(function (c) {
+    if (c && c.key && U.round2(c.amount) > 0) {
+      rec.used.push({ key: String(c.key), amount: U.round2(c.amount), orderId: orderId || null, at: at || new Date().toISOString() });
+    }
+  });
+  await saveCredit(rec);
+  return rec;
 }
 function takeCredit(pieces, need) {
   const consumed = [];
@@ -1101,7 +1225,11 @@ function takeCredit(pieces, need) {
   const sum = consumed.reduce(function (s, c) { return U.round2(s + c.amount); }, 0);
   return { amount: sum, consumed: consumed };
 }
-/* خصم الرصيد من متبقي الطلب: بيتسجل دفعة حقيقية kind="credit" ومعاها المبلغ والتاريخ */
+/* نص المبلغ بالشكل اللي بيتكتب في الرسايل */
+function piText(v) {
+  const n = U.round2(v);
+  return (Number.isInteger(n) ? String(n) : String(n)) + " Pi";
+}
 /* السعر بقى مُلزم بس لما العميل يوافق عليه (أو طلب قديم من غير طلب موافقة) */
 function orderPriceApproved(o) {
   const ap = o && o.approval;
@@ -1113,8 +1241,9 @@ function complaintApproved(cp) {
   if (cp.free) return cp.partState === "accepted";
   return cp.state === "accepted";
 }
-function applyCreditToOrder(order, all, at, who) {
-  if (!order) return 0;
+/* خصم الرصيد من متبقي الطلب: بيتسجل دفعة حقيقية kind="credit" ومعاها المبلغ والتاريخ */
+async function applyCreditToOrder(order, rec, at, who) {
+  if (!order || !rec) return 0;
   const total = U.effTotal(order);
   if (!(total > 0)) return 0;
   /* مفيش خصم رصيد على سعر لسه العميل ماوافقش عليه */
@@ -1122,19 +1251,21 @@ function applyCreditToOrder(order, all, at, who) {
   const paid = U.round2(order.paidPi || 0);
   const rem = Math.max(0, U.round2(total - paid));
   if (!(rem > 0)) return 0;
-  const pieces = creditPieces(all, order.uid);
+  const pieces = creditLeftPieces(rec);
   if (!pieces.length) return 0;
   const got = takeCredit(pieces, rem);
   if (!(got.amount > 0)) return 0;
+  const atIso = at || new Date().toISOString();
   order.payments = Array.isArray(order.payments) ? order.payments : [];
-  order.payments.push({ kind: "credit", amount: got.amount, at: at || new Date().toISOString(), by: who || "credit", consumed: got.consumed });
+  order.payments.push({ kind: "credit", amount: got.amount, at: atIso, by: who || "credit", consumed: got.consumed });
   order.paidPi = U.round2(paid + got.amount);
+  await creditAddUsed(rec, got.consumed, order.id, atIso);
   return got.amount;
 }
 /* خصم الرصيد من متبقي الشكوى */
-function applyCreditToComplaint(order, all, at, who) {
+async function applyCreditToComplaint(order, rec, at, who) {
   const cp = order && order.complaint;
-  if (!cp || cp.resolved) return 0;
+  if (!cp || cp.resolved || !rec) return 0;
   const total = complaintTotal(cp);
   if (!(total > 0)) return 0;
   /* نفس القاعدة: الرصيد ما يتخصمش على شكوى غير بعد موافقة العميل على السعر */
@@ -1142,22 +1273,18 @@ function applyCreditToComplaint(order, all, at, who) {
   const paid = U.round2(cp.paid || 0);
   const rem = Math.max(0, U.round2(total - paid));
   if (!(rem > 0)) return 0;
-  const pieces = creditPieces(all, order.uid);
+  const pieces = creditLeftPieces(rec);
   if (!pieces.length) return 0;
   const got = takeCredit(pieces, rem);
   if (!(got.amount > 0)) return 0;
+  const atIso = at || new Date().toISOString();
   cp.payments = Array.isArray(cp.payments) ? cp.payments : [];
-  cp.payments.push({ kind: "credit", amount: got.amount, at: at || new Date().toISOString(), by: who || "credit", consumed: got.consumed });
+  cp.payments.push({ kind: "credit", amount: got.amount, at: atIso, by: who || "credit", consumed: got.consumed });
   cp.paid = U.round2(paid + got.amount);
+  await creditAddUsed(rec, got.consumed, order.id, atIso);
   return got.amount;
 }
-/* تسوية الرصيد على قايمة طلبات (بتتنادى قبل أي رد، عشان المتبقي يبقى صح في أي مكان) */
-/* ---------- القفل ----------
-   الستور بيوفّر عملية واحدة atomic: claimRequest (نفس اللي بتمنع تكرار الطلب)،
-   وهي SET NX في Redis. بنستخدمها قفل قصير لكل حساب (uid) عشان الخصم مايتنفذش
-   مرتين من تابين مفتوحين أو من طلب وشكوى في نفس اللحظة. مفيش release في الستور،
-   فالقفل بيسقط لوحده بعد ثانيتين، وأي حد يلاقيه مقفول بيستنى شوية ولو ماقدرش
-   بيسيب الخصم للتسوية اللي بتحصل على أول قراءة. */
+/* القفل: عملية واحدة atomic لكل حساب، عشان الخصم مايتنفذش مرتين */
 function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 async function creditLock(uid) {
   const key = "creditlock:" + String(uid || "");
@@ -1168,23 +1295,19 @@ async function creditLock(uid) {
   }
   return false;
 }
-/* الخصم الآمن: قفل الحساب، إعادة قراءة الطلب من الستور، حساب الرصيد على أحدث نسخة،
-   وبعدين الحفظ. الحقول بتتنسخ على نفس الكائن عشان الرد يرجّع الأرقام الصح. */
+/* الخصم الآمن: قفل الحساب، قراءة حديثة للطلب وللرصيد، خصم، وبعدها حفظ */
 async function applyCredit(order, at, who) {
   if (!order || !order.id) return 0;
-  /* فحص سريع قبل القفل: لو مفيش متبقي على الطلب ولا على شكوته، مفيش حاجة نعملها
-     ومفيش داعي ناخد قفل الحساب (القفل بيمنع غيره لثانية). */
   const needOrder = orderPriceApproved(order) ? Math.max(0, U.round2(U.effTotal(order) - U.round2(order.paidPi || 0))) : 0;
   const cpNow = (order.complaint && !order.complaint.resolved) ? order.complaint : null;
   const needCmp = (cpNow && complaintApproved(cpNow)) ? Math.max(0, U.round2(complaintTotal(cpNow) - U.round2(cpNow.paid || 0))) : 0;
   if (!(needOrder + needCmp > 0)) return 0;
   if (!(await creditLock(order.uid))) return 0;
   const fresh = await store.getOrder(order.id);
-  if (!fresh) return 0;
-  const all = await store.listOrders(500);
-  const idx = all.findIndex(function (o) { return o && o.id === fresh.id; });
-  if (idx >= 0) all[idx] = fresh; else all.push(fresh);
-  const did = applyCreditToOrder(fresh, all, at, who) + applyCreditToComplaint(fresh, all, at, who);
+  if (!fresh || isCreditRec(fresh)) return 0;
+  const rec = await loadCredit(fresh.uid);
+  let did = await applyCreditToOrder(fresh, rec, at, who);
+  did = U.round2(did + (await applyCreditToComplaint(fresh, rec, at, who)));
   if (did > 0) {
     await store.saveOrder(fresh);
     Object.keys(fresh).forEach(function (k) { order[k] = fresh[k]; });
@@ -1194,8 +1317,8 @@ async function applyCredit(order, at, who) {
 async function settleCredits(list, uid) {
   const changed = [];
   const byUser = {};
-  (list || []).forEach(function (o) {
-    if (!o || (uid && o.uid !== uid)) return;
+  realOrders(list).forEach(function (o) {
+    if (uid && o.uid !== uid) return;
     (byUser[o.uid] = byUser[o.uid] || []).push(o);
   });
   for (const u in byUser) {
@@ -1209,12 +1332,14 @@ async function settleCredits(list, uid) {
     if (!need) continue;
     /* قفل واحد لكل حساب في اللفة الواحدة، وبعدها نسوّي كل طلباته جوه نفس القفل */
     if (!(await creditLock(u))) continue;
+    const rec = await loadCredit(u);
     for (const o of mine) {
       const fresh = await store.getOrder(o.id);
-      if (!fresh) continue;
+      if (!fresh || isCreditRec(fresh)) continue;
       const idx = list.findIndex(function (x) { return x && x.id === fresh.id; });
       if (idx >= 0) list[idx] = fresh; else list.push(fresh);
-      const did = applyCreditToOrder(fresh, list, null, "credit") + applyCreditToComplaint(fresh, list, null, "credit");
+      let did = await applyCreditToOrder(fresh, rec, null, "credit");
+      did = U.round2(did + (await applyCreditToComplaint(fresh, rec, null, "credit")));
       if (did > 0) {
         await store.saveOrder(fresh);
         Object.keys(fresh).forEach(function (k) { o[k] = fresh[k]; });
@@ -1262,16 +1387,13 @@ function partAnswerText(amount, accepted) {
 function applyPendingPrice(order) {
   const pp = order && order.pendingPrice;
   if (!pp) return false;
-  order.totalPi = U.round2(pp.totalPi);
-  order.shipPi = U.round2(pp.shipPi || 0);
-  const at = new Date().toISOString();
-  if (order.shipPi > 0) {
-    order.shipApproval = { status: "approved", shipPi: order.shipPi, at: at, by: pp.by || "owner" };
-  } else {
-    order.shipApproval = null;
-  }
+  const repair = U.round2(pp.repairPi !== undefined ? pp.repairPi : pp.totalPi);
+  const from = U.round2(order.totalPi || 0);
+  /* الشحن ما بيتلمسش: التعديل على سعر الإصلاح بس، والشحن المتفق عليه بيفضل فوقه */
+  order.totalPi = repair;
   order.pendingPrice = null;
-  order.priceApprovedAt = at;
+  order.priceApprovedAt = new Date().toISOString();
+  order.priceChange = { fromRepairPi: from, toRepairPi: repair, shipPi: U.round2(order.shipPi || 0), at: order.priceApprovedAt };
   return true;
 }
 
