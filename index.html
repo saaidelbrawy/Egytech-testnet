@@ -1787,8 +1787,12 @@ ar:{
   shipNote:"الشحن بيتحسب عليك، وتكلفته بتتحدد حسب مكانك.",
   adminLbl:"الإدارة",
   priceChangeH:"طلب تعديل السعر",
-  priceChangeB:"المالك عدّل السعر من {a} لـ {b}. المبلغ المتفق عليه {a} هو اللي سارٍ لحد ما توافق على الجديد.",
-  priceChangeOwner:"السعر الجديد {b} بانتظار موافقة العميل — الساري دلوقتي {a}.",
+  priceChangeB:"المالك طالب يغيّر سعر الإصلاح من {a} لـ {b}. الساري لحد ما توافق هو {a}، والشحن المتفق عليه زي ما هو.",
+  priceChangeOwner:"طلب تعديل سعر الإصلاح: الجديد {b} بانتظار موافقة العميل — الساري دلوقتي {a}.",
+  priceChangeDone:"السعر الجديد {b} بقى نافذ — كان {a}.",
+  priceRejectKeep:"العميل رفض التعديل. السعر المتفق عليه {a} لسه ساري والطلب متسعر — مفيش داعي تعيد التسعير.",
+  priceRejectCust:"رفضت التعديل. السعر المتفق عليه {a} هو اللي ساري.",
+  msgSystem:"تحديث تلقائي",
   cmpStageH:"خطوات الشكوى",
   cmpTakeBtn:"استلام الجهاز",
   cmpInspectBtn:"تم الفحص",
@@ -1991,6 +1995,7 @@ ar:{
   payTestNoUid:"اكتب uid أو اختار حساب من القايمة.", payTestNoAmt:"اكتب مبلغ صحيح.",
   custRemoveLocal:"حذف من جهازي", localRemoved:"اتحذف من جهازك.",
   ownDelete:"حذف الطلب", ownDeleteSure:"تأكيد الحذف؟", ownDeleted:"الطلب اتحذف.",
+  ownDeletePaid:"الطلب ده عليه دفعات مسجلة، فماينفعش يتحذف. استخدم الأرشفة بدلها — الأرشفة مابتلمسش الدفعات ولا رصيد العميل.",
   ownArchive:"أرشفة", ownUnarchive:"إرجاع", ownArchivedTag:"مؤرشف",
   ownArchivedMsg:"الطلب اتأرشف. اختفى من لوحة المالك، والعميل لسه شايفه في «طلباتك».",
   ownUnarchivedMsg:"الطلب رجع للوحة المالك.",
@@ -2080,8 +2085,12 @@ en:{
   shipNote:"Shipping is charged to you, and its cost depends on your location.",
   adminLbl:"Admin",
   priceChangeH:"Price change request",
-  priceChangeB:"The owner changed the price from {a} to {b}. The agreed {a} stays in effect until you approve the new one.",
-  priceChangeOwner:"New price {b} is waiting for the customer. Current binding price {a}.",
+  priceChangeB:"The owner is asking to change the repair price from {a} to {b}. {a} stays binding until you approve, and the agreed shipping is unchanged.",
+  priceChangeOwner:"Repair price change: the new {b} is waiting for the customer. Binding now {a}.",
+  priceChangeDone:"The new price {b} is now in effect — it was {a}.",
+  priceRejectKeep:"The customer rejected the change. The agreed {a} still stands and the order stays priced — no need to re-price.",
+  priceRejectCust:"You rejected the change. The agreed {a} is what stands.",
+  msgSystem:"Automatic update",
   cmpStageH:"Complaint steps",
   cmpTakeBtn:"Receive device",
   cmpInspectBtn:"Inspected",
@@ -2281,6 +2290,7 @@ en:{
   payTestNoUid:"Type a uid or pick an account below.", payTestNoAmt:"Enter a valid amount.",
   custRemoveLocal:"Remove from my device", localRemoved:"Removed from your device.",
   ownDelete:"Delete order", ownDeleteSure:"Confirm delete?", ownDeleted:"Order deleted.",
+  ownDeletePaid:"This order carries recorded payments, so it cannot be deleted. Archive it instead — archiving touches neither the payments nor the customer's balance.",
   ownArchive:"Archive", ownUnarchive:"Restore", ownArchivedTag:"Archived",
   ownArchivedMsg:"Order archived. It is hidden from the owner panel; the customer still sees it in Orders.",
   ownUnarchivedMsg:"Order is back in the owner panel.",
@@ -3016,6 +3026,12 @@ function ticketHtml(o){
 }
 /* صندوق الدفع اللي بيظهر تحت كل طلب: الرصيد وخانة المبلغ (بحد أقصى الباقي) */
 /* رصيد العميل من الدفعات الزيادة — بيتجمع من سجل الدفعات نفسه، مفيش رقم مخزّن لوحده */
+/* سعر الإصلاح المطلوب في طلب تعديل (الطلبات القديمة كانت بتخزنه في totalPi) */
+function pendRepair(pp){
+  if(!pp) return 0;
+  var v = (pp.repairPi !== undefined && pp.repairPi !== null) ? Number(pp.repairPi) : Number(pp.totalPi);
+  return isFinite(v) ? v : 0;
+}
 function creditOf(o){
   var sum = 0;
   function add(list){
@@ -3041,7 +3057,16 @@ function creditUsedOf(o){
 }
 /* رصيد العميل المتاح فعلاً: كل الدفعات الزيادة ناقص كل اللي اتخصم منها.
    بيتحسب لصاحب الطلب نفسه (uid)، عشان يبان صح عند العميل وعند المالك. */
+var CREDIT_LEFT = {};   /* uid -> آخر رصيد متاح جاي من السيرفر */
 function creditLeftOf(o){
+  /* الرصيد بقى مخزّن على السيرفر لكل حساب، والسيرفر بيبعته مع كل طلب.
+     آخر رقم جه من السيرفر بيتحفظ للحساب، عشان رد فعل (زي تأكيد دفعة) مابيرجّعش
+     الرقم لصفر لمجرد إن الرد مش شايل الرصيد. الحساب المحلي احتياطي أخير بس. */
+  if(o && o.creditLeft !== undefined && o.creditLeft !== null && isFinite(Number(o.creditLeft))){
+    CREDIT_LEFT[o.uid] = Math.max(0, Math.round(Number(o.creditLeft) * 100) / 100);
+    return CREDIT_LEFT[o.uid];
+  }
+  if(o && o.uid && CREDIT_LEFT[o.uid] !== undefined) return CREDIT_LEFT[o.uid];
   var uid = o && o.uid;
   var over = 0, used = 0;
   function add(list){
@@ -3084,9 +3109,10 @@ function payRowsHtml(o){
   if(leftCredit > 0){
     h += '<div class="payrow"><span>' + esc(t("payCredit")) + '</span><b dir="ltr" class="credit-v">' + esc(piFmt(leftCredit) + " Pi") + '</b></div>';
   }
-  /* السعر الجديد اللي المالك بعته ولسه مستني موافقة: بيتعرض من غير ما يبقى هو المُلزم */
-  if(o.pendingPrice && Number(o.pendingPrice.totalPi) > 0){
-    h += '<div class="payrow"><span>' + esc(t("priceChangeH")) + '</span><b dir="ltr">' + esc(piFmt(o.pendingPrice.totalPi) + " Pi") + '</b></div>';
+  /* طلب تعديل السعر بيتعرض بس طول ما هو حي ومستني موافقة. طلب اترفض أو اتبدل
+     بيتشال من الفاتورة خالص، عشان مايفضلش رقم قديم مرسوم جنب السعر الساري. */
+  if(o.awaitingApproval && o.pendingPrice && Number(pendRepair(o.pendingPrice)) > 0){
+    h += '<div class="payrow"><span>' + esc(t("priceChangeH")) + '</span><b dir="ltr">' + esc(piFmt(pendRepair(o.pendingPrice)) + " Pi") + '</b></div>';
   }
   return h + '</div>';
 }
@@ -3592,7 +3618,7 @@ function ownArchCardHtml(o){
   }
   h += '<div class="own-actions">'
      + '<button class="btn-ghost" type="button" data-ownarchive="' + id + '" data-want="0">' + esc(t("ownUnarchive")) + '</button>'
-     + '<button class="btn-ghost danger" type="button" data-owndelete="' + id + '">' + esc(t("ownDelete")) + '</button>'
+     + (hasMoney(o) ? '' : '<button class="btn-ghost danger" type="button" data-owndelete="' + id + '">' + esc(t("ownDelete")) + '</button>')
      + '</div>';
   h += '<p class="paymsg" data-ownmsg="' + id + '" hidden></p>';
   h += '</div>';
@@ -3602,7 +3628,7 @@ function orderThreadHtml(o){
   var th = (o && o.thread) || [];
   if(!th.length) return "";
   var rows = th.map(function(m){
-    var who = m.by === "customer" ? t("cmpMsgFromCustomer") : t("cmpMsgFromOwner");
+    var who = m.by === "system" ? t("msgSystem") : (m.by === "customer" ? t("cmpMsgFromCustomer") : t("cmpMsgFromOwner"));
     return '<div class="cmp-msg' + (m.by === "customer" ? " cust" : "") + '"><b>' + esc(who) + '</b><span class="latin" dir="ltr">' + esc(ownDate(m.at)) + '</span><p>' + esc(m.text || "") + (m.price ? ' <b dir="ltr">(' + esc(piFmt(m.price) + " Pi") + ')</b>' : '') + '</p></div>';
   }).join("");
   return '<div class="ord-thread"><div class="own-cmp-plabel">' + esc(t("ordThread")) + '</div>' + rows + '</div>';
@@ -3738,16 +3764,19 @@ function ownCardHtml(o){
     h += paymentLogHtml(o);
     if(o.awaitingApproval){
       h += '<p class="paymsg">' + esc(t("srvAwaitApproval")) + '</p>';
-      if(o.pendingPrice && Number(o.pendingPrice.totalPi) > 0){
-        h += '<p class="paymsg">' + esc(t("priceChangeOwner", { a: piAmt(o.totalPi), b: piAmt(o.pendingPrice.totalPi) })) + '</p>';
+      if(o.pendingPrice && Number(pendRepair(o.pendingPrice)) > 0){
+        h += '<p class="paymsg">' + esc(t("priceChangeOwner", { a: piAmt(o.totalPi), b: piAmt(pendRepair(o.pendingPrice)) })) + '</p>';
       }
     }
-    if(o.approvalRejected){ h += '<p class="paymsg bad">' + esc(t("ordRejectNote")) + '</p>'; }
+    if(o.approvalRejected){ h += '<p class="paymsg">' + esc(t("priceRejectKeep", { a: piAmt(o.totalPi) })) + '</p>'; }
+    if(o.priceChange && Number(o.priceChange.toRepairPi) !== Number(o.priceChange.fromRepairPi)){
+      h += '<p class="paymsg ok">' + esc(t("priceChangeDone", { a: piAmt(o.priceChange.fromRepairPi), b: piAmt(o.priceChange.toRepairPi) })) + '</p>';
+    }
     /* استلام من المركز: خانة واحدة (سعر الإصلاح). استلام من العنوان: خانة تانية للشحن */
     var repairV = Number(o.repairPi) || 0, shipV = Number(o.shipPi) || 0;
     h += '<div class="own-2price">'
        + '<div class="row"><span class="lbl">' + esc(t("priceRepair")) + '</span>'
-       +   '<input class="input latin" type="text" inputmode="decimal" dir="ltr" autocomplete="off" data-ownprice="' + id + '" value="' + (repairV > 0 ? esc(piFmt(repairV)) : "") + '" placeholder="0.00">'
+       +   '<input class="input latin" type="text" inputmode="decimal" dir="ltr" autocomplete="off" data-ownprice="' + id + '" value="' + esc(piFmt(pendRepair(o.pendingPrice) > 0 ? pendRepair(o.pendingPrice) : repairV) || "") + '" placeholder="0.00">'
        +   '<span class="payunit">Pi</span></div>';
     if(deliveryIsPickup(o)){
       h += '<div class="row"><span class="lbl">' + esc(t("priceShip")) + '</span>'
@@ -3798,7 +3827,7 @@ function ownCardHtml(o){
      + '</div>';
   h += '<div class="own-actions">'
      + '<button class="btn-ghost" type="button" data-ownarchive="' + id + '" data-want="1">' + esc(t("ownArchive")) + '</button>'
-     + '<button class="btn-ghost danger" type="button" data-owndelete="' + id + '">' + esc(t("ownDelete")) + '</button>'
+     + (hasMoney(o) ? '' : '<button class="btn-ghost danger" type="button" data-owndelete="' + id + '">' + esc(t("ownDelete")) + '</button>')
      + '</div>';
   h += '<p class="paymsg" data-ownmsg="' + id + '" hidden></p>';
   h += '</div>';
@@ -3942,6 +3971,21 @@ function removeLocalOrder(id){
   saveState();
   renderStatus(); renderOwner();
 }
+/* نفس شرط السيرفر: أي طلب عليه دفعات مسجلة مايتحذفش */
+function hasMoney(o){
+  if(!o) return false;
+  if(Number(o.paidPi) > 0) return true;
+  var lists = [o.payments || []];
+  (o.complaints || []).forEach(function(r){ lists.push((r && r.payments) || []); });
+  if(o.complaint) lists.push(o.complaint.payments || []);
+  for(var i=0;i<lists.length;i++){
+    for(var j=0;j<lists[i].length;j++){
+      if(Number(lists[i][j] && lists[i][j].amount) > 0) return true;
+    }
+  }
+  if((o.claims || []).some(function(c){ return c && c.status === "accepted"; })) return true;
+  return false;
+}
 function deleteOwnerOrder(id, btn){
   if(btn && btn.getAttribute("data-armed") !== "1"){
     btn.setAttribute("data-armed", "1");
@@ -3958,8 +4002,10 @@ function deleteOwnerOrder(id, btn){
     if(btn){ btn.disabled = false; btn.setAttribute("data-armed", ""); btn.textContent = t("ownDelete"); }
     var code = (e && e.error) || "fail";
     var card = document.querySelector('[data-own="' + id + '"]');
-    setMsg(card ? card.querySelector("[data-ownmsg]") : null,
-      (code === "not_owner" || code === "not_signed_in") ? t("ownErrAuth") : t("ownErr"), "bad");
+    var txt = code === "order_has_payments" ? t("ownDeletePaid")
+            : ((code === "not_owner" || code === "not_signed_in") ? t("ownErrAuth") : t("ownErr"));
+    setMsg(card ? card.querySelector("[data-ownmsg]") : null, txt, "bad");
+    toast(txt, "bad");
   });
 }
 function saveOwnerPayment(card, id){
@@ -4196,9 +4242,9 @@ function renderStatus(){
           + (dueOrder > 0 ? '<p class="paymsg bad">' + esc(t("confirmNeedPay")) + '</p>' : '');
     } else if(o.canApprove){
       /* السعر الجديد بعد موافقة قديمة: بيظهر كطلب تعديل، والمبلغ القديم هو اللي سارٍ */
-      act = (o.pendingPrice && Number(o.pendingPrice.totalPi) > 0
+      act = (o.pendingPrice && Number(pendRepair(o.pendingPrice)) > 0
               ? '<div class="cmp-charge"><div class="cmp-charge-h">' + esc(t("priceChangeH")) + '</div>'
-                + '<p class="paymsg">' + esc(t("priceChangeB", { a: piAmt(o.totalPi), b: piAmt(o.pendingPrice.totalPi) })) + '</p></div>'
+                + '<p class="paymsg">' + esc(t("priceChangeB", { a: piAmt(o.totalPi), b: piAmt(pendRepair(o.pendingPrice)) })) + '</p></div>'
               : '')
           + '<div class="ord-actions">'
           + '<button class="btn-primary" type="button" data-approve="' + esc(o.id) + '">' + esc(t("custApprove")) + '</button>'
