@@ -88,8 +88,8 @@ async function onGet(req, res, user) {
     let order = await store.getOrder(U.str(q.id, 40));
     if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
     if (!owner && order.uid !== user.uid) return U.send(res, 403, { ok: false, error: "not_your_order" });
-    /* التسوية على القراءة: قفل + قراءة حديثة + خصم، عشان أي طلب أو شكوى متبقيها
-       مغطى بالرصيد تتسوى أول ما حد يفتحها */
+    /* التسوية على القراءة: قفل + قراءة حديثة + خصم، بس للسعر اللي العميل وافق عليه.
+       السعر اللي لسه مستني موافقة ما بيلمسش الرصيد */
     await applyCredit(order, null, "credit");
     return U.send(res, 200, { ok: true, order: U.decorate(order) });
   }
@@ -298,7 +298,9 @@ async function onPost(req, res, user) {
       at: new Date().toISOString(),
       by: user.username || ""
     };
-    /* السعر بقى مُلزم: رصيد العميل بيتخصم منه على طول */
+    /* السعر بقى مُلزم: رصيد العميل بيتخصم منه على طول.
+       بنحفظ الموافقة الأول عشان الخصم يقرا نسخة السيرفر اللي فيها الموافقة. */
+    await store.saveOrder(order);
     await applyCredit(order, null, "credit");
     const saved = await store.saveOrder(order);
     return U.send(res, 200, { ok: true, order: U.decorate(saved) });
@@ -319,6 +321,7 @@ async function onPost(req, res, user) {
     }
     const at = new Date().toISOString();
     order.shipApproval = { status: "approved", shipPi: U.round2(order.shipPi), requestedAt: order.shipApproval.at || null, at: at, by: user.username || "" };
+    await store.saveOrder(order);
     await applyCredit(order, at, "credit");
     order.thread = Array.isArray(order.thread) ? order.thread : [];
     order.thread.push({ by: "customer", text: "موافق على الشحن", at: at });
@@ -406,10 +409,33 @@ async function onPost(req, res, user) {
       const savedPart = await store.saveOrder(order);
       return U.send(res, 200, { ok: true, order: U.decorate(savedPart), part: true });
     }
+    /* السعر اللي العميل وافق عليه هو المُلزم. تغييره بعد الموافقة مش بينفذ على طول:
+       بيتسجل كطلب تعديل، والشكوى بترجع «بانتظار موافقة العميل»، والمبلغ القديم
+       هو اللي بيفضل سارٍ (المتبقي، قفل الشكوى، الرصيد، والسجل كلهم بيقروا cp.price). */
+    const agreedCmp = (cp.state === "accepted") || U.round2(cp.paid || 0) > 0;
+    const bindingCmp = U.round2(cp.price);
+    const atCmp = new Date().toISOString();
+    const byCmp = user.username || "owner";
+    if (agreedCmp && U.round2(total) !== bindingCmp) {
+      cp.pendingPrice = {
+        price: U.round2(total),
+        fromPrice: bindingCmp,
+        at: atCmp,
+        by: byCmp
+      };
+      cp.state = "awaiting";
+      cp.changeAt = atCmp;
+      cp.changeBy = byCmp;
+      cp.messages = Array.isArray(cp.messages) ? cp.messages : [];
+      cp.messages.push({ by: "owner", text: "طلب تعديل تكلفة الإصلاح لـ " + U.round2(total) + " Pi، بانتظار موافقة العميل.", at: atCmp, kind: "priceChange" });
+      const savedPend = await store.saveOrder(order);
+      return U.send(res, 200, { ok: true, order: U.decorate(savedPend), pending: true });
+    }
     cp.price = total;
     cp.free = false;
-    cp.pricedAt = new Date().toISOString();
-    cp.pricedBy = user.username || "owner";
+    cp.pendingPrice = null;
+    cp.pricedAt = atCmp;
+    cp.pricedBy = byCmp;
     if (cp.state !== "accepted") cp.state = "awaiting";
     const saved = await store.saveOrder(order);
     return U.send(res, 200, { ok: true, order: U.decorate(saved) });
@@ -585,6 +611,7 @@ async function onPost(req, res, user) {
       applyPendingPrice(order);
       order.approval = { status: "approved", totalPi: U.round2(order.totalPi), requestedAt: order.approval.at || null, at: at, by: user.username || "" };
       order.thread.push({ by: "customer", text: "موافق على السعر", at: at });
+      await store.saveOrder(order);
       await applyCredit(order, at, "credit");
     } else {
       order.approval = { status: "rejected", totalPi: U.round2(order.totalPi), requestedAt: order.approval.at || null, at: at, by: user.username || "" };
@@ -658,6 +685,7 @@ async function onPost(req, res, user) {
         cp.partState = "accepted";
         cp.partAcceptedAt = atP;
         cp.messages.push({ by: "customer", text: partAnswerText(cp.partPrice, true), at: atP });
+        await store.saveOrder(order);
         await applyCredit(order, atP, "credit");
       } else {
         cp.partState = "rejected";
@@ -670,11 +698,24 @@ async function onPost(req, res, user) {
     if (cp.state !== "awaiting") return U.send(res, 409, { ok: false, error: "not_awaiting" });
     cp.messages = Array.isArray(cp.messages) ? cp.messages : [];
     cp.answeredAt = new Date().toISOString();
+    /* تعديل سعر على شكوى متفق عليها: الموافقة هي اللي بتنفذ الجديد */
+    const hadChange = !!(cp.pendingPrice && U.round2(cp.pendingPrice.price) > 0);
     if (decision === "accept") {
+      if (hadChange) {
+        cp.price = U.round2(cp.pendingPrice.price);
+        cp.priceApprovedAt = cp.answeredAt;
+        cp.pendingPrice = null;
+      }
       cp.state = "accepted";
       cp.messages.push({ by: "customer", text: "موافق على الإصلاح", at: cp.answeredAt });
       /* تكلفة الإصلاح اتفق عليها: الرصيد بيتخصم منها على طول */
+      await store.saveOrder(order);
       await applyCredit(order, cp.answeredAt, "credit");
+    } else if (hadChange) {
+      /* رفض التعديل: السعر القديم هو اللي بيفضل، والشكوى مابتتقفلش ومابتتلغيش */
+      cp.pendingPrice = null;
+      cp.state = "accepted";
+      cp.messages.push({ by: "customer", text: "رافض تعديل السعر", at: cp.answeredAt });
     } else {
       cp.state = "rejected";
       cp.price = 0;
@@ -756,6 +797,10 @@ async function onPost(req, res, user) {
     const order = await store.getOrder(id);
     if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
     if (!order.complaint) return U.send(res, 200, { ok: true, order: U.decorate(order) });
+    /* تعديل سعر لسه مستني موافقة: مفيش إغلاق على رقم العميل ماوافقش عليه */
+    if (order.complaint.pendingPrice && U.round2(order.complaint.pendingPrice.price) > 0) {
+      return U.send(res, 409, { ok: false, error: "price_change_pending" });
+    }
     /* مفيش إغلاق والجهاز عليه مبلغ متبقي في الشكوى، إلا بتسجيل يدوي صريح من المالك (force) */
     const cmpDue = complaintDue(order);
     const forced = body.force === true || body.force === "true";
@@ -950,14 +995,19 @@ async function onPost(req, res, user) {
     if (stage < 3 && Number(order.stage) === 3 && effNow > 0 && paidNow + 1e-9 >= effNow) {
       return U.send(res, 409, { ok: false, error: "stage_locked", message: "الطلب مدفوع ومسلّم — المرحلة مقفولة." });
     }
+    const prevStage = Number(order.stage) || 0;
     order.stage = stage;
-    order.stageAt = new Date().toISOString();
+    if (prevStage !== stage) order.stageAt = new Date().toISOString();
     /* وقت التسليم بيتسجل على السيرفر، ومنه بتتحسب الـ٤٨ ساعة */
     if (stage === 3) {
-      if (!order.deliveredAt) order.deliveredAt = order.stageAt;
-      /* التسليم مش إكمال: الطلب بيستنى تأكيد العميل إنه استلم */
-      order.customerConfirmed = false;
-      order.confirmedAt = null;
+      if (!order.deliveredAt) order.deliveredAt = order.stageAt || new Date().toISOString();
+      /* التسليم مش إكمال: الطلب بيستنى تأكيد العميل إنه استلم.
+         بس إعادة إرسال نفس المرحلة (دوسة زيادة على شيب «تسليم» وهو مسلّم أصلاً)
+         مش تسليم جديد، وتأكيد العميل ما يتلغيش عشان «تم الاستلام» مايرجعش تاني. */
+      if (prevStage !== 3) {
+        order.customerConfirmed = false;
+        order.confirmedAt = null;
+      }
     } else {
       order.deliveredAt = null;
     }
@@ -1052,10 +1102,23 @@ function takeCredit(pieces, need) {
   return { amount: sum, consumed: consumed };
 }
 /* خصم الرصيد من متبقي الطلب: بيتسجل دفعة حقيقية kind="credit" ومعاها المبلغ والتاريخ */
+/* السعر بقى مُلزم بس لما العميل يوافق عليه (أو طلب قديم من غير طلب موافقة) */
+function orderPriceApproved(o) {
+  const ap = o && o.approval;
+  return ap ? ap.status === "approved" : U.round2((o && o.totalPi) || 0) > 0;
+}
+/* الشكوى بقت مُلزمة بس بعد موافقة العميل على السعر، أو على تكلفة قطعة الغيار */
+function complaintApproved(cp) {
+  if (!cp || cp.resolved) return false;
+  if (cp.free) return cp.partState === "accepted";
+  return cp.state === "accepted";
+}
 function applyCreditToOrder(order, all, at, who) {
   if (!order) return 0;
   const total = U.effTotal(order);
   if (!(total > 0)) return 0;
+  /* مفيش خصم رصيد على سعر لسه العميل ماوافقش عليه */
+  if (!orderPriceApproved(order)) return 0;
   const paid = U.round2(order.paidPi || 0);
   const rem = Math.max(0, U.round2(total - paid));
   if (!(rem > 0)) return 0;
@@ -1074,6 +1137,8 @@ function applyCreditToComplaint(order, all, at, who) {
   if (!cp || cp.resolved) return 0;
   const total = complaintTotal(cp);
   if (!(total > 0)) return 0;
+  /* نفس القاعدة: الرصيد ما يتخصمش على شكوى غير بعد موافقة العميل على السعر */
+  if (!complaintApproved(cp)) return 0;
   const paid = U.round2(cp.paid || 0);
   const rem = Math.max(0, U.round2(total - paid));
   if (!(rem > 0)) return 0;
@@ -1107,6 +1172,12 @@ async function creditLock(uid) {
    وبعدين الحفظ. الحقول بتتنسخ على نفس الكائن عشان الرد يرجّع الأرقام الصح. */
 async function applyCredit(order, at, who) {
   if (!order || !order.id) return 0;
+  /* فحص سريع قبل القفل: لو مفيش متبقي على الطلب ولا على شكوته، مفيش حاجة نعملها
+     ومفيش داعي ناخد قفل الحساب (القفل بيمنع غيره لثانية). */
+  const needOrder = orderPriceApproved(order) ? Math.max(0, U.round2(U.effTotal(order) - U.round2(order.paidPi || 0))) : 0;
+  const cpNow = (order.complaint && !order.complaint.resolved) ? order.complaint : null;
+  const needCmp = (cpNow && complaintApproved(cpNow)) ? Math.max(0, U.round2(complaintTotal(cpNow) - U.round2(cpNow.paid || 0))) : 0;
+  if (!(needOrder + needCmp > 0)) return 0;
   if (!(await creditLock(order.uid))) return 0;
   const fresh = await store.getOrder(order.id);
   if (!fresh) return 0;
@@ -1122,9 +1193,34 @@ async function applyCredit(order, at, who) {
 }
 async function settleCredits(list, uid) {
   const changed = [];
-  for (const o of (list || [])) {
-    if (!o || (uid && o.uid !== uid)) continue;
-    if (await applyCredit(o, null, "credit") > 0) changed.push(o);
+  const byUser = {};
+  (list || []).forEach(function (o) {
+    if (!o || (uid && o.uid !== uid)) return;
+    (byUser[o.uid] = byUser[o.uid] || []).push(o);
+  });
+  for (const u in byUser) {
+    const mine = byUser[u];
+    const need = mine.some(function (o) {
+      const n1 = orderPriceApproved(o) ? Math.max(0, U.round2(U.effTotal(o) - U.round2(o.paidPi || 0))) : 0;
+      const cp = (o.complaint && !o.complaint.resolved) ? o.complaint : null;
+      const n2 = (cp && complaintApproved(cp)) ? Math.max(0, U.round2(complaintTotal(cp) - U.round2(cp.paid || 0))) : 0;
+      return n1 + n2 > 0;
+    });
+    if (!need) continue;
+    /* قفل واحد لكل حساب في اللفة الواحدة، وبعدها نسوّي كل طلباته جوه نفس القفل */
+    if (!(await creditLock(u))) continue;
+    for (const o of mine) {
+      const fresh = await store.getOrder(o.id);
+      if (!fresh) continue;
+      const idx = list.findIndex(function (x) { return x && x.id === fresh.id; });
+      if (idx >= 0) list[idx] = fresh; else list.push(fresh);
+      const did = applyCreditToOrder(fresh, list, null, "credit") + applyCreditToComplaint(fresh, list, null, "credit");
+      if (did > 0) {
+        await store.saveOrder(fresh);
+        Object.keys(fresh).forEach(function (k) { o[k] = fresh[k]; });
+        changed.push(o);
+      }
+    }
   }
   return changed;
 }
