@@ -125,7 +125,7 @@ function wasPriceAgreed(o) {
   const ap = o.approval;
   if (ap && ap.status === "approved") return true;
   /* رفض تعديل سعر على طلب متسعر: السعر القديم لسه ساري */
-  if (ap && ap.status === "rejected" && ap.askedRepairPi !== undefined && U.round2(o.totalPi || 0) > 0) return true;
+  if (ap && ap.status === "rejected" && Number(ap.askedRepairPi) > 0 && U.round2(o.totalPi || 0) > 0) return true;
   return false;
 }
 /* كل رد بيعدي من هنا: تعديل السعر المرفوض ما بيخرّجش الطلب من كونه متسعر */
