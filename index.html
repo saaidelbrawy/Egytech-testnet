@@ -3786,14 +3786,14 @@ function ownCardHtml(o){
       h += '<p class="paymsg">' + esc(t("srvAwaitApproval")) + '</p>';
       if(o.pendingPrice && Number(pendRepair(o.pendingPrice)) > 0){
         h += '<p class="paymsg">' + esc(t("priceChangeOwner", { a: piAmt(o.repairPi), b: piAmt(pendRepair(o.pendingPrice)) })) + '</p>'
-           + '<p class="paymsg">' + esc(t("priceChangeTotals", { ship: piAmt(o.shipPi), old: piAmt(Number(o.totalPi) || 0), new: piAmt(newTotalWith(o)) })) + '</p>';
+           + (Number(o.shipPi) > 0 ? '<p class="paymsg">' + esc(t("priceChangeTotals", { ship: piAmt(o.shipPi), old: piAmt(Number(o.totalPi) || 0), new: piAmt(newTotalWith(o)) })) + '</p>' : '');
       }
     }
     if(o.approvalRejected){ h += '<p class="paymsg">' + esc(t("priceRejectKeep", { a: piAmt(o.totalPi) })) + '</p>'; }
     if(o.priceChange && Number(o.priceChange.toRepairPi) !== Number(o.priceChange.fromRepairPi)){
       var chDelta = Number(o.priceChange.toRepairPi) - Number(o.priceChange.fromRepairPi);
       h += '<p class="paymsg ok">' + esc(t("priceChangeDone", { a: piAmt(o.priceChange.fromRepairPi), b: piAmt(o.priceChange.toRepairPi) })) + '</p>'
-         + '<p class="paymsg">' + esc(t("priceChangeTotals", { ship: piAmt(o.shipPi), old: piAmt((Number(o.totalPi) || 0) - chDelta), new: piAmt(Number(o.totalPi) || 0) })) + '</p>';
+         + (Number(o.shipPi) > 0 ? '<p class="paymsg">' + esc(t("priceChangeTotals", { ship: piAmt(o.shipPi), old: piAmt((Number(o.totalPi) || 0) - chDelta), new: piAmt(Number(o.totalPi) || 0) })) + '</p>' : '');
     }
     /* استلام من المركز: خانة واحدة (سعر الإصلاح). استلام من العنوان: خانة تانية للشحن */
     var repairV = Number(o.repairPi) || 0, shipV = Number(o.shipPi) || 0;
@@ -4268,7 +4268,7 @@ function renderStatus(){
       act = (o.pendingPrice && Number(pendRepair(o.pendingPrice)) > 0
               ? '<div class="cmp-charge"><div class="cmp-charge-h">' + esc(t("priceChangeH")) + '</div>'
                 + '<p class="paymsg">' + esc(t("priceChangeB", { a: piAmt(o.repairPi), b: piAmt(pendRepair(o.pendingPrice)) })) + '</p>'
-                + '<p class="paymsg">' + esc(t("priceChangeTotals", { ship: piAmt(o.shipPi), old: piAmt(Number(o.totalPi) || 0), new: piAmt(newTotalWith(o)) })) + '</p></div>'
+                + (Number(o.shipPi) > 0 ? '<p class="paymsg">' + esc(t("priceChangeTotals", { ship: piAmt(o.shipPi), old: piAmt(Number(o.totalPi) || 0), new: piAmt(newTotalWith(o)) })) + '</p>' : '') + '</div>'
               : '')
           + '<div class="ord-actions">'
           + '<button class="btn-primary" type="button" data-approve="' + esc(o.id) + '">' + esc(t("custApprove")) + '</button>'
