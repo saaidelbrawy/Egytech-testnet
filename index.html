@@ -588,6 +588,9 @@ html[dir="ltr"] .page-back .ic{transform:none}
 .own-tab-n{display:inline-block;min-width:16px;padding:0 4px;border-radius:999px;background:#E4574F;color:#fff;font-size:10px;line-height:16px;text-align:center}
 .own-tab.on .own-tab-n{background:#0A1020;color:var(--gold)}
 .own-chip-back{display:inline-flex;align-items:center;gap:5px;margin:8px 0 0;padding:5px 10px;border-radius:999px;border:1px solid rgba(53,196,143,.45);background:rgba(53,196,143,.12);color:#35C48F;font-size:11px;font-weight:800}
+.own-chip-back.warn{border-color:rgba(240,200,80,.55);background:rgba(240,200,80,.14);color:#F0C850}
+.credit-line{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;padding:10px 12px;border-radius:14px;
+  border:1px solid rgba(240,200,80,.45);background:rgba(240,200,80,.10);color:#FFE9A8;font-size:12px;font-weight:800}
 .cmp-count{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:5px 10px;border-radius:999px;border:1px solid rgba(214,178,94,.45);background:rgba(214,178,94,.10);color:var(--gold,#d6b25e);font-size:11px;font-weight:800}
 .cmp-count.over{border-color:var(--line2);background:rgba(255,255,255,.03);color:var(--muted);font-weight:700}
 .own-chip-cmp{display:inline-flex;align-items:center;gap:5px;margin:8px 0 0;padding:5px 10px;border-radius:999px;border:1px solid rgba(214,178,94,.45);background:rgba(214,178,94,.10);color:var(--gold,#d6b25e);font-size:11px;font-weight:800}
@@ -1790,6 +1793,11 @@ ar:{
   priceChangeB:"المالك طالب يغيّر سعر الإصلاح من {a} لـ {b}. الساري لحد ما توافق هو {a}، والشحن المتفق عليه زي ما هو.",
   priceChangeOwner:"طلب تعديل سعر الإصلاح: الجديد {b} بانتظار موافقة العميل — الساري دلوقتي {a}.",
   priceChangeDone:"السعر الجديد {b} بقى نافذ — كان {a}.",
+  priceChangeTotals:"الشحن {ship} ثابت، والإجمالي من {old} لـ {new}.",
+  cmpMsgFromCenter:"المركز",
+  cmpMsgFromMe:"إنت",
+  claimPendingBadge:"دفعة {n} مستنية تأكيدك",
+  creditAvailLine:"رصيدك المتاح: {n} Pi",
   priceRejectKeep:"العميل رفض التعديل. السعر المتفق عليه {a} لسه ساري والطلب متسعر — مفيش داعي تعيد التسعير.",
   priceRejectCust:"رفضت التعديل. السعر المتفق عليه {a} هو اللي ساري.",
   msgSystem:"تحديث تلقائي",
@@ -2088,6 +2096,11 @@ en:{
   priceChangeB:"The owner is asking to change the repair price from {a} to {b}. {a} stays binding until you approve, and the agreed shipping is unchanged.",
   priceChangeOwner:"Repair price change: the new {b} is waiting for the customer. Binding now {a}.",
   priceChangeDone:"The new price {b} is now in effect — it was {a}.",
+  priceChangeTotals:"Shipping {ship} is unchanged, and the total goes from {old} to {new}.",
+  cmpMsgFromCenter:"The centre",
+  cmpMsgFromMe:"You",
+  claimPendingBadge:"A {n} payment is waiting for your confirmation",
+  creditAvailLine:"Your available credit: {n} Pi",
   priceRejectKeep:"The customer rejected the change. The agreed {a} still stands and the order stays priced — no need to re-price.",
   priceRejectCust:"You rejected the change. The agreed {a} is what stands.",
   msgSystem:"Automatic update",
@@ -3026,6 +3039,12 @@ function ticketHtml(o){
 }
 /* صندوق الدفع اللي بيظهر تحت كل طلب: الرصيد وخانة المبلغ (بحد أقصى الباقي) */
 /* رصيد العميل من الدفعات الزيادة — بيتجمع من سجل الدفعات نفسه، مفيش رقم مخزّن لوحده */
+/* الإجمالي لو الطلب اتوافق على التعديل المطلوب: الشحن ثابت، والفرق في الإصلاح بس */
+function newTotalWith(o){
+  if(!o || !o.pendingPrice) return Number(o.totalPi) || 0;
+  var delta = Number(pendRepair(o.pendingPrice)) - (Number(o.repairPi) || 0);
+  return Math.round(((Number(o.totalPi) || 0) + delta) * 100) / 100;
+}
 /* سعر الإصلاح المطلوب في طلب تعديل (الطلبات القديمة كانت بتخزنه في totalPi) */
 function pendRepair(pp){
   if(!pp) return 0;
@@ -3624,11 +3643,16 @@ function ownArchCardHtml(o){
   h += '</div>';
   return h;
 }
-function orderThreadHtml(o){
+function orderThreadHtml(o, side){
   var th = (o && o.thread) || [];
   if(!th.length) return "";
   var rows = th.map(function(m){
-    var who = m.by === "system" ? t("msgSystem") : (m.by === "customer" ? t("cmpMsgFromCustomer") : t("cmpMsgFromOwner"));
+    /* من ناحية العميل: رسايله «إنت» ورسايل المركز «المركز».
+       من ناحية المالك: رسايله «إنت» ورسايل العميل «العميل». */
+    var who = m.by === "system" ? t("msgSystem")
+      : (side === "cust"
+          ? (m.by === "customer" ? t("cmpMsgFromMe") : t("cmpMsgFromCenter"))
+          : (m.by === "customer" ? t("cmpMsgFromCustomer") : t("cmpMsgFromOwner")));
     return '<div class="cmp-msg' + (m.by === "customer" ? " cust" : "") + '"><b>' + esc(who) + '</b><span class="latin" dir="ltr">' + esc(ownDate(m.at)) + '</span><p>' + esc(m.text || "") + (m.price ? ' <b dir="ltr">(' + esc(piFmt(m.price) + " Pi") + ')</b>' : '') + '</p></div>';
   }).join("");
   return '<div class="ord-thread"><div class="own-cmp-plabel">' + esc(t("ordThread")) + '</div>' + rows + '</div>';
@@ -3640,13 +3664,9 @@ function orderOfferBoxHtml(o){
   var digits = String(o.phone || "").replace(/[^\d]/g, "");
   var last = (o.thread && o.thread.length) ? o.thread[o.thread.length - 1].text : "";
   var tg = digits ? ('tg://resolve?phone=' + digits + '&text=' + encodeURIComponent((t("ordThread") + ": " + last).slice(0, 300))) : "";
-  /* السعر بيتكتب في العرض الأول بس. بعد ما العميل يوافق، الصندوق نص بس ومابيلمسش الفلوس */
+  /* صندوق الرسايل نص بس: مفيش خانة سعر هنا خالص.
+     السعر بيتحدد من خانة «سعر الإصلاح + الشحن» وزرار «احفظ السعر» بس. */
   var agreed = !!o.priceApproved;
-  var pricePart = agreed ? '' : ('<p class="own-cmp-plabel">' + esc(t("ordPriceLabel")) + '</p>'
-    + '<div class="own-price">'
-    +   '<input class="input latin" type="text" inputmode="decimal" dir="ltr" autocomplete="off" data-offerprice="' + id + '" value="' + (Number(o.totalPi) > 0 ? esc(piFmt(o.totalPi)) : "") + '" placeholder="0.00">'
-    +   '<span class="payunit">Pi</span>'
-    + '</div>');
   return '<div data-offerbox="' + id + '"' + (agreed ? ' data-offerplain="1"' : '') + '>'
     + '<p class="own-cmp-plabel">' + esc(t("cmpMsgLabel")) + '</p>'
     /* الصندوق بيبدأ فاضي، والجملة القديمة بقت واحد من القوالب */
@@ -3656,7 +3676,6 @@ function orderOfferBoxHtml(o){
           return '<button class="cmp-chip" type="button" data-offerchip="' + id + '" data-chiptext="' + esc(q) + '">' + esc(q) + '</button>';
         }).join("")
     + '</div>'
-    + pricePart
     + '<div class="own-actions">'
     +   '<button class="btn-primary" type="button" data-offer="' + id + '">' + esc(t("ordSendOffer")) + '</button>'
     +   (tg ? '<button class="btn-ghost" type="button" data-tgnotify="' + id + '" data-tgurl="' + esc(tg) + '">' + esc(t("ordTgNotify")) + '</button>' : '')
@@ -3668,26 +3687,20 @@ function sendOrderOffer(id){
   if(!SRV.owner) return;
   var o = srvGet(id); if(!o) return;
   var ta = document.querySelector('[data-offertext="' + id + '"]');
-  var inp = document.querySelector('[data-offerprice="' + id + '"]');
   var msg = document.querySelector('[data-offermsg="' + id + '"]');
   var text = ta ? String(ta.value || "").trim() : "";
-  var raw = inp ? String(inp.value || "").trim() : "";
-  var v = parseAmt(raw);
   if(!text){ setMsg(msg, t("ownErrNeedText"), "bad"); if(ta) ta.focus(); return; }
+  /* الرسالة نص بس: مفيش سعر بيتبعت معاها، فمفيش تسعير في السكوت */
   var payload = { action:"offer", id:id, text:text };
-  /* الخانة اختيارية: فاضية = رسالة نص بس من غير تسعير */
-  if(inp && raw !== ""){
-    if(isNaN(v) || !(v > 0)){ setMsg(msg, t("ownErrPrice"), "bad"); return; }
-    var paid = Number(o.paidPi) || 0;
-    if(v + 1e-9 < paid){ setMsg(msg, t("ownErrPaid", { n: piAmt(paid) }), "bad"); return; }
-    payload.totalPi = v;
-  }
+  void o;
   setMsg(msg, t("orderSaving"), "");
+  var sbtn = document.querySelector('[data-offer="' + id + '"]');
+  if(sbtn) sbtn.disabled = true;
   apiCall("POST", "", payload).then(function(j){
     if(j && j.order) srvPut(j.order);
     renderOwner(); renderStatus(); renderPayBox();
     setMsg(document.querySelector('[data-offermsg="' + id + '"]'), t("ordOfferSent"), "ok");
-  }).catch(function(e){ setMsg(document.querySelector('[data-offermsg="' + id + '"]'), cmpErrText(e), "bad"); });
+  }).catch(function(e){ if(sbtn) sbtn.disabled = false; setMsg(document.querySelector('[data-offermsg="' + id + '"]'), cmpErrText(e), "bad"); });
 }
 function answerOrder(id, decision){
   var msg = document.querySelector('[data-ansmsg="' + id + '"]');
@@ -3721,6 +3734,13 @@ function ownCardHtml(o){
   h += accHead("own", id, o.device || t("ticketNo"), stateChip(o), accOpen);
   /* شيب نافذة الشكوى بره الأكورديون، عشان يبان من غير ما يفتح الطلب */
   if(o.closed && cmpDeadline(o)){ h += '<div class="own-cmpchip-row">' + ownCmpChipHtml(o) + '</div>'; }
+  /* دفعة العميل المستنية تأكيد: علامة بره الكارت، تبان من غير ما تفتح الطلب
+     حتى لو الطلب في «المكتملة» أو جوه شكوى مقفولة */
+  var pendClaims = (o.claims || []).filter(function(c){ return c && c.status === "pending"; });
+  if(pendClaims.length){
+    var pendSum = pendClaims.reduce(function(s,c){ return s + (Number(c.amount) || 0); }, 0);
+    h += '<div class="own-cmpchip-row"><span class="own-chip-back warn">' + esc(t("claimPendingBadge", { n: piFmt(pendSum) })) + '</span></div>';
+  }
   h += '<div class="acc-body"' + (accOpen ? '' : ' hidden') + '>';
   h += '<div class="own-top"><div>'
      +   '<div class="ticket-id"><svg class="ic"><use href="#i-tag"/></svg><span class="latin">#' + id + '</span></div>'
@@ -3765,12 +3785,15 @@ function ownCardHtml(o){
     if(o.awaitingApproval){
       h += '<p class="paymsg">' + esc(t("srvAwaitApproval")) + '</p>';
       if(o.pendingPrice && Number(pendRepair(o.pendingPrice)) > 0){
-        h += '<p class="paymsg">' + esc(t("priceChangeOwner", { a: piAmt(o.totalPi), b: piAmt(pendRepair(o.pendingPrice)) })) + '</p>';
+        h += '<p class="paymsg">' + esc(t("priceChangeOwner", { a: piAmt(o.repairPi), b: piAmt(pendRepair(o.pendingPrice)) })) + '</p>'
+           + '<p class="paymsg">' + esc(t("priceChangeTotals", { ship: piAmt(o.shipPi), old: piAmt(Number(o.totalPi) || 0), new: piAmt(newTotalWith(o)) })) + '</p>';
       }
     }
     if(o.approvalRejected){ h += '<p class="paymsg">' + esc(t("priceRejectKeep", { a: piAmt(o.totalPi) })) + '</p>'; }
     if(o.priceChange && Number(o.priceChange.toRepairPi) !== Number(o.priceChange.fromRepairPi)){
-      h += '<p class="paymsg ok">' + esc(t("priceChangeDone", { a: piAmt(o.priceChange.fromRepairPi), b: piAmt(o.priceChange.toRepairPi) })) + '</p>';
+      var chDelta = Number(o.priceChange.toRepairPi) - Number(o.priceChange.fromRepairPi);
+      h += '<p class="paymsg ok">' + esc(t("priceChangeDone", { a: piAmt(o.priceChange.fromRepairPi), b: piAmt(o.priceChange.toRepairPi) })) + '</p>'
+         + '<p class="paymsg">' + esc(t("priceChangeTotals", { ship: piAmt(o.shipPi), old: piAmt((Number(o.totalPi) || 0) - chDelta), new: piAmt(Number(o.totalPi) || 0) })) + '</p>';
     }
     /* استلام من المركز: خانة واحدة (سعر الإصلاح). استلام من العنوان: خانة تانية للشحن */
     var repairV = Number(o.repairPi) || 0, shipV = Number(o.shipPi) || 0;
@@ -3789,7 +3812,7 @@ function ownCardHtml(o){
     if(paid <= 0){
       h += '<div class="own-actions"><button class="btn-ghost" type="button" data-ownreview="reject" data-ownid="' + id + '">' + esc(t("ownReject")) + '</button></div>';
     }
-    h += orderThreadHtml(o) + orderOfferBoxHtml(o);
+    h += orderThreadHtml(o, "own") + orderOfferBoxHtml(o);
   } else if(review === "new"){
     h += '<p class="paymsg">' + esc(t("ownReviewNote")) + '</p>'
        + '<div class="own-actions">'
@@ -4244,7 +4267,8 @@ function renderStatus(){
       /* السعر الجديد بعد موافقة قديمة: بيظهر كطلب تعديل، والمبلغ القديم هو اللي سارٍ */
       act = (o.pendingPrice && Number(pendRepair(o.pendingPrice)) > 0
               ? '<div class="cmp-charge"><div class="cmp-charge-h">' + esc(t("priceChangeH")) + '</div>'
-                + '<p class="paymsg">' + esc(t("priceChangeB", { a: piAmt(o.totalPi), b: piAmt(pendRepair(o.pendingPrice)) })) + '</p></div>'
+                + '<p class="paymsg">' + esc(t("priceChangeB", { a: piAmt(o.repairPi), b: piAmt(pendRepair(o.pendingPrice)) })) + '</p>'
+                + '<p class="paymsg">' + esc(t("priceChangeTotals", { ship: piAmt(o.shipPi), old: piAmt(Number(o.totalPi) || 0), new: piAmt(newTotalWith(o)) })) + '</p></div>'
               : '')
           + '<div class="ord-actions">'
           + '<button class="btn-primary" type="button" data-approve="' + esc(o.id) + '">' + esc(t("custApprove")) + '</button>'
@@ -4258,7 +4282,7 @@ function renderStatus(){
     var accC = !!ACC_CUST[o.id];
     html += '<div class="ord-ticket">'
       + accHead("cust", esc(o.id), o.device || t("ticketNo"), stateChip(o), accC)
-      + '<div class="acc-body"' + (accC ? '' : ' hidden') + '>' + (view ? ticketHtml(view) : srvTicketHtml(o)) + payBlockHtml(o) + orderThreadHtml(o) + claimHtml + act + tgAct + '</div>'
+      + '<div class="acc-body"' + (accC ? '' : ' hidden') + '>' + (view ? ticketHtml(view) : srvTicketHtml(o)) + payBlockHtml(o) + orderThreadHtml(o, "cust") + claimHtml + act + tgAct + '</div>'
       + '</div>';
   });
   local.forEach(function(o){
@@ -4272,6 +4296,13 @@ function renderStatus(){
   if(openCmpCust.length) html += openCmpCustSectionHtml(openCmpCust);
   if(closedCmp.length) html += closedCmpSectionHtml(closedCmp, "cust");
   if(donePlain.length) html += doneSectionHtml(donePlain, "customer");
+  /* رصيد العميل المتاح، بره أي طلب: سطر واحد فوق القايمة يبان على طول */
+  var custLeft = 0;
+  for(var ci = 0; ci < srv.length; ci++){ var lc = creditLeftOf(srv[ci]); if(lc > 0){ custLeft = lc; break; } }
+  if(!(custLeft > 0) && CREDIT_LEFT[SRV.uid] !== undefined) custLeft = CREDIT_LEFT[SRV.uid];
+  if(custLeft > 0){
+    html = '<div class="credit-line"><span>' + esc(t("creditAvailLine", { n: piFmt(custLeft) })) + '</span><b dir="ltr">' + esc(piFmt(custLeft) + " Pi") + '</b></div>' + html;
+  }
   if(!html){
     box.innerHTML = '<div class="ord-empty"><svg class="ic"><use href="#i-tag"/></svg>'+
       '<b>'+esc(t("ordersEmptyT"))+'</b><span>'+esc(t("ordersEmptyS"))+'</span>'+
