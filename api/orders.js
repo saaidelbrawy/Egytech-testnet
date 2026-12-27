@@ -78,7 +78,7 @@ async function onGet(req, res, user) {
       leftBy[u] = creditLeftTotal(await loadCredit(u));
     }
     return U.send(res, 200, { ok: true, archived: wantArchived,
-      orders: list.map(function (o) { const d = U.decorate(o); d.creditLeft = leftBy[o.uid] || 0; return d; }) });
+      orders: list.map(function (o) { const d = decorateOrder(o); d.creditLeft = leftBy[o.uid] || 0; return d; }) });
   }
 
   if (q.scope === "mine") {
@@ -88,7 +88,7 @@ async function onGet(req, res, user) {
     /* الملغي وكل اللي العميل شاله من عنده بيختفوا من قايمته */
     const mine = orders.filter(function (o) { return o && o.uid === user.uid && !o.cancelled && !o.customerHidden; });
     const left = creditLeftTotal(await loadCredit(user.uid));
-    return U.send(res, 200, { ok: true, orders: mine.map(function (o) { const d = U.decorate(o); d.creditLeft = left; return d; }) });
+    return U.send(res, 200, { ok: true, orders: mine.map(function (o) { const d = decorateOrder(o); d.creditLeft = left; return d; }) });
   }
 
   if (q.id) {
@@ -98,7 +98,7 @@ async function onGet(req, res, user) {
     /* التسوية على القراءة: قفل + قراءة حديثة + خصم، بس للسعر اللي العميل وافق عليه.
        السعر اللي لسه مستني موافقة ما بيلمسش الرصيد */
     await applyCredit(order, null, "credit");
-    const dOne = U.decorate(order);
+    const dOne = decorateOrder(order);
     dOne.creditLeft = creditLeftTotal(await loadCredit(order.uid));
     return U.send(res, 200, { ok: true, order: dOne });
   }
@@ -106,6 +106,39 @@ async function onGet(req, res, user) {
   return U.send(res, 400, { ok: false, error: "bad_request" });
 }
 
+/* إضافة رسالة لخيط الطلب مع منع التكرار: دوسة زرار مرتين بتبعت نفس الرسالة
+   في نفس اللحظة، وكانت بتتسجل مرتين في الخيط. */
+function pushThread(order, entry) {
+  order.thread = Array.isArray(order.thread) ? order.thread : [];
+  const last = order.thread[order.thread.length - 1];
+  if (last && last.by === entry.by && String(last.text || "") === String(entry.text || "")
+      && Math.abs(new Date(last.at || 0).getTime() - new Date(entry.at || 0).getTime()) < 5000) {
+    return false;
+  }
+  order.thread.push(entry);
+  return true;
+}
+/* العميل وافق على سعر قبل كده؟ (مش مجرد إن آخر حالة موافقة) */
+function wasPriceAgreed(o) {
+  if (!o) return false;
+  if (o.priceApprovedAt) return true;
+  const ap = o.approval;
+  if (ap && ap.status === "approved") return true;
+  /* رفض تعديل سعر على طلب متسعر: السعر القديم لسه ساري */
+  if (ap && ap.status === "rejected" && ap.askedRepairPi !== undefined && U.round2(o.totalPi || 0) > 0) return true;
+  return false;
+}
+/* كل رد بيعدي من هنا: تعديل السعر المرفوض ما بيخرّجش الطلب من كونه متسعر */
+function decorateOrder(o) {
+  const d = U.decorate(o);
+  if (!d) return d;
+  if (d.approvalRejected && wasPriceAgreed(o)) {
+    d.priceApproved = true;
+    d.awaitingApproval = false;
+    d.canCancel = false;
+  }
+  return d;
+}
 async function onPost(req, res, user) {
   const body = U.readBody(req);
   const action = U.str(body.action, 20);
@@ -121,7 +154,7 @@ async function onPost(req, res, user) {
       const seen = await store.getRequest(reqKey);
       if (seen && seen !== "pending") {
         const old = await store.getOrder(seen);
-        if (old) return U.send(res, 200, { ok: true, order: U.decorate(old), deduped: true });
+        if (old) return U.send(res, 200, { ok: true, order: decorateOrder(old), deduped: true });
       }
       if (seen === "pending") return U.send(res, 409, { ok: false, error: "duplicate_in_flight" });
       const claimed = await store.claimRequest(reqKey, 600);
@@ -129,7 +162,7 @@ async function onPost(req, res, user) {
         const seen2 = await store.getRequest(reqKey);
         if (seen2 && seen2 !== "pending") {
           const old2 = await store.getOrder(seen2);
-          if (old2) return U.send(res, 200, { ok: true, order: U.decorate(old2), deduped: true });
+          if (old2) return U.send(res, 200, { ok: true, order: decorateOrder(old2), deduped: true });
         }
         return U.send(res, 409, { ok: false, error: "duplicate_in_flight" });
       }
@@ -191,7 +224,7 @@ async function onPost(req, res, user) {
 
     const saved = await store.createOrder(order);
     if (reqKey) await store.setRequest(reqKey, saved.id, 600);
-    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+    return U.send(res, 200, { ok: true, order: decorateOrder(saved) });
   }
 
   if (action === "price") {
@@ -273,7 +306,7 @@ async function onPost(req, res, user) {
     order.pricedAt = new Date().toISOString();
     order.pricedBy = user.username || "owner";
     const saved = await store.saveOrder(order);
-    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+    return U.send(res, 200, { ok: true, order: decorateOrder(saved) });
   }
 
   /* إلغاء الطلب — العميل لطلبه، وبس وهو لسه في إيده */
@@ -283,16 +316,16 @@ async function onPost(req, res, user) {
     const order = await store.getOrder(id);
     if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
     if (order.uid !== user.uid) return U.send(res, 403, { ok: false, error: "not_your_order" });
-    if (order.cancelled) return U.send(res, 200, { ok: true, order: U.decorate(order) });
+    if (order.cancelled) return U.send(res, 200, { ok: true, order: decorateOrder(order) });
     /* الإلغاء متاح لحد ما العميل يوافق على السعر */
-    if (U.decorate(order).priceApproved) return U.send(res, 409, { ok: false, error: "price_approved" });
+    if (decorateOrder(order).priceApproved) return U.send(res, 409, { ok: false, error: "price_approved" });
     if (order.closed) return U.send(res, 409, { ok: false, error: "order_closed" });
     if (U.round2(order.paidPi || 0) > 0) return U.send(res, 409, { ok: false, error: "has_payments" });
     order.cancelled = true;
     order.cancelledAt = new Date().toISOString();
     order.cancelledBy = "customer";
     const saved = await store.saveOrder(order);
-    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+    return U.send(res, 200, { ok: true, order: decorateOrder(saved) });
   }
 
   /* موافقة العميل على السعر */
@@ -320,7 +353,7 @@ async function onPost(req, res, user) {
     await store.saveOrder(order);
     await applyCredit(order, null, "credit");
     const saved = await store.saveOrder(order);
-    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+    return U.send(res, 200, { ok: true, order: decorateOrder(saved) });
   }
 
   /* موافقة العميل على سطر الشحن لوحده — الإجمالي بيبقى إصلاح + شحن */
@@ -331,7 +364,7 @@ async function onPost(req, res, user) {
     if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
     if (order.uid !== user.uid) return U.send(res, 403, { ok: false, error: "not_your_order" });
     if (order.cancelled) return U.send(res, 409, { ok: false, error: "cancelled" });
-    const dNow = U.decorate(order);
+    const dNow = decorateOrder(order);
     if (dNow.closed || order.customerConfirmed) return U.send(res, 409, { ok: false, error: "order_closed" });
     if (!order.shipApproval || order.shipApproval.status !== "pending") {
       return U.send(res, 200, { ok: true, order: dNow });
@@ -343,7 +376,7 @@ async function onPost(req, res, user) {
     order.thread = Array.isArray(order.thread) ? order.thread : [];
     order.thread.push({ by: "customer", text: "موافق على الشحن", at: at });
     const savedShip = await store.saveOrder(order);
-    return U.send(res, 200, { ok: true, order: U.decorate(savedShip) });
+    return U.send(res, 200, { ok: true, order: decorateOrder(savedShip) });
   }
 
   /* العميل بيشيل طلب مكتمل من عنده — على السيرفر، مش على الجهاز */
@@ -353,11 +386,11 @@ async function onPost(req, res, user) {
     const order = await store.getOrder(id);
     if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
     if (order.uid !== user.uid) return U.send(res, 403, { ok: false, error: "not_your_order" });
-    if (!U.decorate(order).closed) return U.send(res, 409, { ok: false, error: "not_completed" });
+    if (!decorateOrder(order).closed) return U.send(res, 409, { ok: false, error: "not_completed" });
     order.customerHidden = true;
     order.customerHiddenAt = new Date().toISOString();
     const saved = await store.saveOrder(order);
-    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+    return U.send(res, 200, { ok: true, order: decorateOrder(saved) });
   }
 
   /* شكوى بعد التسليم — العميل، وفي أول ٤٨ ساعة من وقت التسليم بس */
@@ -369,7 +402,7 @@ async function onPost(req, res, user) {
     const order = await store.getOrder(id);
     if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
     if (order.uid !== user.uid) return U.send(res, 403, { ok: false, error: "not_your_order" });
-    const d = U.decorate(order);
+    const d = decorateOrder(order);
     if (!d.closed) return U.send(res, 409, { ok: false, error: "not_completed" });
     if (!d.complaintWindowOpen) return U.send(res, 409, { ok: false, error: "window_closed" });
     /* شكوى قديمة مفتوحة: بنرجّعها زي ما هي. مقفولة: بتتحفظ في التاريخ وبتتفتح شكوى جديدة */
@@ -399,7 +432,7 @@ async function onPost(req, res, user) {
     order.deviceBackBy = null;
     order.forceOpen = false;
     const saved = await store.saveOrder(order);
-    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+    return U.send(res, 200, { ok: true, order: decorateOrder(saved) });
   }
 
   /* تكلفة الإصلاح الجديد في الشكوى — المالك بس. رقم مستقل عن حساب الطلب */
@@ -424,7 +457,7 @@ async function onPost(req, res, user) {
       cp.partAt = new Date().toISOString();
       cp.partBy = user.username || "owner";
       const savedPart = await store.saveOrder(order);
-      return U.send(res, 200, { ok: true, order: U.decorate(savedPart), part: true });
+      return U.send(res, 200, { ok: true, order: decorateOrder(savedPart), part: true });
     }
     /* السعر اللي العميل وافق عليه هو المُلزم. تغييره بعد الموافقة مش بينفذ على طول:
        بيتسجل كطلب تعديل، والشكوى بترجع «بانتظار موافقة العميل»، والمبلغ القديم
@@ -446,7 +479,7 @@ async function onPost(req, res, user) {
       cp.messages = Array.isArray(cp.messages) ? cp.messages : [];
       cp.messages.push({ by: "owner", text: "طلب تعديل تكلفة الإصلاح لـ " + U.round2(total) + " Pi، بانتظار موافقة العميل.", at: atCmp, kind: "priceChange" });
       const savedPend = await store.saveOrder(order);
-      return U.send(res, 200, { ok: true, order: U.decorate(savedPend), pending: true });
+      return U.send(res, 200, { ok: true, order: decorateOrder(savedPend), pending: true });
     }
     cp.price = total;
     cp.free = false;
@@ -455,7 +488,7 @@ async function onPost(req, res, user) {
     cp.pricedBy = byCmp;
     if (cp.state !== "accepted") cp.state = "awaiting";
     const saved = await store.saveOrder(order);
-    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+    return U.send(res, 200, { ok: true, order: decorateOrder(saved) });
   }
 
   /* عرض على العميل في الطلب: رسالة مكتوبة + السعر — المالك بس */
@@ -470,33 +503,13 @@ async function onPost(req, res, user) {
     if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
     if (order.review !== "accepted") return U.send(res, 409, { ok: false, error: "not_accepted" });
     if (order.cancelled) return U.send(res, 409, { ok: false, error: "cancelled" });
-    /* السعر المتفق عليه مش بيتغير برسالة: بعد موافقة العميل الرسالة نص بس،
-       ومابتلمسش الإجمالي ولا المدفوع ولا حالة الموافقة */
-    const priceAgreed = !!(order.approval && order.approval.status === "approved") || (!order.approval && U.round2(order.totalPi) > 0);
-    order.thread = Array.isArray(order.thread) ? order.thread : [];
-    if (priceAgreed) {
-      order.thread.push({ by: "owner", text: text, at: new Date().toISOString() });
-      const savedMsg = await store.saveOrder(order);
-      return U.send(res, 200, { ok: true, order: U.decorate(savedMsg), textOnly: true });
-    }
-    /* السعر اختياري: من غير رقم الرسالة بتمشي نص بس ومابتلمسش أي حقل فلوس */
-    if (!(total > 0)) {
-      order.thread.push({ by: "owner", text: text, at: new Date().toISOString() });
-      const savedPlain = await store.saveOrder(order);
-      return U.send(res, 200, { ok: true, order: U.decorate(savedPlain), textOnly: true });
-    }
-    if (total > MAX_TOTAL) return U.send(res, 400, { ok: false, error: "bad_price" });
-    const paidNow = U.round2(order.paidPi || 0);
-    if (paidNow > total + 1e-9) return U.send(res, 409, { ok: false, error: "price_below_paid", paidPi: paidNow });
-    order.totalPi = total;
-    order.approval = { status: "pending", totalPi: total, at: new Date().toISOString(), by: user.username || "owner" };
-    if (!(Number(order.stage) > 0)) order.stage = 1;
-    order.pricedAt = new Date().toISOString();
-    order.pricedBy = user.username || "owner";
-    order.thread = Array.isArray(order.thread) ? order.thread : [];
-    order.thread.push({ by: "owner", text: text, at: new Date().toISOString(), price: total });
-    const saved = await store.saveOrder(order);
-    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+    /* الرسالة نص بس، دايمًا: السعر بيتحدد من خانة «سعر الإصلاح» وبزرار «احفظ السعر»
+       (اللي بيروح كطلب موافقة لو السعر اتفق عليه قبل كده). الرسالة ما بتلمسش
+       الإجمالي ولا المدفوع ولا حالة الموافقة، ومفيش أي رقم جاي معاها. */
+    void total;
+    pushThread(order, { by: "owner", text: text, at: new Date().toISOString() });
+    const savedMsg = await store.saveOrder(order);
+    return U.send(res, 200, { ok: true, order: decorateOrder(savedMsg), textOnly: true });
   }
 
   /* العميل بيسجل إنه دفع: ده ادعاء، والمالك بس اللي بيأكده */
@@ -520,7 +533,11 @@ async function onPost(req, res, user) {
     } else {
       const total = U.effTotal(order);
       if (!(total > 0)) return U.send(res, 409, { ok: false, error: "no_price" });
-      if (order.approval && order.approval.status === "rejected") return U.send(res, 409, { ok: false, error: "not_accepted" });
+      /* رفض تعديل سعر مش رفض للطلب: السعر القديم لسه ساري والعميل يقدر يدفع.
+         الرفض بيمنع الدفع بس لو الطلب عمره ما اتفق على سعر. */
+      if (order.approval && order.approval.status === "rejected" && !wasPriceAgreed(order)) {
+        return U.send(res, 409, { ok: false, error: "not_accepted" });
+      }
       /* الدفعة الزيادة مقبولة: بتتسجل «دفعة زائدة» وبتتحسب رصيد للعميل */
       void total;
     }
@@ -535,7 +552,7 @@ async function onPost(req, res, user) {
       by: user.username || ""
     });
     const savedClaim = await store.saveOrder(order);
-    return U.send(res, 200, { ok: true, order: U.decorate(savedClaim) });
+    return U.send(res, 200, { ok: true, order: decorateOrder(savedClaim) });
   }
 
   /* المالك بيأكد الدفعة اللي العميل قال إنه دفعها، أو بيرفضها */
@@ -557,7 +574,7 @@ async function onPost(req, res, user) {
       claim.decidedAt = at;
       claim.decidedBy = user.username || "owner";
       const savedRej = await store.saveOrder(order);
-      return U.send(res, 200, { ok: true, order: U.decorate(savedRej) });
+      return U.send(res, 200, { ok: true, order: decorateOrder(savedRej) });
     }
     const amount = U.round2(claim.amount);
     if (claim.target === "complaint") {
@@ -587,7 +604,7 @@ async function onPost(req, res, user) {
     claim.decidedAt = at;
     claim.decidedBy = user.username || "owner";
     const saved = await store.saveOrder(order);
-    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+    return U.send(res, 200, { ok: true, order: decorateOrder(saved) });
   }
 
   /* العميل بيأكد إنه استلم الجهاز: ده اللي بيقفل الطلب */
@@ -613,7 +630,7 @@ async function onPost(req, res, user) {
     order.confirmedAt = new Date().toISOString();
     order.forceOpen = false;
     const saved = await store.saveOrder(order);
-    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+    return U.send(res, 200, { ok: true, order: decorateOrder(saved) });
   }
 
   /* رد العميل على عرض الطلب: موافقة أو رفض */
@@ -650,7 +667,7 @@ async function onPost(req, res, user) {
         text: "رافض تعديل السعر — السعر المتفق عليه " + piText(bindingReject) + " هو اللي ساري", at: at });
     }
     const saved = await store.saveOrder(order);
-    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+    return U.send(res, 200, { ok: true, order: decorateOrder(saved) });
   }
 
   /* عرض على العميل في الشكوى: رسالة مكتوبة + تكلفة الإصلاح الجديد — المالك بس */
@@ -674,15 +691,18 @@ async function onPost(req, res, user) {
     const cmpAgreed = cp.state === "accepted" || U.round2(cp.paid || 0) > 0;
     cp.messages = Array.isArray(cp.messages) ? cp.messages : [];
     if (cmpAgreed) {
-      cp.messages.push({ by: "owner", text: text, at: new Date().toISOString() });
+      const lastM = cp.messages[cp.messages.length - 1];
+      if (!(lastM && lastM.by === "owner" && String(lastM.text || "") === String(text || ""))) {
+        cp.messages.push({ by: "owner", text: text, at: new Date().toISOString() });
+      }
       const savedMsg = await store.saveOrder(order);
-      return U.send(res, 200, { ok: true, order: U.decorate(savedMsg), textOnly: true });
+      return U.send(res, 200, { ok: true, order: decorateOrder(savedMsg), textOnly: true });
     }
     /* تكلفة الإصلاح اختيارية: من غير رقم دي رسالة بس، ومابتحددش أي تكلفة */
     if (!(total > 0)) {
       cp.messages.push({ by: "owner", text: text, at: new Date().toISOString() });
       const savedPlainC = await store.saveOrder(order);
-      return U.send(res, 200, { ok: true, order: U.decorate(savedPlainC), textOnly: true });
+      return U.send(res, 200, { ok: true, order: decorateOrder(savedPlainC), textOnly: true });
     }
     if (total > MAX_TOTAL) return U.send(res, 400, { ok: false, error: "bad_price" });
     cp.price = total;
@@ -693,7 +713,7 @@ async function onPost(req, res, user) {
     cp.messages = Array.isArray(cp.messages) ? cp.messages : [];
     cp.messages.push({ by: "owner", text: text, at: cp.offeredAt, price: total });
     const saved = await store.saveOrder(order);
-    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+    return U.send(res, 200, { ok: true, order: decorateOrder(saved) });
   }
 
   /* رد العميل على عرض الشكوى: موافق أو رافض */
@@ -725,7 +745,7 @@ async function onPost(req, res, user) {
         cp.messages.push({ by: "customer", text: partAnswerText(cp.partPrice, false), at: atP });
       }
       const savedPartAns = await store.saveOrder(order);
-      return U.send(res, 200, { ok: true, order: U.decorate(savedPartAns) });
+      return U.send(res, 200, { ok: true, order: decorateOrder(savedPartAns) });
     }
     if (cp.state !== "awaiting") return U.send(res, 409, { ok: false, error: "not_awaiting" });
     cp.messages = Array.isArray(cp.messages) ? cp.messages : [];
@@ -759,7 +779,7 @@ async function onPost(req, res, user) {
       cp.resolvedBy = "customer";
     }
     const saved = await store.saveOrder(order);
-    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+    return U.send(res, 200, { ok: true, order: decorateOrder(saved) });
   }
 
   /* إصلاح مجاني: عيب في الصيانة نفسها — المالك بس */
@@ -792,7 +812,7 @@ async function onPost(req, res, user) {
     order.complaint.messages.push({ by: "owner", text: freeRepairMessage(freeDur), at: atFree, kind: "free" });
     if (freeExtra) order.complaint.messages.push({ by: "owner", text: freeExtra, at: atFree });
     const saved = await store.saveOrder(order);
-    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+    return U.send(res, 200, { ok: true, order: decorateOrder(saved) });
   }
 
   /* تسجيل دفعة على تكلفة الإصلاح الجديد — المالك بس */
@@ -820,7 +840,7 @@ async function onPost(req, res, user) {
     if (over > 0) await creditAddPiece(order.uid, overKey(order.id, cp.payments[cp.payments.length - 1]), over, order.id, cp.payments[cp.payments.length - 1].at);
     await applyCredit(order, null, "credit");
     const saved = await store.saveOrder(order);
-    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+    return U.send(res, 200, { ok: true, order: decorateOrder(saved) });
   }
 
   /* قفل الشكوى — المالك بس. الشكوى بتتحفظ في سجل الطلب، والطلب بيرجع لمرحلة التسليم
@@ -831,7 +851,7 @@ async function onPost(req, res, user) {
     if (!id) return U.send(res, 400, { ok: false, error: "missing_id" });
     const order = await store.getOrder(id);
     if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
-    if (!order.complaint) return U.send(res, 200, { ok: true, order: U.decorate(order) });
+    if (!order.complaint) return U.send(res, 200, { ok: true, order: decorateOrder(order) });
     /* تعديل سعر لسه مستني موافقة: مفيش إغلاق على رقم العميل ماوافقش عليه */
     if (order.complaint.pendingPrice && U.round2(order.complaint.pendingPrice.price) > 0) {
       return U.send(res, 409, { ok: false, error: "price_change_pending" });
@@ -858,7 +878,7 @@ async function onPost(req, res, user) {
     order.closedAt = null;
     order.forceOpen = true;
     const saved = await store.saveOrder(order);
-    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+    return U.send(res, 200, { ok: true, order: decorateOrder(saved) });
   }
 
   /* استلام الجهاز وفحصه في الشكوى — المالك بس، وكل شكوى بتمر بالخطوتين
@@ -893,7 +913,7 @@ async function onPost(req, res, user) {
     /* الجهاز رجع للمركز: علامة على الطلب نفسه كمان (زي الأول) */
     if (!order.deviceBack) { order.deviceBack = true; order.deviceBackAt = atSt; order.deviceBackBy = whoSt; }
     const savedSt = await store.saveOrder(order);
-    return U.send(res, 200, { ok: true, order: U.decorate(savedSt) });
+    return U.send(res, 200, { ok: true, order: decorateOrder(savedSt) });
   }
 
   /* أرشفة الطلب — المالك بس. بيختفي من لوحة المالك، والعميل لسه شايفه زي ما هو */
@@ -908,7 +928,7 @@ async function onPost(req, res, user) {
     order.archivedAt = want ? new Date().toISOString() : null;
     order.archivedBy = want ? "owner" : null;
     const saved = await store.saveOrder(order);
-    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+    return U.send(res, 200, { ok: true, order: decorateOrder(saved) });
   }
 
   /* أرشفة كل الطلبات اللي خلصت ونافذة الشكوى بتاعتها عدّت — المالك بس، مرة واحدة */
@@ -919,7 +939,7 @@ async function onPost(req, res, user) {
     const done = [];
     for (const o of all) {
       if (!o || o.archived) continue;
-      const d = U.decorate(o);
+      const d = decorateOrder(o);
       /* المقفول بس، ومفيش شكوى حية، ونافذة الشكوى عدّت */
       if (!d.closed || d.cancelled || d.liveComplaint) continue;
       if (d.complaintWindowOpen) continue;
@@ -927,7 +947,7 @@ async function onPost(req, res, user) {
       o.archivedAt = at;
       o.archivedBy = "owner";
       const saved = await store.saveOrder(o);
-      done.push(U.decorate(saved));
+      done.push(decorateOrder(saved));
     }
     return U.send(res, 200, { ok: true, count: done.length, orders: done });
   }
@@ -985,7 +1005,7 @@ async function onPost(req, res, user) {
     if (overPay > 0) await creditAddPiece(order.uid, overKey(order.id, order.payments[order.payments.length - 1]), overPay, order.id, order.payments[order.payments.length - 1].at);
     await applyCredit(order, null, "credit");
     const saved = await store.saveOrder(order);
-    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+    return U.send(res, 200, { ok: true, order: decorateOrder(saved) });
   }
 
   /* إغلاق الطلب — المالك بس */
@@ -1001,7 +1021,7 @@ async function onPost(req, res, user) {
     order.closedAt = order.closed ? new Date().toISOString() : null;
     order.closedBy = order.closed ? (user.username || "owner") : null;
     const saved = await store.saveOrder(order);
-    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+    return U.send(res, 200, { ok: true, order: decorateOrder(saved) });
   }
 
   /* «الجهاز رجع للمركز» — حالة لوحدها، مش مرحلة.
@@ -1012,12 +1032,12 @@ async function onPost(req, res, user) {
     if (!id) return U.send(res, 400, { ok: false, error: "missing_id" });
     const order = await store.getOrder(id);
     if (!order) return U.send(res, 404, { ok: false, error: "order_not_found" });
-    if (order.deviceBack) return U.send(res, 200, { ok: true, order: U.decorate(order), already: true });
+    if (order.deviceBack) return U.send(res, 200, { ok: true, order: decorateOrder(order), already: true });
     order.deviceBack = true;
     order.deviceBackAt = new Date().toISOString();
     order.deviceBackBy = user.username || "owner";
     const savedBack = await store.saveOrder(order);
-    return U.send(res, 200, { ok: true, order: U.decorate(savedBack) });
+    return U.send(res, 200, { ok: true, order: decorateOrder(savedBack) });
   }
 
   if (action === "stage") {
@@ -1054,7 +1074,7 @@ async function onPost(req, res, user) {
     }
     order.forceOpen = false;
     const saved = await store.saveOrder(order);
-    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+    return U.send(res, 200, { ok: true, order: decorateOrder(saved) });
   }
 
   if (action === "review") {
@@ -1077,7 +1097,7 @@ async function onPost(req, res, user) {
     order.reviewedBy = user.username || "owner";
     if (decision === "reject") order.totalPi = null;
     const saved = await store.saveOrder(order);
-    return U.send(res, 200, { ok: true, order: U.decorate(saved) });
+    return U.send(res, 200, { ok: true, order: decorateOrder(saved) });
   }
 
   return U.send(res, 400, { ok: false, error: "bad_action" });
