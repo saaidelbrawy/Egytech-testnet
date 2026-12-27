@@ -3269,7 +3269,7 @@ function cmpSectionHtml(list, titleKey){
       + '<div class="complaint-badge"><b>' + esc(t("ownComplaintBadge")) + '</b><p>' + esc(t("ownComplaintFrom")) + ' ' + esc(o.complaint.text || "") + '</p></div>'
       + cmpOwnerStateHtml(o)
       + cmpStageHtml(o)
-      + cmpMessagesHtml(o)
+      + cmpMessagesHtml(o, "own")
       + '<div data-cmpofferbox="' + id + '">'
       +   '<p class="own-cmp-plabel">' + esc(t("cmpMsgLabel")) + '</p>'
       +   '<textarea class="input" rows="3" data-cmpmsgtext="' + id + '" placeholder="' + esc(t("cmpMsgLabel")) + '">' + esc(cmpD.text || "") + '</textarea>'
@@ -3436,10 +3436,13 @@ function cmpStageHtml(o){
   }
   return h + '</div></div>';
 }
-function cmpMessagesHtml(o){
+function cmpMessagesHtml(o, side){
   var cp = o && o.complaint; if(!cp || !cp.messages || !cp.messages.length) return "";
   var rows = cp.messages.map(function(m){
-    var who = m.by === "customer" ? t("cmpMsgFromCustomer") : t("cmpMsgFromOwner");
+    var who = m.by === "system" ? t("msgSystem")
+      : (side === "cust"
+          ? (m.by === "customer" ? t("cmpMsgFromMe") : t("cmpMsgFromCenter"))
+          : (m.by === "customer" ? t("cmpMsgFromCustomer") : t("cmpMsgFromOwner")));
     return '<div class="cmp-msg' + (m.by === "customer" ? " cust" : "") + '"><b>' + esc(who) + '</b><span class="latin" dir="ltr">' + esc(ownDate(m.at)) + '</span><p>' + esc(m.text || "") + '</p></div>';
   }).join("");
   return '<div class="cmp-log">' + rows + '</div>';
@@ -3514,7 +3517,7 @@ function cmpCustomerCmpHtml(o){
     h += '<div class="cmp-charge"><p class="paymsg ok">'
       + esc(cp.freeDuration ? t("cmpFreeBanner", { d: cp.freeDuration }) : t("cmpFreeBannerNoDur")) + '</p></div>';
   }
-  h += cmpMessagesHtml(o);
+  h += cmpMessagesHtml(o, "cust");
   /* قطعة غيار بعد إصلاح مجاني: طلب موافقة لوحده قبل أي مبلغ */
   if(cp.free && cp.partState === "awaiting" && Number(cp.partPrice) > 0){
     h += '<div class="cmp-charge"><div class="cmp-charge-h">' + esc(t("cmpPartLabel")) + '</div>'
@@ -4199,7 +4202,7 @@ function doneTicketHtml(o){
     + accHead("cust", esc(o.id), o.device || t("ticketNo"), stateChip(o), accD)
     + '<div class="acc-body"' + (accD ? '' : ' hidden') + '>'
     + '<div class="done-tag"><svg class="ic ic-sm"><use href="#i-check"/></svg><span>' + esc(t("deliveredTag")) + '</span></div>'
-    + srvTicketHtml(o) + payBlockHtml(o) + cmpCountdownHtml(o) + doneActionsHtml(o) + cmpHistoryHtml(o) + '</div></div>';
+    + srvTicketHtml(o) + payBlockHtml(o) + orderThreadHtml(o, "cust") + cmpCountdownHtml(o) + doneActionsHtml(o) + cmpHistoryHtml(o) + '</div></div>';
 }
 function openCmpCustSectionHtml(list){
   if(!list || !list.length) return "";
@@ -6483,10 +6486,13 @@ function cmpHistoryHtml(o){
   }).join("") + '</div>';
 }
 /* سجل الشكاوى المقفولة: بانر مطوي، وكل شكوى بتيجي بخيط رسايلها وسعرها وموافقة العميل */
-function cmpRecOneHtml(r){
+function cmpRecOneHtml(r, side){
   r = r || {};
   var msgs = (r.messages || []).map(function(m){
-    var who = m.by === "customer" ? t("cmpMsgFromCustomer") : t("cmpMsgFromOwner");
+    var who = m.by === "system" ? t("msgSystem")
+      : (side === "cust"
+          ? (m.by === "customer" ? t("cmpMsgFromMe") : t("cmpMsgFromCenter"))
+          : (m.by === "customer" ? t("cmpMsgFromCustomer") : t("cmpMsgFromOwner")));
     return '<div class="cmp-msg' + (m.by === "customer" ? " cust" : "") + '"><b>' + esc(who) + '</b><span class="latin" dir="ltr">' + esc(ownDate(m.at)) + '</span><p>' + esc(m.text || "") + '</p></div>';
   }).join("");
   var price = Number(r.price) || 0, paid = Number(r.paid) || 0;
@@ -6516,7 +6522,7 @@ function closedCmpSectionHtml(list, kind){
   var total = 0;
   list.forEach(function(o){ total += (o.complaints || []).length; });
   var rows = list.map(function(o){
-    var recs = (o.complaints || []).map(cmpRecOneHtml).join("");
+    var recs = (o.complaints || []).map(function(r){ return cmpRecOneHtml(r, cust ? "cust" : "own"); }).join("");
     return '<div class="own-card">'
       + '<div class="own-top"><div>'
       +   '<div class="ticket-id"><svg class="ic"><use href="#i-tag"/></svg><span class="latin">#' + esc(o.id) + '</span></div>'
